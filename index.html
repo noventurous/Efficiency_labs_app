@@ -164,7 +164,21 @@ tailwind.config = {
   .reporting-hero a:focus-visible,.reporting-catalogue a:focus-visible{outline:3px solid #325b91;outline-offset:4px}
   @media(max-width:720px){.reporting-grid{grid-template-columns:1fr}}
 </style>
-</head>
+<style>.el-news{--news-surface:#233630;--news-paper:#f7f6ee;--news-lime:#d6e2a9;--news-muted:#d2dbce;background:var(--news-surface);color:var(--news-paper);border-bottom:1px solid #405449;font:15px/1.45 system-ui,sans-serif}
+.el-news *{box-sizing:border-box}.el-news [hidden]{display:none!important}
+.el-news-inner{width:min(1160px,calc(100% - 36px));margin:auto;padding:10px 0;display:grid;grid-template-columns:124px minmax(0,1fr) auto;align-items:center;gap:16px}
+.el-news-label{margin:0;font-weight:800;color:var(--news-lime);font-size:.76rem;letter-spacing:.11em;text-transform:uppercase;line-height:1.35}
+.el-news-label small{display:block;font-size:.69rem;color:var(--news-muted);letter-spacing:.06em;margin-top:3px}
+.el-news-track{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#7e927c transparent}
+.el-news-track :focus-visible,.el-news :focus-visible{outline:2px solid #e7efa6;outline-offset:1px}
+.el-news-card{min-width:0;scroll-snap-align:start;padding:3px 4px 6px;align-self:center}
+.el-news-headline,.el-news-copy{margin:0}.el-news-headline{font-weight:730;font-size:.94rem}
+.el-news-meta{color:var(--news-muted);font-size:.76rem;font-weight:530;white-space:nowrap}
+.el-news-copy{color:var(--news-muted);font-size:.84rem;margin-top:2px}.el-news a{color:var(--news-lime);text-decoration:underline;text-underline-offset:.17em}
+.el-news-ctrl{display:flex;gap:4px;align-items:center}.el-news-ctrl button{display:grid;place-items:center;min-width:34px;min-height:34px;border:1px solid #829386;border-radius:6px;padding:2px 6px;background:transparent;color:var(--news-paper);font:inherit;font-size:.78rem;cursor:pointer}.el-news-ctrl button:hover{background:#364d41}
+.el-news-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:740px){.el-news-inner{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}.el-news-label{grid-area:1/1}.el-news-label small{display:inline;margin:0 0 0 7px}.el-news-track{grid-area:2/1/auto/3}.el-news-ctrl{grid-area:1/2}.el-news-ctrl button{min-width:40px;min-height:40px}}
+</style></head>
 <body class="antialiased min-h-screen flex flex-col">
 
 <nav id="topnav" class="bg-paper/95 backdrop-blur border-b hairline sticky top-0 z-50 w-full">
@@ -186,6 +200,32 @@ tailwind.config = {
   </div>
 </nav>
 
+<header class="el-page-top"><section class="el-news" aria-label="AI optimization brief" data-news-strip>
+  <div class="el-news-inner">
+    <h2 class="el-news-label">AI optimization brief <small>Curated reads</small></h2>
+    <div class="el-news-track" role="region" aria-label="AI cost, infrastructure, and model design stories" tabindex="0" data-news-track>
+      <article class="el-news-card">
+        <p class="el-news-headline"><strong>Track the cost of a finished AI task</strong> <span class="el-news-meta">· AWS · <time datetime="2026-11-12">Nov 12, 2026</time></span></p>
+        <p class="el-news-copy">Include retries and tool calls when comparing costs. <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-cost-per-task-and-proving-agent-roi-on-amazon-bedrock/">Read AWS’s analysis</a> · <a href="./tier-1.html">Starter: report pilot owners and exceptions</a></p>
+      </article>
+      <article class="el-news-card">
+        <p class="el-news-headline"><strong>Benchmark the whole AI pipeline</strong> <span class="el-news-meta">· MLCommons · <time datetime="2026-09-16">Sep 16, 2026</time></span></p>
+        <p class="el-news-copy">New tests cover retrieval and multi-step inference. <a href="https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/">See the MLPerf release</a> · <a href="./tier-3.html">Rollout: decide whether to expand your reporting pilot</a></p>
+      </article>
+      <article class="el-news-card">
+        <p class="el-news-headline"><strong>Pick the model that fits the task</strong> <span class="el-news-meta">· Microsoft · <time datetime="2026-06-02">Jun 2, 2026</time></span></p>
+        <p class="el-news-copy">Test quality and response time before routing simple work to smaller models. <a href="https://devblogs.microsoft.com/foundry/build-2026-foundry-models/">Read Microsoft’s design guide</a> · <a href="./tier-2.html">Review: record decisions on unresolved exceptions</a></p>
+      </article>
+    </div>
+    <div class="el-news-ctrl" data-news-controls hidden>
+      <button type="button" aria-label="Previous news story" data-news-prev>←</button>
+      <button type="button" aria-label="Pause news rotation" data-news-pause>Pause</button>
+      <button type="button" aria-label="Next news story" data-news-next>→</button>
+    </div>
+    <span class="el-news-status" role="status" data-news-status></span>
+  </div>
+</section>
+</header>
 <header id="hero" class="pt-16 pb-14 px-6 border-b hairline">
   <div class="reporting-hero">
     <p class="reporting-kicker">For project leads and PMO teams</p>
@@ -1037,6 +1077,50 @@ if (opInput){
     if (e.key === 'Enter'){ e.preventDefault(); sendOp(); }
   });
 }
+</script>
+<script>(() => {
+  const strip = document.querySelector('[data-news-strip]');
+  if (!strip) return;
+  const track = strip.querySelector('[data-news-track]');
+  const slides = Array.from(track.children);
+  const controls = strip.querySelector('[data-news-controls]');
+  const pause = strip.querySelector('[data-news-pause]');
+  const status = strip.querySelector('[data-news-status]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0, running = !reduced.matches, timer, scrollTimer;
+  controls.hidden = false;
+  function displayState(announce) {
+    pause.textContent = running ? 'Pause' : 'Play';
+    pause.setAttribute('aria-label', running ? 'Pause news rotation' : 'Play news rotation');
+    if (announce) status.textContent = 'Story ' + (index + 1) + ' of ' + slides.length + ': ' + slides[index].querySelector('strong').textContent;
+  }
+  function setSlide(n, announce) {
+    clearTimeout(scrollTimer);
+    index = (n + slides.length) % slides.length;
+    track.scrollTo({left:slides[index].offsetLeft - slides[0].offsetLeft, behavior:reduced.matches ? 'instant' : 'smooth'});
+    displayState(announce);
+  }
+  function restart() {
+    clearTimeout(timer);
+    if (running) timer = setTimeout(() => {
+      if (!document.hidden && !track.matches(':hover, :focus-within')) setSlide(index + 1, false);
+      restart();
+    },10000);
+  }
+  const snap = () => Math.round(track.scrollLeft / track.clientWidth);
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      index = Math.max(0, Math.min(slides.length - 1, snap()));
+    }, 220);
+  }, {passive:true});
+  strip.querySelector('[data-news-prev]').addEventListener('click', () => {setSlide(index - 1,true);restart();});
+  strip.querySelector('[data-news-next]').addEventListener('click', () => {setSlide(index + 1,true);restart();});
+  pause.addEventListener('click', () => {running = !running;displayState(false);restart();});
+  reduced.addEventListener('change', () => {running = !reduced.matches;displayState(false);restart();});
+  displayState(false);
+  restart();
+})();
 </script>
 </body>
 </html>

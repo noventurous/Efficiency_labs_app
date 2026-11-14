@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sample portfolio report | Efficiency Labs</title><style>
+<html lang="en"><head><meta charset="utf-8"><meta name="description" content="See who prepares a weekly portfolio report, what to collect, and how a project date slip becomes an action."><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use a weekly portfolio report | Efficiency Labs</title><style>
 :root{color-scheme:light;--ink:#263334;--olive:#4a5b3d;--paper:#fdfbf7;--cream:#f4f2e9;--line:#d3d7c8;--muted:#535c51}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
 .el-shell{width:min(1030px,calc(100% - 40px));margin:auto}.el-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:16px 0}
@@ -23,18 +23,200 @@ a{color:var(--olive);text-underline-offset:.18em}a:focus-visible{outline:3px sol
 .el-report-table td,.el-report-table th{border-bottom:1px solid var(--line);padding:.68rem;text-align:left;vertical-align:top}
 .el-report-table th{background:#e8ecdf}.el-report-table tr:nth-child(even){background:#f4f2e9}
 .el-report-table small{display:block;color:var(--muted);margin-top:.2rem}
+</style><style>.el-news{--news-surface:#233630;--news-paper:#f7f6ee;--news-lime:#d6e2a9;--news-muted:#d2dbce;background:var(--news-surface);color:var(--news-paper);border-bottom:1px solid #405449;font:15px/1.45 system-ui,sans-serif}
+.el-news *{box-sizing:border-box}.el-news [hidden]{display:none!important}
+.el-news-inner{width:min(1160px,calc(100% - 36px));margin:auto;padding:10px 0;display:grid;grid-template-columns:124px minmax(0,1fr) auto;align-items:center;gap:16px}
+.el-news-label{margin:0;font-weight:800;color:var(--news-lime);font-size:.76rem;letter-spacing:.11em;text-transform:uppercase;line-height:1.35}
+.el-news-label small{display:block;font-size:.69rem;color:var(--news-muted);letter-spacing:.06em;margin-top:3px}
+.el-news-track{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#7e927c transparent}
+.el-news-track :focus-visible,.el-news :focus-visible{outline:2px solid #e7efa6;outline-offset:1px}
+.el-news-card{min-width:0;scroll-snap-align:start;padding:3px 4px 6px;align-self:center}
+.el-news-headline,.el-news-copy{margin:0}.el-news-headline{font-weight:730;font-size:.94rem}
+.el-news-meta{color:var(--news-muted);font-size:.76rem;font-weight:530;white-space:nowrap}
+.el-news-copy{color:var(--news-muted);font-size:.84rem;margin-top:2px}.el-news a{color:var(--news-lime);text-decoration:underline;text-underline-offset:.17em}
+.el-news-ctrl{display:flex;gap:4px;align-items:center}.el-news-ctrl button{display:grid;place-items:center;min-width:34px;min-height:34px;border:1px solid #829386;border-radius:6px;padding:2px 6px;background:transparent;color:var(--news-paper);font:inherit;font-size:.78rem;cursor:pointer}.el-news-ctrl button:hover{background:#364d41}
+.el-news-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:740px){.el-news-inner{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}.el-news-label{grid-area:1/1}.el-news-label small{display:inline;margin:0 0 0 7px}.el-news-track{grid-area:2/1/auto/3}.el-news-ctrl{grid-area:1/2}.el-news-ctrl button{min-width:40px;min-height:40px}}
+html{scroll-padding-top:18px}
+.el-main{padding:clamp(25px,5vw,55px) 0 35px}
+.el-main h1{max-width:23ch}
+.el-lede{font-size:clamp(1rem,2vw,1.16rem);color:#485446;margin:0 0 18px}.el-main code{font-size:.87em;overflow-wrap:anywhere}
+.el-guide{margin:28px 0 0}.el-guide>h2{margin:0 0 10px}.el-guide>p{margin:.3rem 0 .8rem}
+.el-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:0;padding:0;list-style:none}
+.el-main .el-flow li{position:relative;margin:0;max-width:none;min-width:0}
+.el-flow li:not(:last-child)::after{content:"→";position:absolute;right:-16px;top:53%;color:#557043;font-size:1rem;font-weight:800;pointer-events:none}
+.el-flow a{display:flex;height:100%;min-height:138px;flex-direction:column;gap:6px;padding:13px;border:1px solid #cbd4c2;border-radius:12px;background:#eef1e6;color:#233630;text-decoration:none}
+.el-flow a:hover{background:#e3ead7;border-color:#79936c}.el-flow a strong{font-size:1.02rem;line-height:1.2}.el-flow a small{font-size:.83rem;line-height:1.35;color:#465444}
+.el-guide-number{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#425637;color:#fff;font-weight:750;font-size:.8rem}
+.el-section{margin:25px 0 0;padding:20px 22px;border:1px solid var(--line);border-radius:13px;background:#fffefa}
+.el-section h2{margin:5px 0 9px}.el-section>p{margin:.5rem 0 .8rem}
+.el-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.el-mini{min-width:0;background:#f2f4eb;border:1px solid #dae1d3;border-radius:10px;padding:10px 12px}
+.el-mini strong{display:block;font-size:.95rem}.el-mini p{font-size:.88rem;margin:.28rem 0 0}
+.el-checklist{margin:12px 0 0;padding:0;list-style:none}.el-checklist li{padding-left:18px;position:relative}.el-checklist li::before{content:"";position:absolute;width:7px;height:7px;left:2px;top:.57em;border-radius:50%;background:#557043}
+.el-detail{border:1px solid #d6decd;background:#f7f8f0;border-radius:10px;margin-top:13px;padding:0 12px}
+.el-detail summary{cursor:pointer;font-weight:710;padding:10px 0;line-height:1.4}.el-detail summary:focus-visible{outline:2px solid #325b91;outline-offset:2px}
+.el-detail[open]{padding-bottom:10px}.el-detail p{margin:.3rem 0 .8rem}.el-detail .el-mini-grid{margin:.5rem 0}
+.el-trace{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:13px 0 0}
+.el-trace>div{position:relative;border-radius:10px;padding:10px 12px;background:#eef2e6;min-width:0}
+.el-trace>div:not(:last-child)::after{content:"→";position:absolute;top:50%;right:-14px;font-weight:800;color:#557043}
+.el-trace strong{display:block;margin:.3rem 0;font-size:.96rem}.el-trace p:last-child{font-size:.87rem;margin:.1rem 0}
+.el-trace .el-flag{background:#f8e9e5}.el-trace .el-flag .el-kicker{color:#812e29}
+.el-note{font-size:.91rem;color:#454f44}.el-package{background:#eaf0e2}.el-package .el-actions{margin-top:13px}
+.el-report-table{margin:8px 0 2px}.el-report-table tr.red td:nth-child(2){color:#842c27}.el-report-table tr.amber td:nth-child(2){color:#754d13}.el-report-table tr.unknown td:nth-child(2){color:#534369}
+.el-footer{margin-top:12px}
+@media(max-width:760px){.el-flow{gap:12px}.el-flow li:not(:last-child)::after{right:-11px}.el-flow a{min-height:130px;padding:10px}}
+@media(max-width:580px){.el-flow,.el-mini-grid,.el-trace{grid-template-columns:1fr}.el-flow a{min-height:0;display:grid;grid-template-columns:28px 1fr;column-gap:9px;row-gap:1px;align-items:center}.el-flow a small{grid-column:2}.el-flow li:not(:last-child)::after{content:"↓";top:auto;right:auto;left:21px;bottom:-14px}.el-trace>div:not(:last-child)::after{content:"↓";top:auto;right:auto;left:14px;bottom:-15px}.el-section{padding:16px}.el-guide{margin-top:22px}}
 </style></head>
-<body><div class="el-shell">
+<body><header><section class="el-news" aria-label="AI optimization brief" data-news-strip>
+  <div class="el-news-inner">
+    <h2 class="el-news-label">AI optimization brief <small>Curated reads</small></h2>
+    <div class="el-news-track" role="region" aria-label="AI cost, infrastructure, and model design stories" tabindex="0" data-news-track>
+      <article class="el-news-card">
+        <p class="el-news-headline"><strong>Track the cost of a finished AI task</strong> <span class="el-news-meta">· AWS · <time datetime="2026-11-12">Nov 12, 2026</time></span></p>
+        <p class="el-news-copy">Include retries and tool calls when comparing costs. <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-cost-per-task-and-proving-agent-roi-on-amazon-bedrock/">Read AWS’s analysis</a> · <a href="./tier-1.html">Starter: report pilot owners and exceptions</a></p>
+      </article>
+      <article class="el-news-card">
+        <p class="el-news-headline"><strong>Benchmark the whole AI pipeline</strong> <span class="el-news-meta">· MLCommons · <time datetime="2026-09-16">Sep 16, 2026</time></span></p>
+        <p class="el-news-copy">New tests cover retrieval and multi-step inference. <a href="https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/">See the MLPerf release</a> · <a href="./tier-3.html">Rollout: decide whether to expand your reporting pilot</a></p>
+      </article>
+      <article class="el-news-card">
+        <p class="el-news-headline"><strong>Pick the model that fits the task</strong> <span class="el-news-meta">· Microsoft · <time datetime="2026-06-02">Jun 2, 2026</time></span></p>
+        <p class="el-news-copy">Test quality and response time before routing simple work to smaller models. <a href="https://devblogs.microsoft.com/foundry/build-2026-foundry-models/">Read Microsoft’s design guide</a> · <a href="./tier-2.html">Review: record decisions on unresolved exceptions</a></p>
+      </article>
+    </div>
+    <div class="el-news-ctrl" data-news-controls hidden>
+      <button type="button" aria-label="Previous news story" data-news-prev>←</button>
+      <button type="button" aria-label="Pause news rotation" data-news-pause>Pause</button>
+      <button type="button" aria-label="Next news story" data-news-next>→</button>
+    </div>
+    <span class="el-news-status" role="status" data-news-status></span>
+  </div>
+</section>
+</header><div class="el-shell">
 <header class="el-bar"><a class="el-brand" href="./index.html">Efficiency Labs</a><nav class="el-links" aria-label="Main navigation"><a href="./sample-report.html">Free sample report</a><a href="./index.html#pricing">Compare blueprints</a></nav></header>
-<main class="el-main">
-<p class="el-kicker">Free example · fictional project data</p><h1>Weekly portfolio report</h1>
-<p>Here is the draft a reporting lead can bring to a review. Start with the rows that need attention. Use the evidence reference and requested decision to determine what to do next.</p>
-<div class="el-box"><p class="el-kicker">Draft for review · 6 November 2026</p>
-<h2>Four of five projects need attention</h2>
-<ul><li><strong>Data migration:</strong> the milestone slipped 14 days. Agree on a recovery owner and due date.</li><li><strong>Regional launch:</strong> the source is stale. Obtain a current update before relying on the status.</li><li><strong>Training release:</strong> the forecast slipped 3 days. Confirm whether this affects the launch.</li><li><strong>Supplier onboarding:</strong> the evidence reference is missing. Ask the owner for the source.</li></ul>
-<div class="el-report-table" role="region" aria-label="Fictional project register" tabindex="0"><table><thead><tr><th>Initiative and owner</th><th>Status and dates</th><th>Exceptions and next decision</th><th>Source</th></tr></thead><tbody><tr class="green"><td><b>EXAMPLE-01 Service portal upgrade</b><br>Project lead</td><td>GREEN<br>Updated 2026-11-06<br>Slip 0 days</td><td>No exception recorded<br><br></td><td>Portfolio register · PORT-01</td></tr><tr class="red"><td><b>EXAMPLE-02 Data migration</b><br>Migration lead</td><td>RED<br>Updated 2026-11-06<br>Slip 14 days</td><td>Schedule exceeds reported status<br>Decision required<br>Agree a recovery owner and due date<br></td><td>Portfolio register · PORT-02</td></tr><tr class="unknown"><td><b>EXAMPLE-03 Regional launch</b><br>Launch lead</td><td>UNKNOWN<br>Updated 2026-10-29<br>Slip 0 days</td><td>Stale update<br><br></td><td>Portfolio register · PORT-03</td></tr><tr class="amber"><td><b>EXAMPLE-04 Training release</b><br>Enablement lead</td><td>AMBER<br>Updated 2026-11-06<br>Slip 3 days</td><td>Status requires review<br><br></td><td>Portfolio register · PORT-04</td></tr><tr class="unknown"><td><b>EXAMPLE-05 Supplier onboarding</b><br>Procurement lead</td><td>UNKNOWN<br>Updated 2026-11-06<br>Slip 0 days</td><td>Source reference missing<br>Decision required<br>Obtain the current source record<br></td><td>Source not recorded</td></tr></tbody></table></div></div>
-<p class="el-subtle">The sample illustrates the reporting output. Starter lets you create this draft from your own CSV. Review adds decisions and a release check.</p>
-<div class="el-actions"><a class="el-btn" href="./tier-1.html">See what's in Starter</a><a href="./index.html#pricing">Compare blueprints</a></div>
+<main class="el-main" id="main">
+  <p class="el-kicker">Free example · fictional project data</p>
+  <h1>How to use a weekly portfolio report</h1>
+  <p class="el-lede">A weekly portfolio report shows which projects need attention and what your team needs to decide. Start with the exceptions, then leave the review meeting with a named owner and due date for each follow-up.</p>
+  <div class="el-actions"><a class="el-btn" href="#worked-example">Follow a worked example</a><a href="#inputs">See what you need to gather</a></div>
+
+  <section class="el-guide" aria-labelledby="flow-heading">
+    <h2 id="flow-heading">From project update to decision</h2>
+    <ol class="el-flow">
+      <li><a href="#owners"><span class="el-guide-number" aria-hidden="true">01</span><strong>Assign an owner</strong><small>PMO analyst or project lead</small></a></li>
+      <li><a href="#inputs"><span class="el-guide-number" aria-hidden="true">02</span><strong>Collect updates</strong><small>One CSV row per project</small></a></li>
+      <li><a href="#generate"><span class="el-guide-number" aria-hidden="true">03</span><strong>Generate the draft</strong><small>Flag late or unverified work</small></a></li>
+      <li><a href="#worked-example"><span class="el-guide-number" aria-hidden="true">04</span><strong>Decide what to do</strong><small>Agree an action, owner, and due date</small></a></li>
+    </ol>
+  </section>
+
+  <section id="owners" class="el-section" aria-labelledby="owners-heading">
+    <p class="el-kicker">01 · Who does what</p>
+    <h2 id="owners-heading">Name one person to run the report</h2>
+    <div class="el-mini-grid">
+      <div class="el-mini"><strong>Reporting lead · compiles it</strong><p>Usually the PMO analyst or project lead who prepares the weekly review. They set the cutoff, collect updates, and generate the draft.</p></div>
+      <div class="el-mini"><strong>Project owners · supply the facts</strong><p>Each owner updates their project row and points to the schedule, ticket, or register entry that backs it up.</p></div>
+      <div class="el-mini"><strong>Reviewer · checks it</strong><p>The portfolio manager or designated approver checks the exceptions and decides what is ready to share.</p></div>
+    </div>
+  </section>
+
+  <section id="inputs" class="el-section" aria-labelledby="inputs-heading">
+    <p class="el-kicker">02 · What to collect</p>
+    <h2 id="inputs-heading">Start with the tracker your team already uses</h2>
+    <ol class="el-checklist">
+      <li><strong>Agree the scope and cutoff.</strong> Name the projects, who will receive the report, and what they need to decide. Agree when an update is stale and when a slipped date needs attention.</li>
+      <li><strong>Ask each owner to update one row in the agreed register.</strong> Take the approved milestone date from the project plan. Ask for the latest forecast, status, date checked, and where you can verify them.</li>
+      <li><strong>Export the register as CSV after the cutoff.</strong> Use the same project ID each week. Follow up on missing evidence and leave it visible as unknown if you can’t verify it.</li>
+    </ol>
+    <details class="el-detail">
+      <summary>See the columns to ask for</summary>
+      <div class="el-mini-grid">
+        <div class="el-mini"><strong>From the register</strong><p>Project ID, project name, and the person responsible for its update.</p></div>
+        <div class="el-mini"><strong>From the approved plan and latest update</strong><p>Agreed milestone date, current forecast date, owner-reported status, the date the facts were checked, and a source reference. Use YYYY-MM-DD for dates.</p></div>
+        <div class="el-mini"><strong>When relevant</strong><p>Any dependency holding up the work and the decision the team needs to make.</p></div>
+      </div>
+      <p class="el-note">Keep the source reference and date-checked columns even if an entry is missing. The report can show the resulting uncertainty.</p>
+    </details>
+  </section>
+
+  <section id="generate" class="el-section" aria-labelledby="generate-heading">
+    <p class="el-kicker">03 · How to run it</p>
+    <h2 id="generate-heading">Load the CSV and generate the draft</h2>
+    <p>This page is a completed sample. To use your own data with Starter, extract the package and open <code>START-HERE.html</code>. In the workspace, choose <strong>My data and rules</strong>, load the CSV, match the columns and status labels, then select <strong>Generate draft report</strong>.</p>
+    <div class="el-mini-grid">
+      <div class="el-mini"><strong>Draft HTML report</strong><p>Open in your browser. Use it to lead the weekly conversation.</p></div>
+      <div class="el-mini"><strong>Exception CSV</strong><p>Open in a spreadsheet. Filter to projects that need attention and assign follow-ups in your tracker.</p></div>
+      <div class="el-mini"><strong>Saved cycle record</strong><p>Keep it for next week. Load it as a prior cycle to see what changed.</p></div>
+    </div>
+  </section>
+
+  <section id="worked-example" class="el-section" aria-labelledby="example-heading">
+    <p class="el-kicker">04 · Worked example · 6 November 2026</p>
+    <h2 id="example-heading">Data migration: from “on track” to an action</h2>
+    <div class="el-trace">
+      <div><p class="el-kicker">Source update</p><strong>Owner reports “on track”</strong><p>Register entry PORT-02: approved date 20 Nov; latest forecast 4 Dec.</p></div>
+      <div class="el-flag"><p class="el-kicker">Draft flags it</p><strong>Escalate · 14 days late</strong><p>The date slip hits the sample’s 14-day escalation threshold.</p></div>
+      <div><p class="el-kicker">At the review</p><strong>Agree a recovery action</strong><p>For example: migration lead checks recovery options by 10 Nov and updates PORT-02.</p></div>
+    </div>
+    <p class="el-note">Use the same approach for stale updates and missing evidence: ask the named owner to verify the source. Keep that uncertainty visible until they do.</p>
+    <details class="el-detail" id="full-report">
+      <summary>Open the full sample report · 5 projects, 4 need attention</summary>
+      <div class="el-report-table" role="region" aria-label="Fictional sample report with five projects" tabindex="0"><table><thead><tr><th scope="col">Initiative and owner</th><th scope="col">Status and dates</th><th scope="col">Exceptions and next decision</th><th scope="col">Source</th></tr></thead><tbody><tr class="green"><td><b>EXAMPLE-01 Service portal upgrade</b><br>Project lead</td><td>GREEN<br>Updated 2026-11-06<br>Slip 0 days</td><td>No exception recorded<br><br></td><td>Portfolio register · PORT-01</td></tr><tr class="red"><td><b>EXAMPLE-02 Data migration</b><br>Migration lead</td><td>RED<br>Updated 2026-11-06<br>Slip 14 days</td><td>Schedule exceeds reported status<br>Decision required<br>Agree a recovery owner and due date<br></td><td>Portfolio register · PORT-02</td></tr><tr class="unknown"><td><b>EXAMPLE-03 Regional launch</b><br>Launch lead</td><td>UNKNOWN<br>Updated 2026-10-29<br>Slip 0 days</td><td>Stale update<br><br></td><td>Portfolio register · PORT-03</td></tr><tr class="amber"><td><b>EXAMPLE-04 Training release</b><br>Enablement lead</td><td>AMBER<br>Updated 2026-11-06<br>Slip 3 days</td><td>Status requires review<br><br></td><td>Portfolio register · PORT-04</td></tr><tr class="unknown"><td><b>EXAMPLE-05 Supplier onboarding</b><br>Procurement lead</td><td>UNKNOWN<br>Updated 2026-11-06<br>Slip 0 days</td><td>Source reference missing<br>Decision required<br>Obtain the current source record<br></td><td>Source not recorded</td></tr></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="el-section el-package" aria-labelledby="package-heading">
+    <p class="el-kicker">For your next reporting cycle</p>
+    <h2 id="package-heading">Run this on your own project register</h2>
+    <p><strong>Starter</strong> gives you the reusable report and exception list. Choose <strong>Review</strong> if your team also needs to record why an exception was accepted, assigned, or put on hold. Choose <strong>Rollout</strong> to measure reporting effort and corrections before expanding to more teams.</p>
+    <div class="el-actions"><a class="el-btn" href="./tier-1.html">See what’s in Starter</a><a href="./index.html#pricing">Compare all three</a></div>
+  </section>
 </main>
+
 <footer class="el-footer"><p>Efficiency Labs · <a href="mailto:elefficiencylabs@gmail.com">Contact support</a></p></footer>
-</div></body></html>
+</div><script>(() => {
+  const strip = document.querySelector('[data-news-strip]');
+  if (!strip) return;
+  const track = strip.querySelector('[data-news-track]');
+  const slides = Array.from(track.children);
+  const controls = strip.querySelector('[data-news-controls]');
+  const pause = strip.querySelector('[data-news-pause]');
+  const status = strip.querySelector('[data-news-status]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0, running = !reduced.matches, timer, scrollTimer;
+  controls.hidden = false;
+  function displayState(announce) {
+    pause.textContent = running ? 'Pause' : 'Play';
+    pause.setAttribute('aria-label', running ? 'Pause news rotation' : 'Play news rotation');
+    if (announce) status.textContent = 'Story ' + (index + 1) + ' of ' + slides.length + ': ' + slides[index].querySelector('strong').textContent;
+  }
+  function setSlide(n, announce) {
+    clearTimeout(scrollTimer);
+    index = (n + slides.length) % slides.length;
+    track.scrollTo({left:slides[index].offsetLeft - slides[0].offsetLeft, behavior:reduced.matches ? 'instant' : 'smooth'});
+    displayState(announce);
+  }
+  function restart() {
+    clearTimeout(timer);
+    if (running) timer = setTimeout(() => {
+      if (!document.hidden && !track.matches(':hover, :focus-within')) setSlide(index + 1, false);
+      restart();
+    },10000);
+  }
+  const snap = () => Math.round(track.scrollLeft / track.clientWidth);
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      index = Math.max(0, Math.min(slides.length - 1, snap()));
+    }, 220);
+  }, {passive:true});
+  strip.querySelector('[data-news-prev]').addEventListener('click', () => {setSlide(index - 1,true);restart();});
+  strip.querySelector('[data-news-next]').addEventListener('click', () => {setSlide(index + 1,true);restart();});
+  pause.addEventListener('click', () => {running = !running;displayState(false);restart();});
+  reduced.addEventListener('change', () => {running = !reduced.matches;displayState(false);restart();});
+  displayState(false);
+  restart();
+})();
+</script>
+</body></html>
