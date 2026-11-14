@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample portfolio report | Efficiency Labs</title><style>
+:root{color-scheme:light;--ink:#263334;--olive:#4a5b3d;--paper:#fdfbf7;--cream:#f4f2e9;--line:#d3d7c8;--muted:#535c51}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.el-shell{width:min(1030px,calc(100% - 40px));margin:auto}.el-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:16px 0}
+.el-brand{font-family:Georgia,serif;font-size:1.3rem;font-weight:700}.el-links,.el-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+a{color:var(--olive);text-underline-offset:.18em}a:focus-visible{outline:3px solid #325b91;outline-offset:4px}
+.el-main{padding:clamp(32px,7vw,74px) 0 42px}.el-main h1,.el-main h2{font-family:Georgia,serif;font-weight:650;line-height:1.1}
+.el-main h1{font-size:clamp(2.1rem,6vw,4rem);letter-spacing:-.04em;margin:.22em 0 .35em}.el-main h2{font-size:1.65rem;margin:0 0 .55em}
+.el-main p,.el-main li{max-width:68ch}.el-main li+li{margin-top:.5em}
+.el-kicker{color:var(--olive);font-size:.75rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase;margin:0}
+.el-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin:28px 0}
+.el-box{border:1px solid var(--line);background:#fffefa;border-radius:14px;padding:clamp(18px,4vw,30px)}
+.el-aside{background:#ebeee3}.el-price{font-size:1.35rem;font-weight:700}.el-subtle{color:var(--muted)}
+.el-btn{display:inline-flex;background:var(--olive);color:white;border-radius:8px;padding:10px 15px;text-decoration:none;font-weight:700}
+.el-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.el-tabs a{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 12px}.el-tabs [aria-current=page]{background:#e8ecdf;color:var(--ink);font-weight:700}
+.el-footer{border-top:1px solid var(--line);padding:16px 0 30px;color:var(--muted);font-size:.92rem}.el-footer p{margin:.3em 0}
+@media(max-width:680px){.el-grid{grid-template-columns:1fr}.el-shell{width:calc(100% - 28px)}}
+</style><style>
+.el-report-table{overflow-x:auto;margin:20px 0}
+.el-report-table table{border-collapse:collapse;width:100%;min-width:650px;font-size:.91rem}
+.el-report-table td,.el-report-table th{border-bottom:1px solid var(--line);padding:.68rem;text-align:left;vertical-align:top}
+.el-report-table th{background:#e8ecdf}.el-report-table tr:nth-child(even){background:#f4f2e9}
+.el-report-table small{display:block;color:var(--muted);margin-top:.2rem}
+</style></head>
+<body><div class="el-shell">
+<header class="el-bar"><a class="el-brand" href="./index.html">Efficiency Labs</a><nav class="el-links" aria-label="Main navigation"><a href="./sample-report.html">Free sample report</a><a href="./index.html#pricing">Compare blueprints</a></nav></header>
+<main class="el-main">
+<p class="el-kicker">Free example · fictional project data</p><h1>Weekly portfolio report</h1>
+<p>Here is the draft a reporting lead can bring to a review. Start with the rows that need attention. Use the evidence reference and requested decision to determine what to do next.</p>
+<div class="el-box"><p class="el-kicker">Draft for review · 6 November 2026</p>
+<h2>Four of five projects need attention</h2>
+<ul><li><strong>Data migration:</strong> the milestone slipped 14 days. Agree on a recovery owner and due date.</li><li><strong>Regional launch:</strong> the source is stale. Obtain a current update before relying on the status.</li><li><strong>Training release:</strong> the forecast slipped 3 days. Confirm whether this affects the launch.</li><li><strong>Supplier onboarding:</strong> the evidence reference is missing. Ask the owner for the source.</li></ul>
+<div class="el-report-table" role="region" aria-label="Fictional project register" tabindex="0"><table><thead><tr><th>Initiative and owner</th><th>Status and dates</th><th>Exceptions and next decision</th><th>Source</th></tr></thead><tbody><tr class="green"><td><b>EXAMPLE-01 Service portal upgrade</b><br>Project lead</td><td>GREEN<br>Updated 2026-11-06<br>Slip 0 days</td><td>No exception recorded<br><br></td><td>Portfolio register · PORT-01</td></tr><tr class="red"><td><b>EXAMPLE-02 Data migration</b><br>Migration lead</td><td>RED<br>Updated 2026-11-06<br>Slip 14 days</td><td>Schedule exceeds reported status<br>Decision required<br>Agree a recovery owner and due date<br></td><td>Portfolio register · PORT-02</td></tr><tr class="unknown"><td><b>EXAMPLE-03 Regional launch</b><br>Launch lead</td><td>UNKNOWN<br>Updated 2026-10-29<br>Slip 0 days</td><td>Stale update<br><br></td><td>Portfolio register · PORT-03</td></tr><tr class="amber"><td><b>EXAMPLE-04 Training release</b><br>Enablement lead</td><td>AMBER<br>Updated 2026-11-06<br>Slip 3 days</td><td>Status requires review<br><br></td><td>Portfolio register · PORT-04</td></tr><tr class="unknown"><td><b>EXAMPLE-05 Supplier onboarding</b><br>Procurement lead</td><td>UNKNOWN<br>Updated 2026-11-06<br>Slip 0 days</td><td>Source reference missing<br>Decision required<br>Obtain the current source record<br></td><td>Source not recorded</td></tr></tbody></table></div></div>
+<p class="el-subtle">The sample illustrates the reporting output. Starter lets you create this draft from your own CSV. Review adds decisions and a release check.</p>
+<div class="el-actions"><a class="el-btn" href="./tier-1.html">See what's in Starter</a><a href="./index.html#pricing">Compare blueprints</a></div>
+</main>
+<footer class="el-footer"><p>Efficiency Labs · <a href="mailto:elefficiencylabs@gmail.com">Contact support</a></p></footer>
+</div></body></html>

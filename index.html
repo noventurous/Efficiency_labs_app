@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Efficiency Labs | Free AI Operations Hub</title>
-<meta name="description" content="Free interactive hub of frameworks, prompts, and the OpenMAIC runtime for AI and PMO innovators.">
+<title>Efficiency Labs | Portfolio Reporting and Free PMO Tools</title>
+<meta name="description" content="See a sample portfolio report, compare practical reporting blueprints, and explore free PMO frameworks and the governance canvas.">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -146,6 +146,23 @@ tailwind.config = {
 
   .price-card { background:#FFF; border:1px solid rgba(56,51,47,.14); border-radius:14px; padding:24px; transition:all .25s; position:relative; }
   .price-card.featured { border:2px solid #6B705C; }
+  .reporting-hero,.reporting-inner{width:min(1100px,calc(100% - 36px));margin:auto}
+  .reporting-hero{text-align:center;padding:clamp(26px,5vw,60px) 0}
+  .reporting-hero h1,.reporting-catalogue h2,.reporting-catalogue h3{font-family:"Source Serif 4",Georgia,serif;font-weight:650;line-height:1.12}
+  .reporting-hero h1{font-size:clamp(2.15rem,6vw,4rem);max-width:20ch;margin:.26em auto;letter-spacing:-.035em}
+  .reporting-hero p:not(.reporting-kicker){max-width:58ch;margin:.8rem auto 1.15rem;color:#51594d}
+  .reporting-kicker{font-size:.75rem;font-weight:750;text-transform:uppercase;letter-spacing:.12em;color:#49583d}
+  .reporting-actions,.reporting-free{display:flex;gap:10px 16px;flex-wrap:wrap;justify-content:center}
+  .reporting-free{margin-top:15px}.reporting-free a{color:#49583d;text-decoration:underline;text-underline-offset:.15em}
+  .reporting-catalogue{padding:32px 0;background:#f1f2e9;border-bottom:1px solid #d8dace}
+  .reporting-catalogue h2{font-size:clamp(1.65rem,4vw,2.35rem);margin:.25rem 0}
+  .reporting-catalogue h3{font-size:1.34rem;margin:.35rem 0}
+  .reporting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:17px}
+  .reporting-grid .price-card{display:flex;align-items:flex-start;flex-direction:column;padding:16px;min-height:100%}
+  .reporting-grid .price-card>p:not(.reporting-kicker):not(.reporting-price){flex:1;color:#51594d;margin:.15rem 0 .6rem}
+  .reporting-price{font-weight:700;margin:0 0 10px}.reporting-price small{font-weight:400}
+  .reporting-hero a:focus-visible,.reporting-catalogue a:focus-visible{outline:3px solid #325b91;outline-offset:4px}
+  @media(max-width:720px){.reporting-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="antialiased min-h-screen flex flex-col">
@@ -156,43 +173,63 @@ tailwind.config = {
       <div class="w-3.5 h-3.5 bg-olive"></div>
       <div>
         <a href="#hero" class="font-display text-xl font-semibold tracking-tight text-ink">Efficiency Labs</a>
-        <div class="text-[9px] text-gray-500 uppercase tracking-[0.2em] font-semibold mt-0.5">Free Hub for AI &amp; PMO Innovators</div>
+        <div class="text-[9px] text-gray-500 uppercase tracking-[0.2em] font-semibold mt-0.5">Reporting &amp; PMO Tools</div>
       </div>
     </div>
     <div class="hidden md:flex gap-6 items-center text-[13px] font-medium">
       <a href="#frameworks" class="text-gray-600 hover:text-ink">Frameworks</a>
       <a href="#prompts" class="text-gray-600 hover:text-ink">Prompts</a>
       <a href="#canvas" class="text-gray-600 hover:text-ink">Live Canvas</a>
+      <a href="./sample-report.html" class="text-gray-600 hover:text-ink">Sample report</a>
       <a href="#pricing" class="text-gray-600 hover:text-ink">Blueprints</a>
     </div>
   </div>
 </nav>
 
 <header id="hero" class="pt-16 pb-14 px-6 border-b hairline">
-  <div class="max-w-5xl mx-auto text-center">
-    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white border border-olive/40 text-olive text-[11px] font-bold uppercase tracking-[0.16em] rounded-sm mb-6">
-      <span class="w-1.5 h-1.5 rounded-full bg-olive animate-pulse"></span>
-      100% Free · Open Source · No Sign-up </div>
-    <h1 class="font-display text-4xl md:text-6xl font-semibold text-ink tracking-tight leading-[1.06] mb-6">
-      The free operating hub for<br>
- <em class="not-italic text-olive">AI &amp; PMO innovators</em> shipping real change.
-    </h1>
-    <p class="text-base md:text-lg text-gray-600 mb-8 leading-relaxed max-w-2xl mx-auto">
-      Practitioner-built frameworks, prompt patterns, governance playbooks, and the OpenMAIC runtime — consolidated into one interactive hub.
-    </p>
-    <div class="flex flex-col sm:flex-row justify-center gap-3 mb-12">
-      <a href="#canvas" class="btn btn-primary">▶ Launch Live Canvas</a>
-      <a href="#frameworks" class="btn btn-ink">Browse Frameworks</a>
-      <a href="#prompts" class="btn btn-outline">Try the Prompt Library</a>
+  <div class="reporting-hero">
+    <p class="reporting-kicker">For project leads and PMO teams</p>
+    <h1>Turn project updates into a report your team can act on.</h1>
+    <p>See how a weekly report flags slipping milestones, stale updates, and missing evidence. Then choose the reporting tools that fit the work you need to do.</p>
+    <div class="reporting-actions">
+      <a href="./sample-report.html" class="btn btn-primary">See a free sample report</a>
+      <a href="#pricing" class="btn btn-outline">Compare reporting blueprints</a>
     </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 border-t hairline max-w-3xl mx-auto text-left">
-      <div class="py-5 pr-4 border-r hairline"><div class="font-display text-2xl text-ink">4</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Practitioner playbooks</div></div>
-      <div class="py-5 px-4 md:border-r hairline"><div class="font-display text-2xl text-ink">6</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Specialist agents</div></div>
-      <div class="py-5 px-4 md:border-r hairline border-t md:border-t-0"><div class="font-display text-2xl text-ink">32+</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Grounding patterns</div></div>
-      <div class="py-5 pl-4 border-t md:border-t-0"><div class="font-display text-2xl text-olive">$0</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Forever · no paywall</div></div>
-    </div>
+    <div class="reporting-free"><a href="#frameworks">Explore free frameworks</a> <a href="#canvas">Try the governance canvas</a></div>
   </div>
 </header>
+
+<section id="pricing" class="reporting-catalogue">
+  <div class="reporting-inner">
+    <p class="reporting-kicker">Compare reporting blueprints</p>
+    <h2>Start with one weekly report.</h2>
+    <p>Choose Starter to standardize the report. Add Review if someone needs to sign off, or Rollout if you are deciding whether to expand to more teams.</p>
+    <div class="reporting-grid">
+      <article class="price-card featured">
+        <p class="reporting-kicker">Start here</p>
+        <h3>Portfolio Reporting Starter</h3>
+        <p>Use the same rules each week and see what changed since the last report.</p>
+        <p class="reporting-price">CA$97 <small>one-time</small></p>
+        <a href="./tier-1.html" class="btn btn-primary" aria-label="View Portfolio Reporting Starter">View Starter details</a>
+      </article>
+      <article class="price-card">
+        <p class="reporting-kicker">Add review</p>
+        <h3>Portfolio Reporting &amp; Review</h3>
+        <p>Share a reviewed report with a record of who made each decision and why.</p>
+        <p class="reporting-price">CA$149 <small>one-time</small></p>
+        <a href="./tier-2.html" class="btn btn-outline" aria-label="View Portfolio Reporting &amp; Review">View Review details</a>
+      </article>
+      <article class="price-card">
+        <p class="reporting-kicker">Decide whether to expand</p>
+        <h3>Portfolio Reporting Rollout</h3>
+        <p>Give the sponsor a decision brief with the evidence, owners, and fallback.</p>
+        <p class="reporting-price">CA$297 <small>one-time</small></p>
+        <a href="./tier-3.html" class="btn btn-outline" aria-label="View Portfolio Reporting Rollout">View Rollout details</a>
+      </article>
+    </div>
+  </div>
+</section>
+
 
 <section id="frameworks" class="py-16 px-6 bg-cream border-b hairline">
   <div class="container-x">
@@ -720,71 +757,20 @@ tailwind.config = {
 
     <div class="mt-6 flex flex-col sm:flex-row justify-between items-center bg-paper border hairline p-5 rounded-lg text-xs text-gray-700 gap-4">
       <div class="flex items-center gap-2">
-        <span class="text-olive font-bold uppercase tracking-[0.12em]">Run this on your stack:</span>
-        <span>The mesh, RBAC gates, and canvas are all in the Complete Architecture Bundle.</span>
+        <span class="text-olive font-bold uppercase tracking-[0.12em]">Apply a review step:</span>
+        <span>Portfolio Reporting &amp; Review applies the idea of a release check to a weekly status report.</span>
       </div>
-      <a href="#pricing" class="px-5 py-2.5 bg-ink text-paper font-bold uppercase tracking-[0.14em] rounded hover:bg-coal shrink-0">View Packages · $97–$297 →</a>
+      <a href="#pricing" class="px-5 py-2.5 bg-ink text-paper font-bold uppercase tracking-[0.14em] rounded hover:bg-coal shrink-0">Compare reporting blueprints →</a>
     </div>
   </div>
 </section>
 
-<section id="pricing" class="py-24 px-6 bg-white border-b hairline">
-  <div class="container-x">
-    <div class="text-center mb-12">
-      <div class="kicker justify-center mb-3" style="justify-content:center">Optional · Production Blueprints</div>
-      <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mb-3">Take it to production</h2>
-      <p class="text-gray-600 max-w-2xl mx-auto">Everything above is free. Production-ready artifacts are one-time, yours forever.</p>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-      <div class="price-card">
-        <div class="text-[10px] font-mono uppercase tracking-[0.18em] text-olive mb-2">Tier A · Starter</div>
-        <h3 class="font-display text-xl font-semibold text-ink mb-2">Prompt Architecture Suite</h3>
-        <p class="text-sm text-gray-500 mb-4 min-h-[40px]">5 production system prompts, JSON schemas, grounding rules.</p>
-        <div class="mb-4"><span class="font-display text-4xl font-semibold text-ink">$97</span><span class="text-sm text-gray-500 font-medium"> one-time</span></div>
-        <ul class="text-sm text-gray-600 space-y-2 mb-6">
-          <li>✓ 5 production system prompts</li>
-          <li>✓ Deterministic JSON schemas</li>
-          <li>✓ Zero-hallucination grounding rules</li>
-          <li>✓ Notion + Markdown vault</li>
-        </ul>
-        <a href="https://buy.stripe.com/8x2cN4bAm8fzeFa1xe0sU01" class="btn btn-outline w-full">Purchase · $97</a>
-      </div>
-      <div class="price-card featured">
-        <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-olive text-paper px-4 py-1 text-[10px] font-bold uppercase tracking-[0.18em] rounded-full shadow-sm whitespace-nowrap">Most Critical</div>
-        <div class="text-[10px] font-mono uppercase tracking-[0.18em] text-olive mb-2">Tier B · Operational</div>
-        <h3 class="font-display text-xl font-semibold text-ink mb-2">Data Vault Bridge</h3>
-        <p class="text-sm text-gray-600 mb-4 min-h-[40px]">Telemetry plumbing + PII scrubbing + DLQ protocol.</p>
-        <div class="mb-4"><span class="font-display text-4xl font-semibold text-ink">$149</span><span class="text-sm text-gray-500 font-medium"> one-time</span></div>
-        <ul class="text-sm text-gray-700 space-y-2 mb-6">
-          <li>✓ Everything in Tier A</li>
-          <li>✓ 40-page architecture blueprint</li>
-          <li>✓ AWS Lambda PII scrubber</li>
-          <li>✓ Stripe / Jira / Slack webhooks</li>
-          <li>✓ Dead Letter Queue protocol</li>
-        </ul>
-        <a href="https://buy.stripe.com/8x2dR88oafI17cIfo40sU00" class="btn btn-primary w-full">Purchase · $149</a>
-      </div>
-      <div class="price-card">
-        <div class="text-[10px] font-mono uppercase tracking-[0.18em] text-olive mb-2">Tier C · Full Mesh</div>
-        <h3 class="font-display text-xl font-semibold text-ink mb-2">Complete OpenMAIC Bundle</h3>
-        <p class="text-sm text-gray-500 mb-4 min-h-[40px]">All six agents + the conversation runtime.</p>
-        <div class="mb-4"><span class="font-display text-4xl font-semibold text-ink">$297</span><span class="text-sm text-gray-500 font-medium"> one-time</span></div>
-        <ul class="text-sm text-gray-600 space-y-2 mb-6">
-          <li>✓ Everything in Tier A + B</li>
-          <li>✓ Full OpenMAIC runtime</li>
-          <li>✓ Transition playbook</li>
-          <li>✓ Board deck outline</li>
-        </ul>
-        <a href="https://buy.stripe.com/00w3cufQC9jDaoU8ZG0sU02" class="btn btn-outline w-full">Purchase · $297</a>
-      </div>
-    </div>
-  </div>
-</section>
+
 
 <footer class="bg-coal text-gray-400 py-12 px-6">
   <div class="container-x text-center">
     <div class="font-display text-lg font-semibold text-paper mb-2">Efficiency Labs</div>
-    <p class="text-xs mb-3">Free, open, practitioner-built. <a href="mailto:elefficiencylabs@gmail.com" class="text-rose">elefficiencylabs@gmail.com</a></p>
+    <p class="text-xs mb-3">Free samples, frameworks, and learning tools. <a href="mailto:elefficiencylabs@gmail.com" class="text-rose">elefficiencylabs@gmail.com</a></p>
     <div class="text-xs">&copy; 2026 Efficiency Labs. All original content.</div>
   </div>
 </footer>
