@@ -1,1126 +1,847 @@
+```html
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Efficiency Labs | Portfolio Reporting and Free PMO Tools</title>
-<meta name="description" content="See a sample portfolio report, compare practical reporting blueprints, and explore free PMO frameworks and the governance canvas.">
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        ink: '#38332F', coal: '#2A2622', paper: '#FDFBF7',
-        cream: '#F5F4F2', sand: '#E0DDD8', taupe: '#A39B8B',
-        rose: '#CB997E', olive: '#6B705C',
-        emerald: '#5B7A52', amber: '#C68B3F'
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Efficiency Labs | Pre-Pilot Process & System Readiness Scorecard</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              charcoal: '#424242',
+              dark: '#181A1F',
+              slate: '#22252C',
+              border: '#313641',
+              lime: '#ACD030',
+              limeHover: '#99BA26',
+              yellow: '#FFD956',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#131519] text-slate-100 font-sans antialiased selection:bg-[#ACD030] selection:text-[#181A1F]">
+
+  <!-- Top Navigation / Brand Header -->
+  <header class="border-b border-[#2B303B] bg-[#181A1F]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Custom Geometric Efficiency Labs Mark -->
+        <div class="w-10 h-10 rounded-xl bg-[#424242] border border-[#565656] flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-6 h-6 text-[#ACD030]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5" stroke="#FFD956"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-[#ACD030]">Efficiency Labs</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#424242] text-slate-300 font-medium">Stage-Gate v2.6</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Pre-Pilot Process &amp; System Readiness Scorecard</h1>
+        </div>
+      </div>
+
+      <!-- Quick Scenario Presets & Export -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="loadPreset('broken')" class="px-3 py-2 text-xs font-medium rounded-lg bg-[#22252C] hover:bg-[#2C303A] text-slate-300 border border-[#313641] transition">
+          Load: Broken Pilot
+        </button>
+        <button type="button" onclick="loadPreset('conditional')" class="px-3 py-2 text-xs font-medium rounded-lg bg-[#22252C] hover:bg-[#2C303A] text-slate-300 border border-[#313641] transition">
+          Load: Mid-Tier Ops
+        </button>
+        <button type="button" onclick="loadPreset('ready')" class="px-3 py-2 text-xs font-medium rounded-lg bg-[#22252C] hover:bg-[#2C303A] text-slate-300 border border-[#313641] transition">
+          Load: Pilot-Ready
+        </button>
+        <button type="button" onclick="copyExecutiveSummary()" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-lg bg-[#ACD030] hover:bg-[#99BA26] text-[#181A1F] shadow-lg shadow-[#ACD030]/10 transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy Executive Summary</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+    <div class="bg-[#424242] border border-[#ACD030] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#ACD030]"></span>
+      <span id="toastMessage" class="text-sm font-medium">Executive summary copied to clipboard.</span>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Top Context Bar: Workflow Metadata -->
+    <section class="bg-[#181A1F] border border-[#2B303B] rounded-2xl p-5 sm:p-6 mb-8 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label for="workflowName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Target Project / Workflow Name
+            </label>
+            <input
+              type="text"
+              id="workflowName"
+              value="Accounts Payable 3-Way Invoice Reconciliation"
+              oninput="updateDashboard()"
+              placeholder="e.g., Enterprise KYC Onboarding or Tier-2 Ticket Triage"
+              class="w-full rounded-xl bg-[#22252C] border border-[#353B48] focus:border-[#ACD030] focus:ring-2 focus:ring-[#ACD030]/20 text-white px-4 py-3 text-sm font-medium outline-none transition"
+            />
+          </div>
+          <div>
+            <label for="txVolume" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Monthly Transaction Volume
+            </label>
+            <div class="relative">
+              <input
+                type="number"
+                id="txVolume"
+                value="18500"
+                min="0"
+                step="100"
+                oninput="updateDashboard()"
+                class="w-full rounded-xl bg-[#22252C] border border-[#353B48] focus:border-[#ACD030] focus:ring-2 focus:ring-[#ACD030]/20 text-white px-4 py-3 pr-20 text-sm font-semibold outline-none transition"
+              />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">runs / mo</span>
+            </div>
+          </div>
+        </div>
+        <div class="bg-[#22252C] border border-[#313641] rounded-xl px-4 py-3 flex items-center justify-between md:justify-end gap-4 shrink-0">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Scale Tier</div>
+            <div id="scaleTierLabel" class="text-sm font-bold text-[#FFD956]">Enterprise Production (10k–100k/mo)</div>
+          </div>
+          <div class="h-8 w-px bg-[#353B48]"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Annualized Load</div>
+            <div id="annualLoadLabel" class="text-sm font-bold text-white">222,000 runs/yr</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Layout: Left = Diagnostic Gates (7 cols), Right = Sticky Executive Verdict & Telemetry (5 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Left Column: Diagnostic Pillars -->
+      <div id="pillarsContainer" class="lg:col-span-7 space-y-6">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+
+      <!-- Right Column: Live Executive Telemetry & Verdict -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+        
+        <!-- Verdict Banner Card -->
+        <div id="verdictCard" class="rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-[#FFD956]">
+          <div class="flex items-start justify-between gap-4 mb-4">
+            <div>
+              <span id="verdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#FFD956]/15 text-[#FFD956] border border-[#FFD956]/40">
+                CONDITIONAL: REMEDIATE GAPS FIRST
+              </span>
+              <h2 id="verdictTitle" class="text-xl sm:text-2xl font-extrabold text-white mt-3 leading-snug">
+                Hold Deployment Until Data &amp; Escalation Gaps Close
+              </h2>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Readiness</div>
+              <div id="overallScoreDisplay" class="text-4xl font-black text-[#FFD956] tracking-tight">58%</div>
+            </div>
+          </div>
+
+          <p id="verdictSummary" class="text-sm text-slate-300 leading-relaxed mb-5">
+            Your workflow shows foundational potential, but unresolved gaps will cause silent degradation or rework spikes at production volume.
+          </p>
+
+          <!-- Hard-Blocker Override Alert Box -->
+          <div id="hardBlockerBox" class="hidden mb-5 rounded-xl bg-rose-950/60 border border-rose-500/60 p-4">
+            <div class="flex items-center gap-2 text-rose-300 font-bold text-xs uppercase tracking-wider mb-1.5">
+              <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              </svg>
+              <span>Mandatory Hard-Blocker Override Active</span>
+            </div>
+            <p id="hardBlockerText" class="text-xs text-rose-200/90 leading-relaxed">
+              One or more critical ownership or permission controls scored 0. Weighted averages are overridden until these blockers are resolved.
+            </p>
+          </div>
+
+          <!-- Gate-by-Gate Breakdown Bars -->
+          <div class="space-y-3.5 pt-4 border-t border-[#2B303B]">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Weighted Gate Breakdown</div>
+            <div id="gateBarsContainer" class="space-y-3">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Remediation Checklist Card -->
+        <div class="bg-[#181A1F] border border-[#2B303B] rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-[#ACD030]">Actionable Pre-Pilot Backlog</span>
+              <h3 class="text-base font-bold text-white mt-0.5">Priority Remediation Checklist</h3>
+            </div>
+            <span id="remediationCountBadge" class="px-2.5 py-1 rounded-lg bg-[#424242] text-xs font-bold text-white">0 Items</span>
+          </div>
+
+          <ul id="remediationList" class="space-y-3">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+
+        <!-- Hidden Textarea Fallback for Reliable Clipboard Copy -->
+        <textarea id="clipboardFallback" class="sr-only" aria-hidden="true"></textarea>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Diagnostic Rubric Data Model
+     * Three weighted pillars totaling 100% weight.
+     * Items flagged with `hardBlocker: true` trigger a mandatory HOLD if scored 0.
+     */
+    const GATES = [
+      {
+        id: 'gate1',
+        title: 'Gate 1: Process Ownership & Baseline Metrics',
+        weight: 0.35,
+        weightLabel: '35% Weight',
+        subtitle: 'Refuse to automate undocumented workflows or processes lacking accountable leadership.',
+        criteria: [
+          {
+            id: 'g1_owner',
+            name: 'Single Named Business Owner',
+            hardBlocker: true,
+            description: 'One accountable operational leader owns workflow outcomes, edge-case rules, and ROI sign-off.',
+            rubric: [
+              '0 = No clear owner; shared across fragmented teams',
+              '1 = IT/AI vendor owns pilot; business lead passive',
+              '2 = Business owner assigned, limited time capacity',
+              '3 = Dedicated owner with KPI accountability & sign-off'
+            ],
+            remediation: 'Assign a single non-IT business process owner with explicit authority to approve exception rules and sign off on pilot exit criteria.'
+          },
+          {
+            id: 'g1_sop',
+            name: 'Standardized SOP & Decision Tree',
+            hardBlocker: false,
+            description: 'Current-state steps, business rules, and edge-case branches are explicitly mapped—not tribal knowledge.',
+            rubric: [
+              '0 = Undocumented tribal knowledge; high variance',
+              '1 = Outdated wiki docs; staff improvise daily',
+              '2 = Core happy-path documented; edge cases ad hoc',
+              '3 = Versioned SOP & explicit decision matrix verified'
+            ],
+            remediation: 'Conduct a 90-minute process-mining walkthrough to document the top 80% standard path and formalize decision rules before writing agent prompts.'
+          },
+          {
+            id: 'g1_baseline',
+            name: 'Pre-AI Baseline Telemetry',
+            hardBlocker: false,
+            description: 'Empirical measurements exist for current cycle time, error/rework rate, and cost per transaction.',
+            rubric: [
+              '0 = Zero baseline metrics; relying on gut feel',
+              '1 = Rough estimates only; no timestamp tracking',
+              '2 = Volume & average handle time tracked monthly',
+              '3 = Granular cycle time, rework rate & unit cost logged'
+            ],
+            remediation: 'Capture 14 days of pre-pilot baseline telemetry (mean handle time, human rework percentage, and loaded cost per transaction) to establish an empirical control group.'
+          },
+          {
+            id: 'g1_escalation',
+            name: 'Human-in-the-Loop Escalation Path',
+            hardBlocker: true,
+            description: 'Defined confidence thresholds and routing queues exist when the agent encounters ambiguity.',
+            rubric: [
+              '0 = No fallback queue; agent fails silently or stalls',
+              '1 = Ad-hoc Slack/email pings when errors occur',
+              '2 = Dedicated review queue, unstaffed SLA',
+              '3 = Automated confidence routing with staffed SLA queue'
+            ],
+            remediation: 'Establish a staffed human review queue with explicit confidence-score thresholds and a 4-hour SLA before granting the agent live intake access.'
+          }
+        ]
       },
-      fontFamily: {
-        display: ['"Source Serif 4"', 'Georgia', 'serif'],
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+      {
+        id: 'gate2',
+        title: 'Gate 2: System, Data Hygiene & Permission Readiness',
+        weight: 0.40,
+        weightLabel: '40% Weight',
+        subtitle: 'Prevent data poisoning, duplicate-record collisions, and over-privileged agent OAuth tokens.',
+        criteria: [
+          {
+            id: 'g2_hygiene',
+            name: 'Source-of-Truth & Record Hygiene',
+            hardBlocker: false,
+            description: 'Primary records (CRM, ERP, ticketing) are deduplicated with clear master-data precedence.',
+            rubric: [
+              '0 = Severe duplicates, conflicting schemas, stale rows',
+              '1 = Multiple conflicting spreadsheets & manual exports',
+              '2 = Primary system defined; <5% duplicate/stale rate',
+              '3 = Single authoritative source with automated validation'
+            ],
+            remediation: 'Run a deduplication and schema-normalization pass on the primary system of record, locking out stale shadow spreadsheets from agent ingestion.'
+          },
+          {
+            id: 'g2_permissions',
+            name: 'Least-Privilege Non-Human Identity (NHI)',
+            hardBlocker: true,
+            description: 'Agent operates under scoped service credentials—never a shared admin token or broad OAuth grant.',
+            rubric: [
+              '0 = Shared admin API key or unrestricted read/write',
+              '1 = Over-scoped service account across unrelated apps',
+              '2 = Role-scoped credentials; write actions unthrottled',
+              '3 = Strict least-privilege NHI with write-gate approvals'
+            ],
+            remediation: 'Revoke broad OAuth/admin tokens and provision a dedicated Non-Human Identity (NHI) restricted strictly to required read endpoints and sandboxed write staging.'
+          },
+          {
+            id: 'g2_integration',
+            name: 'Deterministic API / UI Execution Path',
+            hardBlocker: false,
+            description: 'Target systems expose stable APIs, webhooks, or governed browser-automation selectors.',
+            rubric: [
+              '0 = Locked legacy UI with frequent unannounced changes',
+              '1 = Brittle CSV batch drops or undocumented endpoints',
+              '2 = REST/GraphQL APIs available with rate-limit quirks',
+              '3 = Idempotent APIs/MCP connectors with sandbox parity'
+            ],
+            remediation: 'Validate idempotency keys on all write endpoints or wrap legacy UI steps in deterministic selector assertions to prevent double-posting on retries.'
+          },
+          {
+            id: 'g2_audit',
+            name: 'Immutable Action & Lineage Logging',
+            hardBlocker: false,
+            description: 'Every agent read, reasoning step, and state mutation is logged with rollback traceability.',
+            rubric: [
+              '0 = No audit trail; mutations indistinguishable from staff',
+              '1 = Ephemeral console logs overwritten after 24 hours',
+              '2 = Basic timestamp logs without input/output payloads',
+              '3 = Tamper-evident trace log with one-click rollback'
+            ],
+            remediation: 'Enable structured trace logging capturing agent identity, input payload hash, tool call parameters, and before/after record states.'
+          }
+        ]
+      },
+      {
+        id: 'gate3',
+        title: 'Gate 3: Production-Volume Unit Economics & Exception Risk',
+        weight: 0.25,
+        weightLabel: '25% Weight',
+        subtitle: 'Model full-scale inference economics and blast radius before leaving the sandbox.',
+        criteria: [
+          {
+            id: 'g3_economics',
+            name: 'Full-Scale Inference & Compute TCO',
+            hardBlocker: false,
+            description: 'Token, reasoning-loop, sandbox CPU, and human-review costs are modeled at 100% production volume.',
+            rubric: [
+              '0 = Only pilot API credits estimated; no scale math',
+              '1 = Happy-path token estimate; ignores retry loops',
+              '2 = Full volume modeled; <25% net margin buffer',
+              '3 = Stress-tested at 3x peak load with >40% net savings'
+            ],
+            remediation: 'Model total cost of ownership at full monthly transaction volume—including 20% retry overhead and human exception review minutes—to verify net positive ROI.'
+          },
+          {
+            id: 'g3_blastradius',
+            name: 'Financial & Compliance Blast-Radius Cap',
+            hardBlocker: true,
+            description: 'Hard programmatic circuit breakers cap financial payouts, external emails, or irreversible mutations.',
+            rubric: [
+              '0 = Uncapped external actions or financial commitments',
+              '1 = Soft prompt instructions ("please double check")',
+              '2 = Daily spend/volume cap; single-tx uncapped',
+              '3 = Hard code-level circuit breakers & dollar ceilings'
+            ],
+            remediation: 'Implement deterministic code-level guardrails (not prompt rules) capping maximum transaction value, external communications, and hourly mutation velocity.'
+          },
+          {
+            id: 'g3_evals',
+            name: 'Golden Dataset & Regression Eval Suite',
+            hardBlocker: false,
+            description: 'A curated set of real historical edge cases exists to benchmark accuracy before every prompt/model update.',
+            rubric: [
+              '0 = "Vibe-checking" 5–10 synthetic demo examples',
+              '1 = Informal spreadsheet of past bugs; manual checks',
+              '2 = 50+ historical cases scored pre-release',
+              '3 = Automated 200+ edge-case eval suite with CI gating'
+            ],
+            remediation: 'Curate at least 75 real historical transactions—including messy exceptions—into an automated regression eval suite before transitioning out of pilot.'
+          }
+        ]
+      }
+    ];
+
+    const SCORE_LEVELS = [
+      { value: 0, label: '0 · Blocker', activeClass: 'bg-rose-600 text-white border-rose-500 shadow-md shadow-rose-950/50' },
+      { value: 1, label: '1 · Fragmented', activeClass: 'bg-amber-600 text-white border-amber-500 shadow-md shadow-amber-950/50' },
+      { value: 2, label: '2 · Functional', activeClass: 'bg-[#FFD956] text-[#181A1F] border-[#FFD956] shadow-md shadow-yellow-950/30' },
+      { value: 3, label: '3 · Prod-Grade', activeClass: 'bg-[#ACD030] text-[#181A1F] border-[#ACD030] shadow-md shadow-lime-950/30' }
+    ];
+
+    // State object storing score (0-3) per criterion ID
+    const state = {
+      scores: {
+        g1_owner: 2,
+        g1_sop: 2,
+        g1_baseline: 1,
+        g1_escalation: 2,
+        g2_hygiene: 1,
+        g2_permissions: 2,
+        g2_integration: 2,
+        g2_audit: 1,
+        g3_economics: 1,
+        g3_blastradius: 2,
+        g3_evals: 1
+      }
+    };
+
+    /**
+     * Render all diagnostic gates and criteria cards into the left column
+     */
+    function renderPillars() {
+      const container = document.getElementById('pillarsContainer');
+      container.innerHTML = '';
+
+      GATES.forEach((gate) => {
+        const gateEl = document.createElement('section');
+        gateEl.className = 'bg-[#181A1F] border border-[#2B303B] rounded-2xl p-5 sm:p-6 shadow-xl';
+
+        let criteriaHTML = '';
+        gate.criteria.forEach((item) => {
+          const currentScore = state.scores[item.id];
+          const isZeroBlocker = item.hardBlocker && currentScore === 0;
+
+          const buttonsHTML = SCORE_LEVELS.map((lvl) => {
+            const isSelected = currentScore === lvl.value;
+            const btnStyle = isSelected
+              ? lvl.activeClass
+              : 'bg-[#22252C] text-slate-400 border-[#313641] hover:bg-[#2A2E37] hover:text-slate-200';
+            return `
+              <button
+                type="button"
+                onclick="setScore('${item.id}', ${lvl.value})"
+                class="px-2.5 py-2.5 rounded-xl border text-xs font-bold transition-all duration-150 text-center ${btnStyle}"
+              >
+                ${lvl.label}
+              </button>
+            `;
+          }).join('');
+
+          criteriaHTML += `
+            <div class="rounded-xl p-4 border transition-colors ${isZeroBlocker ? 'bg-rose-950/25 border-rose-500/60' : 'bg-[#22252C]/70 border-[#313641]'}">
+              <div class="flex flex-wrap items-start justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-bold text-white">${item.name}</h4>
+                  ${item.hardBlocker ? `
+                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${isZeroBlocker ? 'bg-rose-600 text-white' : 'bg-[#424242] text-[#FFD956] border border-[#565656]'}">
+                      Hard-Blocker Gate
+                    </span>
+                  ` : ''}
+                </div>
+                <span class="text-xs font-semibold text-slate-400">Score: <strong class="text-white">${currentScore}/3</strong></span>
+              </div>
+              <p class="text-xs text-slate-400 mb-3 leading-relaxed">${item.description}</p>
+              
+              <!-- 0-3 Segmented Controls -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2.5">
+                ${buttonsHTML}
+              </div>
+
+              <!-- Dynamic Rubric Definition for Active Score -->
+              <div class="text-xs px-3 py-2 rounded-lg bg-[#181A1F] border border-[#2B303B] text-slate-300 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full shrink-0 ${currentScore === 0 ? 'bg-rose-500' : currentScore === 1 ? 'bg-amber-500' : currentScore === 2 ? 'bg-[#FFD956]' : 'bg-[#ACD030]'}"></span>
+                <span>${item.rubric[currentScore]}</span>
+              </div>
+            </div>
+          `;
+        });
+
+        gateEl.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#2B303B]">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">${gate.title}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${gate.subtitle}</p>
+            </div>
+            <span class="self-start sm:self-center px-3 py-1 rounded-full bg-[#424242] text-[#ACD030] text-xs font-extrabold tracking-wide shrink-0">
+              ${gate.weightLabel}
+            </span>
+          </div>
+          <div class="space-y-4">
+            ${criteriaHTML}
+          </div>
+        `;
+
+        container.appendChild(gateEl);
+      });
+    }
+
+    /**
+     * Update a criterion score and re-render UI
+     */
+    function setScore(criterionId, value) {
+      state.scores[criterionId] = value;
+      renderPillars();
+      updateDashboard();
+    }
+
+    /**
+     * Load realistic scenario presets for quick executive demos
+     */
+    function loadPreset(type) {
+      if (type === 'broken') {
+        document.getElementById('workflowName').value = 'Legacy ERP Vendor Onboarding & Tax Sync';
+        document.getElementById('txVolume').value = 42000;
+        state.scores = {
+          g1_owner: 0,
+          g1_sop: 1,
+          g1_baseline: 0,
+          g1_escalation: 0,
+          g2_hygiene: 0,
+          g2_permissions: 0,
+          g2_integration: 1,
+          g2_audit: 0,
+          g3_economics: 0,
+          g3_blastradius: 0,
+          g3_evals: 0
+        };
+      } else if (type === 'conditional') {
+        document.getElementById('workflowName').value = 'Accounts Payable 3-Way Invoice Reconciliation';
+        document.getElementById('txVolume').value = 18500;
+        state.scores = {
+          g1_owner: 2,
+          g1_sop: 2,
+          g1_baseline: 1,
+          g1_escalation: 2,
+          g2_hygiene: 1,
+          g2_permissions: 2,
+          g2_integration: 2,
+          g2_audit: 1,
+          g3_economics: 1,
+          g3_blastradius: 2,
+          g3_evals: 1
+        };
+      } else if (type === 'ready') {
+        document.getElementById('workflowName').value = 'Tier-1 Claims Triage & Policy Verification';
+        document.getElementById('txVolume').value = 65000;
+        state.scores = {
+          g1_owner: 3,
+          g1_sop: 3,
+          g1_baseline: 3,
+          g1_escalation: 3,
+          g2_hygiene: 3,
+          g2_permissions: 3,
+          g2_integration: 2,
+          g2_audit: 3,
+          g3_economics: 3,
+          g3_blastradius: 3,
+          g3_evals: 2
+        };
+      }
+      renderPillars();
+      updateDashboard();
+      showToast(`Loaded "${type.toUpperCase()}" diagnostic scenario.`);
+    }
+
+    /**
+     * Calculate weighted scores, hard-blocker overrides, and dynamic remediation backlog
+     */
+    function computeMetrics() {
+      let weightedTotal = 0;
+      const gateResults = [];
+      const triggeredHardBlockers = [];
+      const lowScoringItems = [];
+
+      GATES.forEach((gate) => {
+        let gateRawSum = 0;
+        const gateMaxSum = gate.criteria.length * 3;
+
+        gate.criteria.forEach((item) => {
+          const score = state.scores[item.id];
+          gateRawSum += score;
+
+          if (item.hardBlocker && score === 0) {
+            triggeredHardBlockers.push(item);
+          }
+
+          if (score <= 1) {
+            lowScoringItems.push({
+              gateTitle: gate.title.split(':')[0],
+              name: item.name,
+              score: score,
+              hardBlocker: item.hardBlocker,
+              remediation: item.remediation
+            });
+          }
+        });
+
+        const gatePct = Math.round((gateRawSum / gateMaxSum) * 100);
+        weightedTotal += (gateRawSum / gateMaxSum) * gate.weight * 100;
+
+        gateResults.push({
+          id: gate.id,
+          title: gate.title,
+          weightLabel: gate.weightLabel,
+          pct: gatePct
+        });
+      });
+
+      const overallPct = Math.round(weightedTotal);
+
+      // Sort remediation items: Hard blockers (score 0) first, then score 0 items, then score 1 items
+      lowScoringItems.sort((a, b) => {
+        if (a.hardBlocker && a.score === 0 && !(b.hardBlocker && b.score === 0)) return -1;
+        if (b.hardBlocker && b.score === 0 && !(a.hardBlocker && a.score === 0)) return 1;
+        return a.score - b.score;
+      });
+
+      let status = 'CONDITIONAL';
+      if (triggeredHardBlockers.length > 0 || overallPct < 50) {
+        status = 'HOLD';
+      } else if (overallPct >= 80 && lowScoringItems.filter((i) => i.score === 0).length === 0) {
+        status = 'GREENLIGHT';
+      }
+
+      return {
+        overallPct,
+        gateResults,
+        triggeredHardBlockers,
+        lowScoringItems,
+        status
+      };
+    }
+
+    /**
+     * Update right-hand executive telemetry panel
+     */
+    function updateDashboard() {
+      const txVolume = Math.max(0, Number(document.getElementById('txVolume').value) || 0);
+      const annualLoad = txVolume * 12;
+
+      document.getElementById('annualLoadLabel').textContent = `${annualLoad.toLocaleString()} runs/yr`;
+
+      let scaleTier = 'Low-Volume / Boutique (<2k/mo)';
+      if (txVolume >= 100000) {
+        scaleTier = 'Hyper-Scale Production (100k+/mo)';
+      } else if (txVolume >= 10000) {
+        scaleTier = 'Enterprise Production (10k–100k/mo)';
+      } else if (txVolume >= 2000) {
+        scaleTier = 'Mid-Market Operational (2k–10k/mo)';
+      }
+      document.getElementById('scaleTierLabel').textContent = scaleTier;
+
+      const metrics = computeMetrics();
+
+      // Update Verdict Card styling and copy
+      const verdictCard = document.getElementById('verdictCard');
+      const verdictBadge = document.getElementById('verdictBadge');
+      const verdictTitle = document.getElementById('verdictTitle');
+      const verdictSummary = document.getElementById('verdictSummary');
+      const overallScoreDisplay = document.getElementById('overallScoreDisplay');
+      const hardBlockerBox = document.getElementById('hardBlockerBox');
+      const hardBlockerText = document.getElementById('hardBlockerText');
+
+      overallScoreDisplay.textContent = `${metrics.overallPct}%`;
+
+      if (metrics.status === 'HOLD') {
+        verdictCard.className = 'rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-rose-500';
+        verdictBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/50';
+        verdictBadge.textContent = 'HARD HOLD: DO NOT DEPLOY';
+        verdictTitle.textContent = 'Stop Pilot Launch — High Probability of Production Failure';
+        overallScoreDisplay.className = 'text-4xl font-black text-rose-400 tracking-tight';
+        verdictSummary.textContent =
+          metrics.triggeredHardBlockers.length > 0
+            ? `Mandatory override triggered: ${metrics.triggeredHardBlockers.length} critical governance or ownership control(s) scored 0. Deploying an agent now will automate broken accountability or expose ungoverned write permissions.`
+            : 'Readiness falls below the 50% minimum viability threshold. Launching a pilot now will join the 88% of enterprise initiatives that stall before production.';
+      } else if (metrics.status === 'CONDITIONAL') {
+        verdictCard.className = 'rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-[#FFD956]';
+        verdictBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#FFD956]/15 text-[#FFD956] border border-[#FFD956]/40';
+        verdictBadge.textContent = 'CONDITIONAL: REMEDIATE GAPS FIRST';
+        verdictTitle.textContent = 'Sandbox Only — Close Operational Gaps Before Live Traffic';
+        overallScoreDisplay.className = 'text-4xl font-black text-[#FFD956] tracking-tight';
+        verdictSummary.textContent =
+          'Core ownership and permissions exist, but fragmented data hygiene, missing baselines, or unmodeled scale economics will erode ROI once volume ramps.';
+      } else {
+        verdictCard.className = 'rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-[#ACD030]';
+        verdictBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#ACD030]/20 text-[#ACD030] border border-[#ACD030]/50';
+        verdictBadge.textContent = 'GREENLIGHT: PILOT READY';
+        verdictTitle.textContent = 'Approved for Controlled Production Pilot';
+        overallScoreDisplay.className = 'text-4xl font-black text-[#ACD030] tracking-tight';
+        verdictSummary.textContent =
+          'Strong process ownership, scoped Non-Human Identity permissions, and verified unit economics. Proceed to a time-boxed, telemetry-monitored pilot.';
+      }
+
+      // Show/Hide Hard-Blocker Box
+      if (metrics.triggeredHardBlockers.length > 0) {
+        hardBlockerBox.classList.remove('hidden');
+        const names = metrics.triggeredHardBlockers.map((b) => b.name).join(', ');
+        hardBlockerText.textContent = `Critical zero-score blockers detected in: ${names}. Weighted readiness (${metrics.overallPct}%) is overridden to HARD HOLD until remediated.`;
+      } else {
+        hardBlockerBox.classList.add('hidden');
+      }
+
+      // Render Gate-by-Gate Breakdown Bars
+      const gateBarsContainer = document.getElementById('gateBarsContainer');
+      gateBarsContainer.innerHTML = metrics.gateResults
+        .map((g) => {
+          const barColor = g.pct >= 80 ? 'bg-[#ACD030]' : g.pct >= 50 ? 'bg-[#FFD956]' : 'bg-rose-500';
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-200 truncate pr-2">${g.title}</span>
+                <span class="font-bold text-white shrink-0">${g.pct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-[#22252C] overflow-hidden border border-[#313641]">
+                <div class="h-full rounded-full transition-all duration-300 ${barColor}" style="width: ${g.pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Render Dynamic Remediation Checklist
+      const remediationList = document.getElementById('remediationList');
+      const remediationCountBadge = document.getElementById('remediationCountBadge');
+      remediationCountBadge.textContent = `${metrics.lowScoringItems.length} Action${metrics.lowScoringItems.length === 1 ? '' : 's'}`;
+
+      if (metrics.lowScoringItems.length === 0) {
+        remediationList.innerHTML = `
+          <li class="p-4 rounded-xl bg-[#22252C] border border-[#ACD030]/40 text-xs text-slate-200 leading-relaxed">
+            <strong class="text-[#ACD030] block mb-1">Zero Critical or Fragmented Gaps Detected</strong>
+            All 11 diagnostic controls scored Functional (2) or Production-Grade (3). Lock in your 30-day pilot KPI targets and deploy with audit logging enabled.
+          </li>
+        `;
+      } else {
+        remediationList.innerHTML = metrics.lowScoringItems
+          .map((item) => {
+            const isCritical = item.score === 0;
+            const badgeClass = isCritical
+              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+              : 'bg-[#FFD956]/15 text-[#FFD956] border-[#FFD956]/40';
+            const badgeText = item.hardBlocker && isCritical ? 'HARD BLOCKER (0/3)' : isCritical ? 'CRITICAL GAP (0/3)' : 'FRAGMENTED (1/3)';
+
+            return `
+              <li class="p-3.5 rounded-xl bg-[#22252C] border border-[#313641]">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[11px] font-bold text-slate-400">${item.gateTitle} · ${item.name}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold border shrink-0 ${badgeClass}">${badgeText}</span>
+                </div>
+                <p class="text-xs text-slate-200 leading-relaxed">${item.remediation}</p>
+              </li>
+            `;
+          })
+          .join('');
       }
     }
-  }
-}
-</script>
-<style>
-  *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { background-color:#FDFBF7; color:#38332F; font-family:'Inter',ui-sans-serif,system-ui,sans-serif; margin:0; line-height:1.5; }
-  ::selection { background:#6B705C; color:#FDFBF7; }
-  ::-webkit-scrollbar { width:8px; height:8px; }
-  ::-webkit-scrollbar-track { background:#FDFBF7; }
-  ::-webkit-scrollbar-thumb { background:#A39B8B; border-radius:4px; }
-  .hairline { border-color:rgba(56,51,47,.14); }
-  .kicker { display:flex; align-items:center; gap:14px; font-size:11px; letter-spacing:.22em; text-transform:uppercase; font-weight:600; color:#A39B8B; }
- .kicker::before { content:""; width:28px; height:1px; background:#CB997E; }
-  .reveal { opacity:0; transform:translateY(18px); transition:opacity .7s ease,transform .7s ease; }
-  .reveal.in { opacity:1; transform:none; }
-  section[id] { scroll-margin-top:96px; }
-  .container-x { max-width:1280px; margin-left: auto; margin-right: auto; padding-left: 1.5rem; padding-right: 1.5rem; }
 
-  details { background:#FFF; border:1px solid rgba(56,51,47,.14); border-radius:10px; margin-bottom:10px; }
-  details[open] { border-color:#6B705C; }
-  details summary { padding:16px 20px; cursor:pointer; font-weight:600; color:#38332F; list-style:none; position:relative; font-size:14px; }
-  details summary::-webkit-details-marker { display:none; }
-  details summary::after { content:"+"; position:absolute; right:20px; top:50%; transform:translateY(-50%); font-size:18px; color:#A39B8B; transition:transform .2s; }
-  details[open] summary::after { transform:translateY(-50%) rotate(45deg); }
-  details .acc-body { padding:0 20px 18px; font-size:13px; color:#555; line-height:1.65; }
+    /**
+     * Generate formatted executive summary report and copy using document.execCommand('copy')
+     */
+    function copyExecutiveSummary() {
+      const workflowName = document.getElementById('workflowName').value.trim() || 'Unnamed Workflow';
+      const txVolume = Math.max(0, Number(document.getElementById('txVolume').value) || 0);
+      const metrics = computeMetrics();
+      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
-  .formula { background:#2A2622; color:#FDFBF7; padding:8px 14px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px; display:inline-block; margin:4px 4px 4px 0; }
-  .formula b { color:#CB997E; }
-  .pillar { background:#FFF; border:1px solid rgba(56,51,47,.14); border-radius:12px; padding:24px; }
-  .step-num { width:36px; height:36px; border-radius:99px; background:#6B705C; color:#FDFBF7; display:flex; align-items:center; justify-content:center; font-family:'Source Serif 4',serif; font-weight:600; font-size:16px; flex-shrink:0; }
-  .callout { border-left:3px solid #6B705C; padding:14px 18px; background:#F5F4F2; border-radius:0 8px 8px 0; font-size:13px; color:#555; line-height:1.6; margin:12px 0; }
-  .callout strong { color:#38332F; }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 22px; border-radius:8px; font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; border:none; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
-  .btn-primary { background:#6B705C; color:#FDFBF7; }
-  .btn-primary:hover { background:#5D6350; }
-  .btn-ink { background:#38332F; color:#FDFBF7; }
-  .btn-ink:hover { background:#2A2622; }
-  .btn-outline { background:transparent; color:#38332F; border:2px solid #38332F; }
-  .btn-outline:hover { background:#38332F; color:#FDFBF7; }
-  .ix-card { background:#FFF; border:1px solid rgba(56,51,47,.14); border-radius:10px; padding:18px; transition:all .2s; cursor:pointer; text-align:left; width:100%; font-family:inherit; color:inherit; }
-  .ix-card:hover { border-color:#6B705C; transform:translateY(-2px); box-shadow:0 6px 18px rgba(56,51,47,.08); }
+      const verdictLabel =
+        metrics.status === 'HOLD'
+          ? 'HARD HOLD: DO NOT DEPLOY'
+          : metrics.status === 'CONDITIONAL'
+          ? 'CONDITIONAL: REMEDIATE GAPS FIRST'
+          : 'GREENLIGHT: PILOT READY';
 
-  /* ============ OpenMAIC canvas ============ */
-  .omaic-stage { background:#1A1714; border-radius:14px; overflow:hidden; box-shadow:0 24px 60px -24px rgba(56,51,47,.45); position:relative; }
-  .omaic-grid { display:grid; grid-template-columns: 220px minmax(0,1fr) 280px; min-height:580px; }
-  @media (max-width: 1024px) { .omaic-grid { grid-template-columns: 1fr; } .omaic-side { display:none; } }
+      const gateLines = metrics.gateResults.map((g) => `- ${g.title} (${g.weightLabel}): ${g.pct}%`).join('\n');
 
-  .omaic-node { padding:10px 12px; border-radius:8px; background:#26221F; border:1px solid rgba(253,251,247,.08); font-size:11px; color:#EDEAE4; transition:all .2s; cursor:default; position:relative; }
-  .omaic-node:hover { border-color:#6B705C; background:#2F2A26; }
-  .omaic-node.running { border-color:#6B705C; animation:omring 1.4s infinite; }
-  @keyframes omring {0%,100%{box-shadow:0 0 0 0 rgba(107,112,92,.5)} 50%{box-shadow:0 0 0 6px rgba(107,112,92,0)} }
+      const blockerSection =
+        metrics.triggeredHardBlockers.length > 0
+          ? `\nMANDATORY HARD-BLOCKER OVERRIDES:\n${metrics.triggeredHardBlockers.map((b) => `! [0/3] ${b.name}`).join('\n')}\n`
+          : '';
 
-  .omaic-pill { display:inline-block; padding:3px 8px; border-radius:99px; font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
-  .omaic-pill.olive { background:rgba(107,112,92,.18); color:#A8B89B; }
-  .omaic-pill.rose { background:rgba(203,153,126,.18); color:#E8C4A8; }
-  .omaic-pill.amber { background:rgba(198,139,63,.18); color:#E0B884; }
+      const actionLines =
+        metrics.lowScoringItems.length > 0
+          ? metrics.lowScoringItems
+              .map((item, idx) => `${idx + 1}. [${item.score}/3] ${item.name}: ${item.remediation}`)
+              .join('\n')
+          : 'None — all diagnostic controls meet or exceed Functional (2/3) readiness thresholds.';
 
-  .omaic-msg { padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.5; margin-bottom:8px; max-width:88%; word-wrap:break-word; }
-  .omaic-msg.user { background:#6B705C; color:#FDFBF7; margin-left:auto; border-bottom-right-radius:2px; }
-  .omaic-msg.assistant { background:rgba(253,251,247,.05); color:#EDEAE4; border:1px solid rgba(253,251,247,.1); border-bottom-left-radius:2px; }
-  .omaic-msg.system { background:rgba(203,153,126,.08); color:#E8C4A8; border:1px solid rgba(203,153,126,.2); font-style:italic; }
+      const reportText = [
+        '====================================================================',
+        'EFFICIENCY LABS | PRE-PILOT PROCESS & SYSTEM READINESS SCORECARD',
+        '====================================================================',
+        `Date:                ${dateStr}`,
+        `Target Workflow:     ${workflowName}`,
+        `Monthly Volume:      ${txVolume.toLocaleString()} transactions/mo (${(txVolume * 12).toLocaleString()}/yr)`,
+        `Overall Readiness:   ${metrics.overallPct}%`,
+        `Executive Verdict:   ${verdictLabel}`,
+        blockerSection.trim() ? blockerSection : null,
+        'WEIGHTED GATE BREAKDOWN:',
+        gateLines,
+        '',
+        'PRIORITY PRE-PILOT REMEDIATION BACKLOG:',
+        actionLines,
+        '===================================================================='
+      ]
+        .filter((line) => line !== null)
+        .join('\n');
 
-  .omaic-tool-card { background:#26221F; border:1px solid rgba(253,251,247,.1); border-radius:8px; padding:10px 12px; margin:6px 0; font-size:11px; }
-  .omaic-tool-card .name { color:#CB997E; font-family:'JetBrains Mono',monospace; font-weight:600; }
+      const fallbackEl = document.getElementById('clipboardFallback');
+      fallbackEl.value = reportText;
+      fallbackEl.classList.remove('sr-only');
+      fallbackEl.select();
+      fallbackEl.setSelectionRange(0, 99999);
 
-  /* ============ HOVER TIPS — keep open when hovering the tip itself ============ */
-  .omaic-hover { position:relative; display:inline-block; }
-  /* Bridge: invisible transparent bridge so cursor can travel from trigger to tip without leaving the hover area */
-  .omaic-hover .omaic-tip { pointer-events: auto; }
-  .omaic-hover::after {
-    /* invisible hover bridge connecting trigger to tip on the right */
-    content:""; position:absolute; top:0; right:-14px; width:14px; height:100%;
- pointer-events: auto;
-  }
-  .omaic-hover .omaic-tip.pos-left::before,
- .omaic-hover .omaic-tip::before {
-    /* invisible bridge inside the tip connecting from its left edge (where it meets trigger) */
-    content:""; position:absolute; left:-14px; top:0; width:14px; height:100%;
-    pointer-events: auto;
-  }
+      try {
+        document.execCommand('copy');
+        showToast('Executive readiness summary copied to clipboard.');
+      } catch (err) {
+        showToast('Unable to auto-copy. Please copy from selection.');
+      }
 
-  .omaic-hover .omaic-tip {
-    position:fixed; width:300px; padding:14px;
-    background:#FFFFFF; color:#38332F;
-    border:1px solid rgba(107,112,92,.3); border-radius:10px;
-    box-shadow:0 18px 44px -12px rgba(56,51,47,.5);
-    font-size:11.5px; line-height:1.45;
-    opacity:0; pointer-events:none; transition:opacity .15s ease;
-    z-index:90; text-align:left;
-  }
-  .omaic-hover .omaic-tip.show { opacity:1; pointer-events:auto; }
-  .omaic-tip .t-h { display:flex; align-items:center; gap:6px; font-size:9.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#6B705C; margin-bottom:7px; }
-  .omaic-tip .t-h::before { content:"💡"; }
-  .omaic-tip .t-t { font-weight:600; color:#38332F; margin-bottom:4px; font-size:12px; }
-  .omaic-tip .t-b { color:#666; font-size:11px; margin-bottom:8px; }
-  .omaic-tip .t-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:8px; border-top:1px dashed rgba(56,51,47,.18); }
-  .omaic-tip .t-grid .lbl { color:#888; text-transform:uppercase; letter-spacing:.1em; font-weight:700; font-size:9px; display:block; margin-bottom:2px; }
-  .omaic-tip .t-grid .val { color:#38332F; font-weight:600; font-size:10px; }
-  .omaic-tip .try-it { margin-top:10px; padding-top:10px; border-top:1px dashed rgba(56,51,47,.18); }
-  .omaic-tip .try-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
-  .omaic-tip .try-lbl { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#6B705C; }
-  .omaic-tip .try-lbl::before { content:"▶ "; color:#CB997E; }
-  .omaic-tip .try-copy { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#A39B8B; cursor:pointer; background:none; border:1px solid rgba(56,51,47,.18); padding:3px 8px; border-radius:4px; transition:all .15s; font-family:inherit; }
-  .omaic-tip .try-copy:hover { color:#38332F; border-color:#6B705C; background:#F5F4F2; }
-  .omaic-tip .try-copy.copied { color:#5B7A52; border-color:#5B7A52; background:rgba(91,122,82,.08); }
-  .omaic-tip .try-prompt { background:#F5F4F2; border:1px solid rgba(56,51,47,.12); border-radius:6px; padding:7px 9px; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#38332F; line-height:1.4; margin-bottom:6px; word-break:break-word; }
-  .omaic-tip .try-prompt::before { content:"YOU → "; color:#A39B8B; font-weight:700; }
-  .omaic-tip .try-out { background:#26221F; color:#A8B89B; border:1px solid #1A1714; border-radius:6px; padding:7px 9px; font-family:'JetBrains Mono',monospace; font-size:10px; line-height:1.45; word-break:break-word; }
-  .omaic-tip .try-out::before { content:"TOOL → "; color:#CB997E; font-weight:700; }
-  .omaic-tip::after { content:""; position:absolute; left:-6px; top:18px; width:10px; height:10px; background:#FFF; border-left:1px solid rgba(107,112,92,.3); border-bottom:1px solid rgba(107,112,92,.3); transform:rotate(45deg); z-index:-1; }
-  .omaic-tip.pos-left::after { left:auto; right:-6px; border-left:none; border-bottom:none; border-top:1px solid rgba(107,112,92,.3); border-right:1px solid rgba(107,112,92,.3); }
-
-  .canvas-help { background:rgba(203,153,126,.06); border:1px solid rgba(203,153,126,.25); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:11px; color:#E8C4A8; display:flex; align-items:center; gap:8px; }
-  .canvas-help .ch-key { background:#1A1714; color:#CB997E; padding:2px 6px; border-radius:4px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; }
-
-  .toggle-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:99px; font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; cursor:pointer; transition:all .15s; border:1px solid rgba(56,51,47,.16); background:#FFF; color:#666; font-family:inherit; }
-  .toggle-pill.on { background:#6B705C; color:#FDFBF7; border-color:#6B705C; }
-
-  .price-card { background:#FFF; border:1px solid rgba(56,51,47,.14); border-radius:14px; padding:24px; transition:all .25s; position:relative; }
-  .price-card.featured { border:2px solid #6B705C; }
-  .reporting-hero,.reporting-inner{width:min(1100px,calc(100% - 36px));margin:auto}
-  .reporting-hero{text-align:center;padding:clamp(26px,5vw,60px) 0}
-  .reporting-hero h1,.reporting-catalogue h2,.reporting-catalogue h3{font-family:"Source Serif 4",Georgia,serif;font-weight:650;line-height:1.12}
-  .reporting-hero h1{font-size:clamp(2.15rem,6vw,4rem);max-width:20ch;margin:.26em auto;letter-spacing:-.035em}
-  .reporting-hero p:not(.reporting-kicker){max-width:58ch;margin:.8rem auto 1.15rem;color:#51594d}
-  .reporting-kicker{font-size:.75rem;font-weight:750;text-transform:uppercase;letter-spacing:.12em;color:#49583d}
-  .reporting-actions,.reporting-free{display:flex;gap:10px 16px;flex-wrap:wrap;justify-content:center}
-  .reporting-free{margin-top:15px}.reporting-free a{color:#49583d;text-decoration:underline;text-underline-offset:.15em}
-  .reporting-catalogue{padding:32px 0;background:#f1f2e9;border-bottom:1px solid #d8dace}
-  .reporting-catalogue h2{font-size:clamp(1.65rem,4vw,2.35rem);margin:.25rem 0}
-  .reporting-catalogue h3{font-size:1.34rem;margin:.35rem 0}
-  .reporting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:17px}
-  .reporting-grid .price-card{display:flex;align-items:flex-start;flex-direction:column;padding:16px;min-height:100%}
-  .reporting-grid .price-card>p:not(.reporting-kicker):not(.reporting-price){flex:1;color:#51594d;margin:.15rem 0 .6rem}
-  .reporting-price{font-weight:700;margin:0 0 10px}.reporting-price small{font-weight:400}
-  .reporting-hero a:focus-visible,.reporting-catalogue a:focus-visible{outline:3px solid #325b91;outline-offset:4px}
-  @media(max-width:720px){.reporting-grid{grid-template-columns:1fr}}
-</style>
-<style>.el-news{--news-surface:#233630;--news-paper:#f7f6ee;--news-lime:#d6e2a9;--news-muted:#d2dbce;background:var(--news-surface);color:var(--news-paper);border-bottom:1px solid #405449;font:15px/1.45 system-ui,sans-serif}
-.el-news *{box-sizing:border-box}.el-news [hidden]{display:none!important}
-.el-news-inner{width:min(1160px,calc(100% - 36px));margin:auto;padding:10px 0;display:grid;grid-template-columns:124px minmax(0,1fr) auto;align-items:center;gap:16px}
-.el-news-label{margin:0;font-weight:800;color:var(--news-lime);font-size:.76rem;letter-spacing:.11em;text-transform:uppercase;line-height:1.35}
-.el-news-label small{display:block;font-size:.69rem;color:var(--news-muted);letter-spacing:.06em;margin-top:3px}
-.el-news-track{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#7e927c transparent}
-.el-news-track :focus-visible,.el-news :focus-visible{outline:2px solid #e7efa6;outline-offset:1px}
-.el-news-card{min-width:0;scroll-snap-align:start;padding:3px 4px 6px;align-self:center}
-.el-news-headline,.el-news-copy{margin:0}.el-news-headline{font-weight:730;font-size:.94rem}
-.el-news-meta{color:var(--news-muted);font-size:.76rem;font-weight:530;white-space:nowrap}
-.el-news-copy{color:var(--news-muted);font-size:.84rem;margin-top:2px}.el-news a{color:var(--news-lime);text-decoration:underline;text-underline-offset:.17em}
-.el-news-ctrl{display:flex;gap:4px;align-items:center}.el-news-ctrl button{display:grid;place-items:center;min-width:34px;min-height:34px;border:1px solid #829386;border-radius:6px;padding:2px 6px;background:transparent;color:var(--news-paper);font:inherit;font-size:.78rem;cursor:pointer}.el-news-ctrl button:hover{background:#364d41}
-.el-news-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:740px){.el-news-inner{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px}.el-news-label{grid-area:1/1}.el-news-label small{display:inline;margin:0 0 0 7px}.el-news-track{grid-area:2/1/auto/3}.el-news-ctrl{grid-area:1/2}.el-news-ctrl button{min-width:40px;min-height:40px}}
-</style></head>
-<body class="antialiased min-h-screen flex flex-col">
-
-<nav id="topnav" class="bg-paper/95 backdrop-blur border-b hairline sticky top-0 z-50 w-full">
-  <div class="container-x py-4 flex justify-between items-center">
-    <div class="flex items-center gap-3">
-      <div class="w-3.5 h-3.5 bg-olive"></div>
-      <div>
-        <a href="#hero" class="font-display text-xl font-semibold tracking-tight text-ink">Efficiency Labs</a>
-        <div class="text-[9px] text-gray-500 uppercase tracking-[0.2em] font-semibold mt-0.5">Reporting &amp; PMO Tools</div>
-      </div>
-    </div>
-    <div class="hidden md:flex gap-6 items-center text-[13px] font-medium">
-      <a href="#frameworks" class="text-gray-600 hover:text-ink">Frameworks</a>
-      <a href="#prompts" class="text-gray-600 hover:text-ink">Prompts</a>
-      <a href="#canvas" class="text-gray-600 hover:text-ink">Live Canvas</a>
-      <a href="./sample-report.html" class="text-gray-600 hover:text-ink">Sample report</a>
-      <a href="#pricing" class="text-gray-600 hover:text-ink">Blueprints</a>
-    </div>
-  </div>
-</nav>
-
-<header class="el-page-top"><section class="el-news" aria-label="AI optimization brief" data-news-strip>
-  <div class="el-news-inner">
-    <h2 class="el-news-label">AI optimization brief <small>Curated reads</small></h2>
-    <div class="el-news-track" role="region" aria-label="AI cost, infrastructure, and model design stories" tabindex="0" data-news-track>
-      <article class="el-news-card">
-        <p class="el-news-headline"><strong>Track the cost of a finished AI task</strong> <span class="el-news-meta">· AWS · <time datetime="2026-11-12">Nov 12, 2026</time></span></p>
-        <p class="el-news-copy">Include retries and tool calls when comparing costs. <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-cost-per-task-and-proving-agent-roi-on-amazon-bedrock/">Read AWS’s analysis</a> · <a href="./tier-1.html">Starter: report pilot owners and exceptions</a></p>
-      </article>
-      <article class="el-news-card">
-        <p class="el-news-headline"><strong>Benchmark the whole AI pipeline</strong> <span class="el-news-meta">· MLCommons · <time datetime="2026-09-16">Sep 16, 2026</time></span></p>
-        <p class="el-news-copy">New tests cover retrieval and multi-step inference. <a href="https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/">See the MLPerf release</a> · <a href="./tier-3.html">Rollout: decide whether to expand your reporting pilot</a></p>
-      </article>
-      <article class="el-news-card">
-        <p class="el-news-headline"><strong>Pick the model that fits the task</strong> <span class="el-news-meta">· Microsoft · <time datetime="2026-06-02">Jun 2, 2026</time></span></p>
-        <p class="el-news-copy">Test quality and response time before routing simple work to smaller models. <a href="https://devblogs.microsoft.com/foundry/build-2026-foundry-models/">Read Microsoft’s design guide</a> · <a href="./tier-2.html">Review: record decisions on unresolved exceptions</a></p>
-      </article>
-    </div>
-    <div class="el-news-ctrl" data-news-controls hidden>
-      <button type="button" aria-label="Previous news story" data-news-prev>←</button>
-      <button type="button" aria-label="Pause news rotation" data-news-pause>Pause</button>
-      <button type="button" aria-label="Next news story" data-news-next>→</button>
-    </div>
-    <span class="el-news-status" role="status" data-news-status></span>
-  </div>
-</section>
-</header>
-<header id="hero" class="pt-16 pb-14 px-6 border-b hairline">
-  <div class="reporting-hero">
-    <p class="reporting-kicker">For project leads and PMO teams</p>
-    <h1>Turn project updates into a report your team can act on.</h1>
-    <p>See how a weekly report flags slipping milestones, stale updates, and missing evidence. Then choose the reporting tools that fit the work you need to do.</p>
-    <div class="reporting-actions">
-      <a href="./sample-report.html" class="btn btn-primary">See a free sample report</a>
-      <a href="#pricing" class="btn btn-outline">Compare reporting blueprints</a>
-    </div>
-    <div class="reporting-free"><a href="#frameworks">Explore free frameworks</a> <a href="#canvas">Try the governance canvas</a></div>
-  </div>
-</header>
-
-<section id="pricing" class="reporting-catalogue">
-  <div class="reporting-inner">
-    <p class="reporting-kicker">Compare reporting blueprints</p>
-    <h2>Start with one weekly report.</h2>
-    <p>Choose Starter to standardize the report. Add Review if someone needs to sign off, or Rollout if you are deciding whether to expand to more teams.</p>
-    <div class="reporting-grid">
-      <article class="price-card featured">
-        <p class="reporting-kicker">Start here</p>
-        <h3>Portfolio Reporting Starter</h3>
-        <p>Use the same rules each week and see what changed since the last report.</p>
-        <p class="reporting-price">CA$97 <small>one-time</small></p>
-        <a href="./tier-1.html" class="btn btn-primary" aria-label="View Portfolio Reporting Starter">View Starter details</a>
-      </article>
-      <article class="price-card">
-        <p class="reporting-kicker">Add review</p>
-        <h3>Portfolio Reporting &amp; Review</h3>
-        <p>Share a reviewed report with a record of who made each decision and why.</p>
-        <p class="reporting-price">CA$149 <small>one-time</small></p>
-        <a href="./tier-2.html" class="btn btn-outline" aria-label="View Portfolio Reporting &amp; Review">View Review details</a>
-      </article>
-      <article class="price-card">
-        <p class="reporting-kicker">Decide whether to expand</p>
-        <h3>Portfolio Reporting Rollout</h3>
-        <p>Give the sponsor a decision brief with the evidence, owners, and fallback.</p>
-        <p class="reporting-price">CA$297 <small>one-time</small></p>
-        <a href="./tier-3.html" class="btn btn-outline" aria-label="View Portfolio Reporting Rollout">View Rollout details</a>
-      </article>
-    </div>
-  </div>
-</section>
-
-
-<section id="frameworks" class="py-16 px-6 bg-cream border-b hairline">
-  <div class="container-x">
-    <div class="text-center mb-10 reveal">
-      <div class="kicker justify-center mb-3" style="justify-content:center">What This Hub Distills</div>
-      <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mb-3">Four practitioner frameworks, one free operating layer</h2>
-      <p class="text-gray-600 max-w-2xl mx-auto">Every section below maps to real work being done by AI and PMO innovators in the field.</p>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <a href="#transformation" class="pillar reveal">
-        <div class="w-10 h-10 rounded bg-olive/10 text-olive flex items-center justify-center font-bold mb-3 font-display">01</div>
-        <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500 mb-1">Strategy</div>
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">AI-Driven Transformation</h3>
-        <p class="text-xs text-gray-600 leading-relaxed">Vision, governance, champions.</p>
-      </a>
-      <a href="#orchestration" class="pillar reveal">
-        <div class="w-10 h-10 rounded bg-olive/10 text-olive flex items-center justify-center font-bold mb-3 font-display">02</div>
-        <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500 mb-1">Architecture</div>
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">Enterprise Orchestration</h3>
-        <p class="text-xs text-gray-600 leading-relaxed">Tiered routing, halt nodes.</p>
-      </a>
-      <a href="#prompts" class="pillar reveal">
-        <div class="w-10 h-10 rounded bg-olive/10 text-olive flex items-center justify-center font-bold mb-3 font-display">03</div>
-        <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500 mb-1">Craft</div>
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">Prompt Engineering</h3>
-        <p class="text-xs text-gray-600 leading-relaxed">Formulas, patterns, ethics.</p>
-      </a>
-      <a href="#playbook" class="pillar reveal">
-        <div class="w-10 h-10 rounded bg-olive/10 text-olive flex items-center justify-center font-bold mb-3 font-display">04</div>
-        <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500 mb-1">People</div>
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">Organizational Support</h3>
-        <p class="text-xs text-gray-600 leading-relaxed">Talent, culture, ethics.</p>
-      </a>
-    </div>
-  </div>
-</section>
-
-<section id="transformation" class="py-20 px-6 border-b hairline">
-  <div class="container-x">
-    <div class="kicker mb-4">Framework 01 · AI-Driven Business Transformation</div>
-    <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mb-4 max-w-3xl">From "we use ChatGPT sometimes" to a governed AI program.</h2>
-    <p class="text-gray-600 mb-10 max-w-2xl">Original synthesis inspired by widely-cited transformation research.</p>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <details open class="reveal"><summary>1 · North Star — vision before tooling</summary>
-        <div class="acc-body">
-          <ul class="list-disc pl-5 mb-3 space-y-1 text-sm">
-            <li><strong>Clear, articulated vision</strong> — one sentence everyone can repeat.</li>
-            <li><strong>Measurable goals</strong> — incremental or transformational, picked deliberately.</li>
-            <li><strong>Strategy alignment</strong> — AI enables the business, not the other way around.</li>
-          </ul>
-          <div class="callout"><strong>PMO tip:</strong> if you can't write the vision in one sentence, you don't have one yet.</div>
-        </div>
-      </details>
-      <details class="reveal"><summary>2 · Customer and market signals</summary>
-        <div class="acc-body">
-          <ul class="list-disc pl-5 mb-3 space-y-1 text-sm">
-            <li><strong>Market landscape</strong> — competitor bets, new entrants.</li>
-            <li><strong>Customer needs</strong> — explicit feedback and latent behavior.</li>
-          </ul>
-          <div class="callout"><strong>PMO tip:</strong> AI roadmaps should be driven by customer pain first, technology capability second.</div>
-        </div>
-      </details>
-      <details class="reveal"><summary>3 · Operating system — who decides what runs</summary>
-        <div class="acc-body">
-          <ul class="list-disc pl-5 mb-3 space-y-1 text-sm">
-            <li><strong>Central team</strong> — exec sponsor + governance + security + ethics.</li>
-            <li><strong>Rapid-response teams</strong> — flat, cross-functional, agile.</li>
-          </ul>
-          <div class="callout"><strong>The10/20/70 rule:</strong> 10% algorithms · 20% tech · 70% people and process.</div>
-        </div>
-      </details>
-      <details class="reveal"><summary>4 · AI champions — volunteer-driven ownership</summary>
-        <div class="acc-body">
-          <ol class="list-decimal pl-5 mb-3 space-y-1 text-sm">
-            <li><strong>Identify</strong> — intrinsically motivated employees.</li>
-            <li><strong>Recruit</strong> — sell the inspiring vision, not the tool.</li>
-            <li><strong>Motivate</strong> — flat-structure work and direct access to leaders.</li>
-            <li><strong>Empower</strong> — place them in influential positions during rollout.</li>
-          </ol>
-        </div>
-      </details>
-      <details class="reveal lg:col-span-2"><summary>5 · Personal transformation — make it human</summary>
-        <div class="acc-body">
-          <p class="mb-3">People see transformation as a <strong>threat, burden, or opportunity</strong>.</p>
-          <ol class="list-decimal pl-5 mb-3 space-y-1 text-sm">
-            <li>Help them <strong>define their aspiration</strong>.</li>
-            <li>Help them <strong>map strengths and gaps</strong>; design upskilling.</li>
-            <li>Help them <strong>build a personal plan</strong> they share publicly.</li>
-          </ol>
-          <div class="callout"><strong>PMO tip:</strong> lead the personal-transformation work first.</div>
-        </div>
-      </details>
-    </div>
-  </div>
-</section>
-
-<section id="orchestration" class="py-20 px-6 bg-cream border-b hairline">
-  <div class="container-x">
-    <div class="kicker mb-4">Framework 02 · Enterprise AI Orchestration</div>
-    <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mb-4 max-w-3xl">From chaos to coordination: the architecture layer.</h2>
-    <p class="text-gray-600 mb-10 max-w-2xl">The fix is not a bigger model — it's an orchestration layer.</p>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-      <div class="pillar text-center"><div class="font-display text-3xl text-ink">85%</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Shadow AI</div></div>
-      <div class="pillar text-center"><div class="font-display text-3xl text-ink">&lt;15%</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Governed pipelines</div></div>
-      <div class="pillar text-center"><div class="font-display text-3xl text-olive">~90%</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Compute savings</div></div>
-      <div class="pillar text-center"><div class="font-display text-3xl text-olive">100%</div><div class="text-[10px] uppercase tracking-[0.12em] text-gray-500 mt-1">Deterministic halt</div></div>
-    </div>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">1 · Tiered routing</h3>
-        <p class="text-xs text-gray-600 mb-3">Stop routing every request to the most expensive model.</p>
-        <table class="w-full text-xs">
-          <tr class="border-b hairline"><td class="py-2 font-mono text-olive font-bold">T1 · Speed</td><td class="py-2 text-gray-700">Classification, JSON extraction</td></tr>
-          <tr class="border-b hairline"><td class="py-2 font-mono text-rose font-bold">T2 · Mid</td><td class="py-2 text-gray-700">Structured parsing</td></tr>
-          <tr><td class="py-2 font-mono text-amber font-bold">T3 · Reasoning</td><td class="py-2 text-gray-700">Multi-variable reasoning</td></tr>
-        </table>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">2 · The four-node circuit</h3>
-        <div class="grid grid-cols-4 gap-2 text-center text-[10px] mb-3">
-          <div class="bg-cream border hairline rounded p-2"><div class="font-bold">1 Trigger</div></div>
-          <div class="bg-cream border hairline rounded p-2"><div class="font-bold">2 Agent</div></div>
-          <div class="bg-rose-50 border border-rose-200 rounded p-2"><div class="font-bold text-rose-700">3 Halt</div></div>
-          <div class="bg-emerald-50 border border-emerald-200 rounded p-2"><div class="font-bold text-emerald-700">4 Human</div></div>
-        </div>
-        <div class="callout"><strong>Core principle:</strong> agents prepare, humans approve.</div>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">3 · Four failure vectors</h3>
-        <ul class="text-xs text-gray-700 space-y-2 list-disc pl-5">
-          <li><strong>Context loss</strong> — explicit state passing.</li>
-          <li><strong>Rigid routing</strong> — semantic intent clustering.</li>
-          <li><strong>Silent failures</strong> — retry + fallback models.</li>
-          <li><strong>Hidden costs</strong> — per-step token logging.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">4 · 5-week rollout</h3>
-        <ol class="text-xs text-gray-700 space-y-2 list-decimal pl-5">
-          <li><strong>W1</strong> — Dual-model traffic split.</li>
-          <li><strong>W2</strong> — Per-request logging &amp; tracing.</li>
-          <li><strong>W3</strong> — Fallback paths.</li>
-          <li><strong>W4</strong> — Chained pipelines.</li>
-          <li><strong>W5</strong> — Telemetry review.</li>
-        </ol>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="prompts" class="py-20 px-6 border-b hairline">
-  <div class="container-x">
-    <div class="kicker mb-4">Framework 03 · Prompt Engineering for PMs</div>
-    <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mb-4 max-w-3xl">Formulas and patterns that survive production.</h2>
-    <p class="text-gray-600 mb-10 max-w-2xl">Original synthesis of widely-used prompt patterns. Click any starter to copy it.</p>
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 mb-10">
-      <div class="formula"><b>R</b>ole · <b>T</b>ask · <b>F</b>ormat</div>
-      <div class="formula"><b>C</b>har · <b>R</b>eq · <b>E</b>x · <b>A</b>djust · <b>T</b>ype · <b>E</b>val</div>
-      <div class="formula"><b>S</b>pec · <b>M</b>eas · <b>A</b>ch · <b>R</b>el · <b>T</b>ime</div>
-      <div class="formula"><b>S</b>it · <b>T</b>ask · <b>A</b>ction · <b>R</b>esult</div>
-      <div class="formula"><b>S</b>it · <b>C</b>hal · <b>A</b>ct · <b>R</b>es · <b>F</b>ee</div>
-    </div>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">When to use which formula</h3>
-        <ul class="text-xs text-gray-700 space-y-2 list-disc pl-5">
-          <li><strong>RTF</strong> — simple, well-defined asks.</li>
-          <li><strong>CREATE</strong> — multi-step or nuanced tasks.</li>
-          <li><strong>SMART</strong> — when output must be measurable.</li>
-          <li><strong>STAR</strong> — behavioral or scenario questions.</li>
-          <li><strong>SCARF</strong> — when team dynamics matter.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">Advanced patterns</h3>
-        <ul class="text-xs text-gray-700 space-y-2 list-disc pl-5">
-          <li><strong>Chain-of-thought</strong> — break complex tasks into steps.</li>
-          <li><strong>Persona</strong> — steer to a specific expertise.</li>
-          <li><strong>Flipped interaction</strong> — let the LLM ask you questions.</li>
-          <li><strong>Self-consistency</strong> — validate across iterations.</li>
-          <li><strong>Scenario exploration</strong> — simulate outcomes.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">Ethics &amp; safety checklist</h3>
-        <ul class="text-xs text-gray-700 space-y-1 list-disc pl-5">
-          <li><strong>Validation</strong> — request citations &amp; spot-check.</li>
-          <li><strong>PII</strong> — never share personal data with hosted LLMs.</li>
-          <li><strong>Bias</strong> — diverse test prompts.</li>
-          <li><strong>Transparency</strong> — document decisions.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-xl font-semibold text-ink mb-3">Track every prompt you ship</h3>
-        <ul class="text-xs text-gray-700 space-y-1 list-disc pl-5">
-          <li>Task · prompt text · formula used</li>
-          <li>LLM + version</li>
-          <li>Response example</li>
-          <li>Metrics: accuracy, relevance, conciseness</li>
-        </ul>
-      </div>
-    </div>
-    <div class="mt-10 pillar">
-      <h3 class="font-display text-xl font-semibold text-ink mb-3">Copy-and-adapt prompt starters</h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <button onclick="copyText(this)" class="ix-card">
-          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-olive mb-1">Risk register</div>
-          <div class="font-mono text-xs text-gray-700">Act as a PM specializing in facility renovations. Build a risk register for converting a wing into an outpatient clinic. Cover delays, budget overruns, patient safety, and hospital operations. Format as a table.</div>
-        </button>
-        <button onclick="copyText(this)" class="ix-card">
-          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-olive mb-1">Status update</div>
-          <div class="font-mono text-xs text-gray-700">Act as an experienced PM. Draft a concise status update for the XYZ project: milestones, in-progress tasks, blockers, and upcoming deadlines. Use bullet points.</div>
-        </button>
-        <button onclick="copyText(this)" class="ix-card">
-          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-olive mb-1">Resource allocation</div>
-          <div class="font-mono text-xs text-gray-700">Act as a resource manager. Create a resource allocation plan for the GHI project: team, roles, tasks, allocation %, constraints, and mitigation. Format as a table.</div>
-        </button>
-        <button onclick="copyText(this)" class="ix-card">
-          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-olive mb-1">Change request</div>
-          <div class="font-mono text-xs text-gray-700">Act as a senior PM. Explain to a junior PM what a change request is, why it's needed, and how to submit one. Output as a shareable document.</div>
-        </button>
-        <button onclick="copyText(this)" class="ix-card">
-          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-olive mb-1">Stakeholder email</div>
-          <div class="font-mono text-xs text-gray-700">Act as a skilled communicator. Create a weekly stakeholder email template covering decisions, blockers, and next steps. Keep it simple and concise.</div>
-        </button>
-        <button onclick="copyText(this)" class="ix-card">
-          <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-olive mb-1">AI readiness assessment</div>
-          <div class="font-mono text-xs text-gray-700">Act as an AI governance consultant. Score this organization 0–18 across6 dimensions: prompt hygiene, output constraints, halt behavior, data vault, cost, RBAC. Recommend a tier.</div>
-        </button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="playbook" class="py-20 px-6 bg-cream border-b hairline">
-  <div class="container-x">
-    <div class="kicker mb-4">Framework 04 · Organizational Support for GenAI</div>
-    <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight mb-4 max-w-3xl">Why most AI projects fail — and the practitioner playbook that fixes it.</h2>
-    <p class="text-gray-600 mb-10 max-w-2xl">Built from Efficiency Labs' deployment experience.</p>
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <div class="pillar">
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">Project governance</h3>
-        <ul class="text-xs text-gray-700 space-y-1 list-disc pl-5">
-          <li>Steering committee — exec + ethics + security + PMO.</li>
-          <li>Decision rights: who approves, halts, audits.</li>
-          <li>Risk register tied to outputs, not just delivery.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">Talent &amp; culture</h3>
-        <ul class="text-xs text-gray-700 space-y-1 list-disc pl-5">
-          <li>AI champions network — top-down sponsor + bottom-up volunteers.</li>
-          <li>Skills inventory: prompt literacy, evaluation, governance.</li>
-          <li>Career path: prompt engineer → AI PM → portfolio lead.</li>
-        </ul>
-      </div>
-      <div class="pillar">
-        <h3 class="font-display text-lg font-semibold text-ink mb-2">Ethics &amp; trust</h3>
-        <ul class="text-xs text-gray-700 space-y-1 list-disc pl-5">
-          <li>Bias testing on every new workflow before production.</li>
-          <li>Transparency log of what the AI decided and why.</li>
-          <li>Human-in-the-loop for every high-risk action.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="mt-10 pillar">
-      <h3 class="font-display text-xl font-semibold text-ink mb-4">Five-step support model</h3>
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
-        <div class="bg-cream border hairline rounded p-4"><strong class="block text-ink mb-1">1 · Vision</strong>One-sentence AI vision.</div>
-        <div class="bg-cream border hairline rounded p-4"><strong class="block text-ink mb-1">2 · Operating system</strong>CT + RRTs + governance.</div>
-        <div class="bg-cream border hairline rounded p-4"><strong class="block text-ink mb-1">3 · Champions</strong>Identify → Recruit → Motivate → Empower.</div>
-        <div class="bg-cream border hairline rounded p-4"><strong class="block text-ink mb-1">4 · Personal</strong>Aspiration → Strengths → Plan.</div>
-        <div class="bg-cream border hairline rounded p-4"><strong class="block text-ink mb-1">5 · Ethics</strong>Bias tests · transparency · HITL.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="canvas" class="py-20 px-4 md:px-6 bg-white border-b hairline">
-  <div class="container-x">
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-8 gap-6">
-      <div class="max-w-3xl">
-        <div class="kicker mb-3">Bonus · Live Tool</div>
-        <h2 class="font-display text-3xl md:text-4xl font-semibold text-ink tracking-tight">The OpenMAIC Canvas</h2>
-        <p class="text-gray-600 text-sm md:text-base mt-3 leading-relaxed">A simulated six-agent mesh. Send a request, watch the mesh route it, approve the halt. Hover anything for tips.</p>
-      </div>
-      <div class="flex gap-2 flex-wrap">
-        <span class="omaic-hover">
-          <button onclick="quickPrompt('Run my readiness diagnostic')" class="px-3 py-2 bg-cream border hairline rounded text-[10px] font-bold uppercase tracking-[0.14em] hover:bg-sand text-gray-700">Diagnostic</button>
-          <span class="omaic-tip">
-            <span class="t-h">What this does</span>
-            <span class="t-t">Runs The Diagnostician</span>
-            <span class="t-b">Scans operational signals, returns a readiness score. No writes — safe.</span>
-            <span class="t-grid"><div><span class="lbl">Tier</span><span class="val">1 · Read</span></div><div><span class="lbl">For whom</span><span class="val">Founders</span></div></span>
-            <div class="try-it"><div class="try-h"><span class="try-lbl">Try it</span><button class="try-copy" onclick="copyTryIt(event,'Run my readiness diagnostic')">Copy</button></div>
-              <div class="try-prompt">Run my readiness diagnostic</div>
-              <div class="try-out">{score: 11/18, tier: "Emerging Operator"}</div>
-            </div>
-          </span>
-        </span>
-        <span class="omaic-hover">
-          <button onclick="quickPrompt('Draft a SecOps prompt architecture')" class="px-3 py-2 bg-cream border hairline rounded text-[10px] font-bold uppercase tracking-[0.14em] hover:bg-sand text-gray-700">Architect</button>
-          <span class="omaic-tip">
-            <span class="t-h">What this does</span>
-            <span class="t-t">Generates prompt + schema</span>
-            <span class="t-b">From one paragraph, drafts a schema-validated system prompt and Lambda handler.</span>
-            <span class="t-grid"><div><span class="lbl">Tier</span><span class="val">1–2</span></div><div><span class="lbl">For whom</span><span class="val">CTOs</span></div></span>
-            <div class="try-it"><div class="try-h"><span class="try-lbl">Try it</span><button class="try-copy" onclick="copyTryIt(event,'Draft a SecOps prompt architecture')">Copy</button></div>
-              <div class="try-prompt">Draft a SecOps prompt architecture</div>
-              <div class="try-out">sys_prompt.md (4 KB) · schema.json · handler.zip</div>
-            </div>
-          </span>
-        </span>
-        <span class="omaic-hover">
-          <button onclick="quickPrompt('Block IP 192.0.2.144')" class="px-3 py-2 bg-cream border hairline rounded text-[10px] font-bold uppercase tracking-[0.14em] hover:bg-sand text-gray-700">Operator</button>
-          <span class="omaic-tip">
-            <span class="t-h">What this does</span>
-            <span class="t-t">Triggers high-risk workflow</span>
-            <span class="t-b">Tier-3 halt for approval. The Guardian waits for you.</span>
-            <span class="t-grid"><div><span class="lbl">Tier</span><span class="val">3 · High</span></div><div><span class="lbl">For whom</span><span class="val">SecOps</span></div></span>
-            <div class="try-it"><div class="try-h"><span class="try-lbl">Try it</span><button class="try-copy" onclick="copyTryIt(event,'Block IP 192.0.2.144')">Copy</button></div>
-              <div class="try-prompt">Block IP 192.0.2.144</div>
-              <div class="try-out">⚠ HALT · Cloudflare rule on ✓</div>
-            </div>
-          </span>
-        </span>
-        <span class="omaic-hover">
-          <button onclick="quickPrompt('Generate weekly board brief')" class="px-3 py-2 bg-cream border hairline rounded text-[10px] font-bold uppercase tracking-[0.14em] hover:bg-sand text-gray-700">Scribe</button>
-          <span class="omaic-tip">
-            <span class="t-h">What this does</span>
-            <span class="t-t">Compiles audit → brief</span>
-            <span class="t-b">Reads the week's audit log and writes a board-ready summary.</span>
-            <span class="t-grid"><div><span class="lbl">Tier</span><span class="val">1 · Read</span></div><div><span class="lbl">For whom</span><span class="val">Boards</span></div></span>
-            <div class="try-it"><div class="try-h"><span class="try-lbl">Try it</span><button class="try-copy" onclick="copyTryIt(event,'Generate weekly board brief')">Copy</button></div>
-              <div class="try-prompt">Generate weekly board brief</div>
-              <div class="try-out">board_brief.pdf · 11 pages · 4 KPI charts</div>
-            </div>
-          </span>
-        </span>
-      </div>
-    </div>
-
-    <div class="omaic-stage">
-      <div class="bg-coal text-paper px-5 py-2.5 flex justify-between items-center border-b border-black/40 flex-wrap gap-2">
-        <div class="flex items-center gap-3">
-          <div class="w-2 h-2 rounded-full bg-olive animate-pulse"></div>
-          <span class="font-mono text-xs uppercase tracking-[0.18em]">openmaic.session</span>
-          <span class="font-mono text-[10px] text-gray-500">v0.6 · governed</span>
-        </div>
-        <div class="font-mono text-[10px] text-gray-400 uppercase tracking-[0.18em]"><span id="sessionState">IDLE</span></div>
-        <div class="flex items-center gap-3 text-[10px] font-mono text-gray-400">
-          <span class="omaic-hover inline-block">audit_log: <span class="text-olive">on</span>
-            <span class="omaic-tip">
-              <span class="t-h">Audit log</span>
-              <span class="t-t">Hash-chained ledger</span>
-              <span class="t-b">Immutable record of every tool call.</span>
-              <span class="t-grid"><div><span class="lbl">For whom</span><span class="val">Auditors</span></div><div><span class="lbl">Where</span><span class="val">S3 + Glacier</span></div></span>
-            </span>
-          </span>
-          <span class="omaic-hover inline-block">rbac: <span class="text-olive">tier-4</span>
-            <span class="omaic-tip">
-              <span class="t-h">RBAC matrix</span>
-              <span class="t-t">Four tiers enforced</span>
-              <span class="t-b">T1=auto · T2=async · T3=1-click · T4=CTO MFA.</span>
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <div class="omaic-grid">
-        <div class="omaic-side bg-[#211E1B] border-r border-black/30 p-4 overflow-y-auto">
-          <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mb-3">Agent Mesh</div>
-          <div id="canvasAgents" class="space-y-2"></div>
-          <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mt-6 mb-3">Risk Tier Gates</div>
-          <div class="space-y-2 text-[10px] font-mono text-gray-400">
-            <div class="omaic-hover flex justify-between"><span>T1 · Read</span><span class="text-emerald-400">AUTO</span>
-              <span class="omaic-tip">
-                <span class="t-h">Tier 1</span>
-                <span class="t-t">Read-only, no human touch.</span>
-                <span class="t-b">Logs, metrics, dashboards.</span>
-                <div class="try-it"><div class="try-h"><span class="try-lbl">Example</span></div>
-                  <div class="try-prompt">Scan last 24h of CloudWatch logs</div>
-                  <div class="try-out">14,221 events scanned · 2 anomalies flagged</div>
-                </div>
-              </span>
-            </div>
-            <div class="omaic-hover flex justify-between"><span>T2 · Low</span><span class="text-yellow-400">ASYNC</span>
-              <span class="omaic-tip">
-                <span class="t-h">Tier 2</span>
-                <span class="t-t">Runs, human reviews weekly.</span>
-                <span class="t-b">Jira updates, Slack posts.</span>
-                <div class="try-it"><div class="try-h"><span class="try-lbl">Example</span></div>
-                  <div class="try-prompt">Open Jira OPS-1492 for the retry storm</div>
-                  <div class="try-out">OPS-1492 created · P2 · assignee: oncall</div>
-                </div>
-              </span>
-            </div>
-            <div class="omaic-hover flex justify-between"><span>T3 · High</span><span class="text-orange-400">1-CLICK</span>
-              <span class="omaic-tip">
-                <span class="t-h">Tier 3</span>
-                <span class="t-t">Stops and asks you.</span>
-                <span class="t-b">IP blocks, customer emails.</span>
-                <div class="try-it"><div class="try-h"><span class="try-lbl">Example</span></div>
-                  <div class="try-prompt">Block IP 192.0.2.144 in Cloudflare</div>
-                  <div class="try-out">⚠ HALT · awaiting operator ✓/✕</div>
-                </div>
-              </span>
-            </div>
-            <div class="omaic-hover flex justify-between"><span>T4 · Critical</span><span class="text-rose-400">CTO AUTH</span>
-              <span class="omaic-tip">
-                <span class="t-h">Tier 4</span>
-                <span class="t-t">Multi-factor officer auth.</span>
-                <span class="t-b">Server isolation, prod deploys.</span>
-                <div class="try-it"><div class="try-h"><span class="try-lbl">Example</span></div>
-                  <div class="try-prompt">Isolate EC2 prod-db-cluster-02</div>
-                  <div class="try-out">⚠ HALT · requires CTO MFA challenge</div>
-                </div>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-[#1A1714] flex flex-col overflow-hidden">
-          <div class="px-5 py-2 border-b border-black/30 flex justify-between items-center">
-            <div class="font-bold uppercase tracking-[0.18em] text-[10px] text-paper">Operator Conversation</div>
-            <button onclick="clearConv()" class="text-[10px] font-mono text-gray-400 hover:text-paper uppercase tracking-[0.14em] bg-transparent border-none cursor-pointer">↻ Reset</button>
-          </div>
-          <div class="canvas-help"><span class="ch-key">?</span>Hover any chip or tool card for tips with copyable <strong>Try it</strong> examples.</div>
-          <div id="convLog" class="flex-1 overflow-y-auto px-5 pb-5" style="min-height:260px; max-height:380px;"></div>
-          <div id="approvalBanner" class="hidden bg-[#2A1F1A] border-t border-rose-500/40 px-5 py-4">
-            <div class="flex items-center gap-2 mb-2">
-              <span class="omaic-pill rose">Tier 3 — High Risk</span>
-              <span class="font-mono text-[10px] text-gray-400">awaiting human authorization</span>
-            </div>
-            <p class="text-sm text-paper mb-3" id="approvalText">—</p>
-            <div class="flex gap-2">
-              <button onclick="approveDecision(true)" class="flex-1 bg-olive text-paper py-2 text-xs font-bold uppercase tracking-[0.14em] rounded hover:bg-[#5D6350] cursor-pointer border-none">✓ Approve</button>
-              <button onclick="approveDecision(false)" class="flex-1 bg-white/10 text-paper py-2 text-xs font-bold uppercase tracking-[0.14em] rounded hover:bg-white/20 cursor-pointer border-none">✕ Reject</button>
-            </div>
-          </div>
-          <div class="border-t border-black/30 p-3 bg-[#211E1B]">
-            <div class="flex gap-2">
-              <input id="opInput" type="text" placeholder="Try: 'Block IP 192.0.2.144' or 'Draft lead-gen prompt architecture'…"
-                class="flex-1 bg-[#1A1714] border border-white/10 rounded px-3 py-2 text-xs text-paper placeholder-gray-500 focus:border-olive outline-none font-mono">
-              <span class="omaic-hover">
-                <button onclick="sendOp()" class="px-4 py-2 bg-olive text-paper text-[10px] font-bold uppercase tracking-[0.14em] rounded hover:bg-[#5D6350] cursor-pointer border-none">Send →</button>
-                <span class="omaic-tip">
-                  <span class="t-h">How sending works</span>
-                  <span class="t-t">Routes via Guardian</span>
-                  <span class="t-b">Tier-3+ actions halt for approval.</span>
-                  <span class="t-grid"><div><span class="lbl">Shortcut</span><span class="val">Enter</span></div><div><span class="lbl">Latency</span><span class="val">&lt;200ms</span></div></span>
-                </span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="omaic-side bg-[#211E1B] border-l border-black/30 p-4 overflow-y-auto">
-          <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mb-3">Live Telemetry</div>
-          <div class="mb-4 omaic-hover">
-            <div class="flex justify-between text-[10px] font-mono mb-1.5">
-              <span class="text-gray-400">Readiness</span>
-              <span class="text-olive font-bold">11 / 18</span>
-            </div>
-            <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-taupe to-olive" style="width:61%"></div>
-            </div>
-            <span class="omaic-tip">
-              <span class="t-h">Readiness score</span>
-              <span class="t-t">Composite of6 governance Qs</span>
-              <span class="t-b">0–6 Shadow · 7–12 Emerging · 13–18 Ready.</span>
-              <span class="t-grid"><div><span class="lbl">For whom</span><span class="val">All operators</span></div><div><span class="lbl">When</span><span class="val">Monthly</span></div></span>
-            </span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 mb-4 text-center">
-            <div class="omaic-hover bg-[#1A1714] border border-white/5 rounded p-2.5">
-              <div class="font-display text-lg text-paper" id="metricTasks">0</div>
-              <div class="text-[9px] uppercase tracking-[0.14em] text-gray-500">Tasks Routed</div>
-              <span class="omaic-tip">
-                <span class="t-h">Tasks Routed</span>
-                <span class="t-t">Total messages handled</span>
-                <span class="t-b">Real-time visibility.</span>
-              </span>
-            </div>
-            <div class="omaic-hover bg-[#1A1714] border border-white/5 rounded p-2.5">
-              <div class="font-display text-lg text-olive" id="metricHalts">0</div>
-              <div class="text-[9px] uppercase tracking-[0.14em] text-gray-500">Halts Approved</div>
-              <span class="omaic-tip">
-                <span class="t-h">Halts Approved</span>
-                <span class="t-t">Tier-3+ actions you greenlit</span>
-                <span class="t-b">Proof you stayed in control.</span>
-              </span>
-            </div>
-            <div class="omaic-hover bg-[#1A1714] border border-white/5 rounded p-2.5">
-              <div class="font-display text-lg text-paper" id="metricSpend">$0.00</div>
-              <div class="text-[9px] uppercase tracking-[0.14em] text-gray-500">API Spend</div>
-              <span class="omaic-tip">
-                <span class="t-h">API Spend</span>
-                <span class="t-t">Pure token cost, no markup</span>
-                <span class="t-b">~90% lower than wrappers.</span>
-              </span>
-            </div>
-            <div class="omaic-hover bg-[#1A1714] border border-white/5 rounded p-2.5">
-              <div class="font-display text-lg text-paper">100%</div>
-              <div class="text-[9px] uppercase tracking-[0.14em] text-gray-500">Uptime</div>
-              <span class="omaic-tip">
-                <span class="t-h">Uptime</span>
-                <span class="t-t">Mesh availability</span>
-                <span class="t-b">Your stack, your SLAs.</span>
-              </span>
-            </div>
-          </div>
-          <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mb-2">Capability Toggles</div>
-          <div class="flex flex-wrap gap-1.5">
-            <button class="toggle-pill on" data-cap="diagnostician" onclick="toggleCap(this)">Diagnostic</button>
-            <button class="toggle-pill on" data-cap="architect" onclick="toggleCap(this)">Architect</button>
-            <button class="toggle-pill on" data-cap="vault" onclick="toggleCap(this)">Vault</button>
-            <button class="toggle-pill on" data-cap="operator" onclick="toggleCap(this)">Operator</button>
-            <button class="toggle-pill on" data-cap="guardian" onclick="toggleCap(this)">Guardian</button>
-            <button class="toggle-pill on" data-cap="scribe" onclick="toggleCap(this)">Scribe</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-6 flex flex-col sm:flex-row justify-between items-center bg-paper border hairline p-5 rounded-lg text-xs text-gray-700 gap-4">
-      <div class="flex items-center gap-2">
-        <span class="text-olive font-bold uppercase tracking-[0.12em]">Apply a review step:</span>
-        <span>Portfolio Reporting &amp; Review applies the idea of a release check to a weekly status report.</span>
-      </div>
-      <a href="#pricing" class="px-5 py-2.5 bg-ink text-paper font-bold uppercase tracking-[0.14em] rounded hover:bg-coal shrink-0">Compare reporting blueprints →</a>
-    </div>
-  </div>
-</section>
-
-
-
-<footer class="bg-coal text-gray-400 py-12 px-6">
-  <div class="container-x text-center">
-    <div class="font-display text-lg font-semibold text-paper mb-2">Efficiency Labs</div>
-    <p class="text-xs mb-3">Free samples, frameworks, and learning tools. <a href="mailto:elefficiencylabs@gmail.com" class="text-rose">elefficiencylabs@gmail.com</a></p>
-    <div class="text-xs">&copy; 2026 Efficiency Labs. All original content.</div>
-  </div>
-</footer>
-
-<script>
-function copyText(btn){
-  var text = btn.querySelector('.font-mono').innerText;
-  if (navigator.clipboard){
-    navigator.clipboard.writeText(text).then(function(){
-      var orig = btn.innerHTML;
-      btn.innerHTML = '<div class="text-emerald-700 font-bold text-sm">✓ Copied to clipboard</div>';
-      setTimeout(function(){ btn.innerHTML = orig; }, 1200);
-    });
-  }
-}
-
-function copyTryIt(e, text){
-  e.stopPropagation(); e.preventDefault();
-  if (navigator.clipboard){
-    navigator.clipboard.writeText(text).then(function(){
-      var btn = e.currentTarget;
-      var orig = btn.innerText;
-      btn.classList.add('copied');
-      btn.innerText = '✓ Copied';
-      setTimeout(function(){ btn.innerText = orig; btn.classList.remove('copied'); }, 1400);
-    });
-  }
-  var c = document.getElementById('opInput');
-  if (c){ c.value = text; c.focus(); }
-}
-
-/* TIP positioning + persistent hover (tip stays open while hovered) */
-function positionTip(host, tip){
-  var r = host.getBoundingClientRect();
-  var tw = tip.offsetWidth || 300;
-  var th = tip.offsetHeight || 200;
-  var vw = window.innerWidth, vh = window.innerHeight;
-  var gap = 14;
-  var left = r.right + gap;
-  var top = r.top + r.height/2 - th/2;
-  if (left + tw > vw - 8){ left = r.left - tw - gap; tip.classList.add('pos-left'); }
-  else tip.classList.remove('pos-left');
-  if (top < 8) top = 8;
-  if (top + th > vh - 8) top = vh - th - 8;
-  tip.style.left = left + 'px';
-  tip.style.top = top + 'px';
-}
-
-function showTip(host, tip){
-  document.querySelectorAll('.omaic-hover .omaic-tip.show').forEach(function(t){
- if (t !== tip) t.classList.remove('show');
-  });
-  tip.classList.add('show');
-  positionTip(host, tip);
-}
-
-function wireHoverTips(){
-  document.querySelectorAll('.omaic-hover').forEach(function(host){
-    var tip = host.querySelector('.omaic-tip');
-    if (!tip) return;
-
-    // Helper: open when entering host OR tip
-    function open(){
-      document.querySelectorAll('.omaic-hover .omaic-tip.show').forEach(function(t){
-        if (t !== tip) t.classList.remove('show');
-      });
-      tip.classList.add('show');
-      positionTip(host, tip);
-    }
-    // Helper: close with delay so user can travel between trigger and tip
-    var closeTimer = null;
-    function scheduleClose(){
-      if (closeTimer) clearTimeout(closeTimer);
-      closeTimer = setTimeout(function(){
-        if (!host.matches(':hover') && !tip.matches(':hover')){
-          tip.classList.remove('show');
-        }
-      }, 120);
-    }
-    function cancelClose(){
-      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      fallbackEl.classList.add('sr-only');
     }
 
-    host.addEventListener('mouseenter', function(){ cancelClose(); open(); });
-    host.addEventListener('mouseleave', scheduleClose);
-    tip.addEventListener('mouseenter', cancelClose);
-    tip.addEventListener('mouseleave', scheduleClose);
-
-    host.addEventListener('focusin', function(){ open(); });
-    host.addEventListener('focusout', scheduleClose);
-    tip.addEventListener('focusin', cancelClose);
-    tip.addEventListener('focusout', scheduleClose);
-
- // Prevent clicks inside the tip (e.g., copy buttons) from bubbling to document close
-    tip.addEventListener('click', function(e){ e.stopPropagation(); });
-  });
-}
-
-function repositionOpenTips(){
-  document.querySelectorAll('.omaic-hover .omaic-tip.show').forEach(function(tip){
-    positionTip(tip.parentElement, tip);
-  });
-}
-window.addEventListener('scroll', repositionOpenTips, {passive:true});
-window.addEventListener('resize', repositionOpenTips);
-
-var io = new IntersectionObserver(function(es){
-  es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
-}, {threshold: 0.1});
-document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
-
-var AGENTS = [
-  {id:'diagnostician', code:'A-01', name:'The Diagnostician', tier:'Read-only', persona:'founders & boards'},
-  {id:'architect',     code:'A-02', name:'The Architect',     tier:'Tier 1–2', persona:'CTOs & engineers'},
-  {id:'vault',         code:'A-03', name:'The Vault Keeper',  tier:'Tier 1–2', persona:'compliance & data'},
-  {id:'operator',      code:'A-04', name:'The Operator',      tier:'Tier 2–3', persona:'ops & SecOps'},
-  {id:'guardian',      code:'A-05', name:'The Guardian',      tier:'Always-on',persona:'security & auditors'},
-  {id:'scribe',        code:'A-06', name:'The Scribe',        tier:'Read-only',persona:'boards & compliance'}
-];
-
-function renderAgents(){
-  var box = document.getElementById('canvasAgents');
-  if (!box) return;
-  var html = '';
-  AGENTS.forEach(function(a){
-    html += '<div class="omaic-node" id="agentCard-'+a.id+'">'
-         +  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
-         +    '<span style="font-family:JetBrains Mono,monospace;font-size:9px;color:#666;">'+a.code+'</span>'
-         +    '<span class="omaic-pill '+(a.tier.indexOf('Tier')===0?'rose':'olive')+'">'+a.tier+'</span>'
-         +  '</div>'
-         +  '<div style="font-weight:700;font-size:12px;margin-bottom:2px;">'+a.name+'</div>'
-         +  '<div style="font-size:10px;color:#888;">For '+a.persona+'.</div>'
-         +'</div>';
-  });
- box.innerHTML = html;
-}
-
-var ROUTES = [
-  {match:/diagnostic|readiness|assess/i, agents:['diagnostician'], tier:1},
-  {match:/architect|prompt|schema/i,      agents:['architect'],     tier:1},
-  {match:/vault|payload|pii|scrub/i,      agents:['vault'],         tier:1},
-  {match:/block\s*ip|isolate|guardduty/i, agents:['operator'],      tier:3},
-  {match:/stripe|charge|jira|ticket/i,    agents:['operator'],      tier:2},
-  {match:/board|brief|report|audit/i,     agents:['scribe'],        tier:1}
-];
-
-var metrics = {tasks:0, halts:0, spend:0};
-var approvalResolve = null;
-
-function addMsg(role, html){
-  var log = document.getElementById('convLog');
-  if (!log) return;
-  var m = document.createElement('div');
-  m.className = 'omaic-msg ' + role;
-  m.innerHTML = html;
-  log.appendChild(m);
-  log.scrollTop = log.scrollHeight;
-}
-
-function routeMsg(t){
-  for (var i=0;i<ROUTES.length;i++) if (ROUTES[i].match.test(t)) return ROUTES[i];
-  return {agents:['diagnostician'], tier:1};
-}
-
-function setState(s){ var el = document.getElementById('sessionState'); if (el) el.innerText = s; }
-
-function flashAgent(id){
-  var c = document.getElementById('agentCard-'+id);
-  if (!c) return;
-  c.classList.add('running');
-  setTimeout(function(){ c.classList.remove('running'); }, 800);
-}
-
-async function execute(t){
-  setState('ROUTING…');
-  await new Promise(function(r){setTimeout(r,300);});
-  var route = routeMsg(t);
-  var tier = route.tier;
-  addMsg('system', '⚙ Routed to <strong>'+route.agents.length+'</strong> agent(s) · tier <strong>'+tier+'</strong>');
-  metrics.tasks++; var mt = document.getElementById('metricTasks'); if (mt) mt.innerText = metrics.tasks;
-  metrics.spend = +(metrics.spend + 0.04).toFixed(2); var ms = document.getElementById('metricSpend'); if (ms) ms.innerText = '$' + metrics.spend.toFixed(2);
-
-  for (var i=0;i<route.agents.length;i++){
-    var a = AGENTS.find(function(x){return x.id===route.agents[i];});
-    if (!a) continue;
-    flashAgent(a.id);
-    setState(a.name.toUpperCase() + ' · THINKING');
-    await new Promise(function(r){setTimeout(r,500);});
-    var tool = a.tools[Math.floor(Math.random()*a.tools.length)];
-    var cardHTML = '<div style="font-weight:700;margin-bottom:4px;color:#FDFBF7;">'+a.name+'</div>'
-                 + '<div class="omaic-tool-card">'
-                 +   '<div style="display:flex;justify-content:space-between;align-items:center;">'
-                 +     '<span class="name">→ '+tool+'</span>'
-                 +     '<span style="font-size:10px;color:#666;font-family:JetBrains Mono,monospace;">'+Math.floor(Math.random()*40+10)+'ms</span>'
-                 +   '</div>'
-                 +   '<div style="color:#C8C2B5;margin-top:6px;font-size:11px;">Payload validated against JSON schema · hash-chained to audit log.</div>'
-                 + '</div>';
-    addMsg('assistant', cardHTML);
-    await new Promise(function(r){setTimeout(r,350);});
-  }
-
-  if (tier >= 3){
-    setState('AWAITING HUMAN APPROVAL');
-    addMsg('system', '⚠ Tier '+tier+' detected. The Guardian halted the mesh.');
-    var banner = document.getElementById('approvalBanner');
-    var at = document.getElementById('approvalText');
-    if (banner && at){
-      at.innerHTML = 'Operator wants to execute: <strong>'+t+'</strong> — Tier '+tier+'. Approve to continue or reject to abort.';
+    /**
+     * Show non-blocking toast notification
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
       banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
     }
-    var ok = await new Promise(function(r){ approvalResolve = r; });
-    if (banner) banner.classList.add('hidden');
-    if (!ok){ setState('REJECTED'); addMsg('system','✘ Action rejected. Audit logged.'); return; }
-    metrics.halts++; var mh = document.getElementById('metricHalts'); if (mh) mh.innerText = metrics.halts;
-    addMsg('system','✓ Approved. Execution resumes under Guardian oversight.');
-    await new Promise(function(r){setTimeout(r,500);});
-  }
-  setState('COMPLETE');
-  addMsg('system','✓ Workflow closed · audit log sealed.');
-}
 
-function approveDecision(ok){
- if (approvalResolve) approvalResolve(ok);
-  approvalResolve = null;
-}
-
-function sendOp(){
-  var input = document.getElementById('opInput');
-  if (!input) return;
-  var t = input.value.trim();
-  if (!t) return;
-  input.value = '';
-  addMsg('user', t);
-  execute(t);
-}
-
-function quickPrompt(p){
-  var c = document.getElementById('opInput');
-  if (c) c.value = p;
-  sendOp();
-}
-
-function clearConv(){
-  var log = document.getElementById('convLog');
-  if (log) log.innerHTML = '<div class="text-center text-gray-500 text-xs py-10">[ SYSTEM STANDBY ]<br><br>Send a message to drive the mesh.</div>';
-  metrics = {tasks:0, halts:0, spend:0};
-  var mt = document.getElementById('metricTasks'); if (mt) mt.innerText = '0';
-  var mh = document.getElementById('metricHalts'); if (mh) mh.innerText = '0';
-  var ms = document.getElementById('metricSpend'); if (ms) ms.innerText = '$0.00';
-  setState('IDLE');
-}
-
-function toggleCap(el){ el.classList.toggle('on'); }
-
-document.addEventListener('DOMContentLoaded', function(){
-  renderAgents();
-  clearConv();
-  wireHoverTips();
-});
-
-var opInput = document.getElementById('opInput');
-if (opInput){
-  opInput.addEventListener('keydown', function(e){
-    if (e.key === 'Enter'){ e.preventDefault(); sendOp(); }
-  });
-}
-</script>
-<script>(() => {
-  const strip = document.querySelector('[data-news-strip]');
-  if (!strip) return;
-  const track = strip.querySelector('[data-news-track]');
-  const slides = Array.from(track.children);
-  const controls = strip.querySelector('[data-news-controls]');
-  const pause = strip.querySelector('[data-news-pause]');
-  const status = strip.querySelector('[data-news-status]');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let index = 0, running = !reduced.matches, timer, scrollTimer;
-  controls.hidden = false;
-  function displayState(announce) {
-    pause.textContent = running ? 'Pause' : 'Play';
-    pause.setAttribute('aria-label', running ? 'Pause news rotation' : 'Play news rotation');
-    if (announce) status.textContent = 'Story ' + (index + 1) + ' of ' + slides.length + ': ' + slides[index].querySelector('strong').textContent;
-  }
-  function setSlide(n, announce) {
-    clearTimeout(scrollTimer);
-    index = (n + slides.length) % slides.length;
-    track.scrollTo({left:slides[index].offsetLeft - slides[0].offsetLeft, behavior:reduced.matches ? 'instant' : 'smooth'});
-    displayState(announce);
-  }
-  function restart() {
-    clearTimeout(timer);
-    if (running) timer = setTimeout(() => {
-      if (!document.hidden && !track.matches(':hover, :focus-within')) setSlide(index + 1, false);
-      restart();
-    },10000);
-  }
-  const snap = () => Math.round(track.scrollLeft / track.clientWidth);
-  track.addEventListener('scroll', () => {
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => {
-      index = Math.max(0, Math.min(slides.length - 1, snap()));
-    }, 220);
-  }, {passive:true});
-  strip.querySelector('[data-news-prev]').addEventListener('click', () => {setSlide(index - 1,true);restart();});
-  strip.querySelector('[data-news-next]').addEventListener('click', () => {setSlide(index + 1,true);restart();});
-  pause.addEventListener('click', () => {running = !running;displayState(false);restart();});
-  reduced.addEventListener('change', () => {running = !reduced.matches;displayState(false);restart();});
-  displayState(false);
-  restart();
-})();
-</script>
+    // Initialize app on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPillars();
+      updateDashboard();
+    });
+  </script>
 </body>
 </html>
+```
