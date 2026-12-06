@@ -1,0 +1,847 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Efficiency Labs | Pre-Pilot Process & System Readiness Scorecard</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              charcoal: '#424242',
+              dark: '#181A1F',
+              slate: '#22252C',
+              border: '#313641',
+              lime: '#ACD030',
+              limeHover: '#99BA26',
+              yellow: '#FFD956',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#131519] text-slate-100 font-sans antialiased selection:bg-[#ACD030] selection:text-[#181A1F]">
+
+  <!-- Top Navigation / Brand Header -->
+  <header class="border-b border-[#2B303B] bg-[#181A1F]/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Custom Geometric Efficiency Labs Mark -->
+        <div class="w-10 h-10 rounded-xl bg-[#424242] border border-[#565656] flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-6 h-6 text-[#ACD030]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5" stroke="#FFD956"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-widest text-[#ACD030]">Efficiency Labs</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#424242] text-slate-300 font-medium">Stage-Gate v2.6</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Pre-Pilot Process &amp; System Readiness Scorecard</h1>
+        </div>
+      </div>
+
+      <!-- Quick Scenario Presets & Export -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="loadPreset('broken')" class="px-3 py-2 text-xs font-medium rounded-lg bg-[#22252C] hover:bg-[#2C303A] text-slate-300 border border-[#313641] transition">
+          Load: Broken Pilot
+        </button>
+        <button type="button" onclick="loadPreset('conditional')" class="px-3 py-2 text-xs font-medium rounded-lg bg-[#22252C] hover:bg-[#2C303A] text-slate-300 border border-[#313641] transition">
+          Load: Mid-Tier Ops
+        </button>
+        <button type="button" onclick="loadPreset('ready')" class="px-3 py-2 text-xs font-medium rounded-lg bg-[#22252C] hover:bg-[#2C303A] text-slate-300 border border-[#313641] transition">
+          Load: Pilot-Ready
+        </button>
+        <button type="button" onclick="copyExecutiveSummary()" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-lg bg-[#ACD030] hover:bg-[#99BA26] text-[#181A1F] shadow-lg shadow-[#ACD030]/10 transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy Executive Summary</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+    <div class="bg-[#424242] border border-[#ACD030] text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#ACD030]"></span>
+      <span id="toastMessage" class="text-sm font-medium">Executive summary copied to clipboard.</span>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Top Context Bar: Workflow Metadata -->
+    <section class="bg-[#181A1F] border border-[#2B303B] rounded-2xl p-5 sm:p-6 mb-8 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label for="workflowName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Target Project / Workflow Name
+            </label>
+            <input
+              type="text"
+              id="workflowName"
+              value="Accounts Payable 3-Way Invoice Reconciliation"
+              oninput="updateDashboard()"
+              placeholder="e.g., Enterprise KYC Onboarding or Tier-2 Ticket Triage"
+              class="w-full rounded-xl bg-[#22252C] border border-[#353B48] focus:border-[#ACD030] focus:ring-2 focus:ring-[#ACD030]/20 text-white px-4 py-3 text-sm font-medium outline-none transition"
+            />
+          </div>
+          <div>
+            <label for="txVolume" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              Monthly Transaction Volume
+            </label>
+            <div class="relative">
+              <input
+                type="number"
+                id="txVolume"
+                value="18500"
+                min="0"
+                step="100"
+                oninput="updateDashboard()"
+                class="w-full rounded-xl bg-[#22252C] border border-[#353B48] focus:border-[#ACD030] focus:ring-2 focus:ring-[#ACD030]/20 text-white px-4 py-3 pr-20 text-sm font-semibold outline-none transition"
+              />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">runs / mo</span>
+            </div>
+          </div>
+        </div>
+        <div class="bg-[#22252C] border border-[#313641] rounded-xl px-4 py-3 flex items-center justify-between md:justify-end gap-4 shrink-0">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Scale Tier</div>
+            <div id="scaleTierLabel" class="text-sm font-bold text-[#FFD956]">Enterprise Production (10k–100k/mo)</div>
+          </div>
+          <div class="h-8 w-px bg-[#353B48]"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Annualized Load</div>
+            <div id="annualLoadLabel" class="text-sm font-bold text-white">222,000 runs/yr</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Layout: Left = Diagnostic Gates (7 cols), Right = Sticky Executive Verdict & Telemetry (5 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Left Column: Diagnostic Pillars -->
+      <div id="pillarsContainer" class="lg:col-span-7 space-y-6">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+
+      <!-- Right Column: Live Executive Telemetry & Verdict -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+        
+        <!-- Verdict Banner Card -->
+        <div id="verdictCard" class="rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-[#FFD956]">
+          <div class="flex items-start justify-between gap-4 mb-4">
+            <div>
+              <span id="verdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#FFD956]/15 text-[#FFD956] border border-[#FFD956]/40">
+                CONDITIONAL: REMEDIATE GAPS FIRST
+              </span>
+              <h2 id="verdictTitle" class="text-xl sm:text-2xl font-extrabold text-white mt-3 leading-snug">
+                Hold Deployment Until Data &amp; Escalation Gaps Close
+              </h2>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Readiness</div>
+              <div id="overallScoreDisplay" class="text-4xl font-black text-[#FFD956] tracking-tight">58%</div>
+            </div>
+          </div>
+
+          <p id="verdictSummary" class="text-sm text-slate-300 leading-relaxed mb-5">
+            Your workflow shows foundational potential, but unresolved gaps will cause silent degradation or rework spikes at production volume.
+          </p>
+
+          <!-- Hard-Blocker Override Alert Box -->
+          <div id="hardBlockerBox" class="hidden mb-5 rounded-xl bg-rose-950/60 border border-rose-500/60 p-4">
+            <div class="flex items-center gap-2 text-rose-300 font-bold text-xs uppercase tracking-wider mb-1.5">
+              <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              </svg>
+              <span>Mandatory Hard-Blocker Override Active</span>
+            </div>
+            <p id="hardBlockerText" class="text-xs text-rose-200/90 leading-relaxed">
+              One or more critical ownership or permission controls scored 0. Weighted averages are overridden until these blockers are resolved.
+            </p>
+          </div>
+
+          <!-- Gate-by-Gate Breakdown Bars -->
+          <div class="space-y-3.5 pt-4 border-t border-[#2B303B]">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Weighted Gate Breakdown</div>
+            <div id="gateBarsContainer" class="space-y-3">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Remediation Checklist Card -->
+        <div class="bg-[#181A1F] border border-[#2B303B] rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-[#ACD030]">Actionable Pre-Pilot Backlog</span>
+              <h3 class="text-base font-bold text-white mt-0.5">Priority Remediation Checklist</h3>
+            </div>
+            <span id="remediationCountBadge" class="px-2.5 py-1 rounded-lg bg-[#424242] text-xs font-bold text-white">0 Items</span>
+          </div>
+
+          <ul id="remediationList" class="space-y-3">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+
+        <!-- Hidden Textarea Fallback for Reliable Clipboard Copy -->
+        <textarea id="clipboardFallback" class="sr-only" aria-hidden="true"></textarea>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Diagnostic Rubric Data Model
+     * Three weighted pillars totaling 100% weight.
+     * Items flagged with `hardBlocker: true` trigger a mandatory HOLD if scored 0.
+     */
+    const GATES = [
+      {
+        id: 'gate1',
+        title: 'Gate 1: Process Ownership & Baseline Metrics',
+        weight: 0.35,
+        weightLabel: '35% Weight',
+        subtitle: 'Refuse to automate undocumented workflows or processes lacking accountable leadership.',
+        criteria: [
+          {
+            id: 'g1_owner',
+            name: 'Single Named Business Owner',
+            hardBlocker: true,
+            description: 'One accountable operational leader owns workflow outcomes, edge-case rules, and ROI sign-off.',
+            rubric: [
+              '0 = No clear owner; shared across fragmented teams',
+              '1 = IT/AI vendor owns pilot; business lead passive',
+              '2 = Business owner assigned, limited time capacity',
+              '3 = Dedicated owner with KPI accountability & sign-off'
+            ],
+            remediation: 'Assign a single non-IT business process owner with explicit authority to approve exception rules and sign off on pilot exit criteria.'
+          },
+          {
+            id: 'g1_sop',
+            name: 'Standardized SOP & Decision Tree',
+            hardBlocker: false,
+            description: 'Current-state steps, business rules, and edge-case branches are explicitly mapped—not tribal knowledge.',
+            rubric: [
+              '0 = Undocumented tribal knowledge; high variance',
+              '1 = Outdated wiki docs; staff improvise daily',
+              '2 = Core happy-path documented; edge cases ad hoc',
+              '3 = Versioned SOP & explicit decision matrix verified'
+            ],
+            remediation: 'Conduct a 90-minute process-mining walkthrough to document the top 80% standard path and formalize decision rules before writing agent prompts.'
+          },
+          {
+            id: 'g1_baseline',
+            name: 'Pre-AI Baseline Telemetry',
+            hardBlocker: false,
+            description: 'Empirical measurements exist for current cycle time, error/rework rate, and cost per transaction.',
+            rubric: [
+              '0 = Zero baseline metrics; relying on gut feel',
+              '1 = Rough estimates only; no timestamp tracking',
+              '2 = Volume & average handle time tracked monthly',
+              '3 = Granular cycle time, rework rate & unit cost logged'
+            ],
+            remediation: 'Capture 14 days of pre-pilot baseline telemetry (mean handle time, human rework percentage, and loaded cost per transaction) to establish an empirical control group.'
+          },
+          {
+            id: 'g1_escalation',
+            name: 'Human-in-the-Loop Escalation Path',
+            hardBlocker: true,
+            description: 'Defined confidence thresholds and routing queues exist when the agent encounters ambiguity.',
+            rubric: [
+              '0 = No fallback queue; agent fails silently or stalls',
+              '1 = Ad-hoc Slack/email pings when errors occur',
+              '2 = Dedicated review queue, unstaffed SLA',
+              '3 = Automated confidence routing with staffed SLA queue'
+            ],
+            remediation: 'Establish a staffed human review queue with explicit confidence-score thresholds and a 4-hour SLA before granting the agent live intake access.'
+          }
+        ]
+      },
+      {
+        id: 'gate2',
+        title: 'Gate 2: System, Data Hygiene & Permission Readiness',
+        weight: 0.40,
+        weightLabel: '40% Weight',
+        subtitle: 'Prevent data poisoning, duplicate-record collisions, and over-privileged agent OAuth tokens.',
+        criteria: [
+          {
+            id: 'g2_hygiene',
+            name: 'Source-of-Truth & Record Hygiene',
+            hardBlocker: false,
+            description: 'Primary records (CRM, ERP, ticketing) are deduplicated with clear master-data precedence.',
+            rubric: [
+              '0 = Severe duplicates, conflicting schemas, stale rows',
+              '1 = Multiple conflicting spreadsheets & manual exports',
+              '2 = Primary system defined; <5% duplicate/stale rate',
+              '3 = Single authoritative source with automated validation'
+            ],
+            remediation: 'Run a deduplication and schema-normalization pass on the primary system of record, locking out stale shadow spreadsheets from agent ingestion.'
+          },
+          {
+            id: 'g2_permissions',
+            name: 'Least-Privilege Non-Human Identity (NHI)',
+            hardBlocker: true,
+            description: 'Agent operates under scoped service credentials—never a shared admin token or broad OAuth grant.',
+            rubric: [
+              '0 = Shared admin API key or unrestricted read/write',
+              '1 = Over-scoped service account across unrelated apps',
+              '2 = Role-scoped credentials; write actions unthrottled',
+              '3 = Strict least-privilege NHI with write-gate approvals'
+            ],
+            remediation: 'Revoke broad OAuth/admin tokens and provision a dedicated Non-Human Identity (NHI) restricted strictly to required read endpoints and sandboxed write staging.'
+          },
+          {
+            id: 'g2_integration',
+            name: 'Deterministic API / UI Execution Path',
+            hardBlocker: false,
+            description: 'Target systems expose stable APIs, webhooks, or governed browser-automation selectors.',
+            rubric: [
+              '0 = Locked legacy UI with frequent unannounced changes',
+              '1 = Brittle CSV batch drops or undocumented endpoints',
+              '2 = REST/GraphQL APIs available with rate-limit quirks',
+              '3 = Idempotent APIs/MCP connectors with sandbox parity'
+            ],
+            remediation: 'Validate idempotency keys on all write endpoints or wrap legacy UI steps in deterministic selector assertions to prevent double-posting on retries.'
+          },
+          {
+            id: 'g2_audit',
+            name: 'Immutable Action & Lineage Logging',
+            hardBlocker: false,
+            description: 'Every agent read, reasoning step, and state mutation is logged with rollback traceability.',
+            rubric: [
+              '0 = No audit trail; mutations indistinguishable from staff',
+              '1 = Ephemeral console logs overwritten after 24 hours',
+              '2 = Basic timestamp logs without input/output payloads',
+              '3 = Tamper-evident trace log with one-click rollback'
+            ],
+            remediation: 'Enable structured trace logging capturing agent identity, input payload hash, tool call parameters, and before/after record states.'
+          }
+        ]
+      },
+      {
+        id: 'gate3',
+        title: 'Gate 3: Production-Volume Unit Economics & Exception Risk',
+        weight: 0.25,
+        weightLabel: '25% Weight',
+        subtitle: 'Model full-scale inference economics and blast radius before leaving the sandbox.',
+        criteria: [
+          {
+            id: 'g3_economics',
+            name: 'Full-Scale Inference & Compute TCO',
+            hardBlocker: false,
+            description: 'Token, reasoning-loop, sandbox CPU, and human-review costs are modeled at 100% production volume.',
+            rubric: [
+              '0 = Only pilot API credits estimated; no scale math',
+              '1 = Happy-path token estimate; ignores retry loops',
+              '2 = Full volume modeled; <25% net margin buffer',
+              '3 = Stress-tested at 3x peak load with >40% net savings'
+            ],
+            remediation: 'Model total cost of ownership at full monthly transaction volume—including 20% retry overhead and human exception review minutes—to verify net positive ROI.'
+          },
+          {
+            id: 'g3_blastradius',
+            name: 'Financial & Compliance Blast-Radius Cap',
+            hardBlocker: true,
+            description: 'Hard programmatic circuit breakers cap financial payouts, external emails, or irreversible mutations.',
+            rubric: [
+              '0 = Uncapped external actions or financial commitments',
+              '1 = Soft prompt instructions ("please double check")',
+              '2 = Daily spend/volume cap; single-tx uncapped',
+              '3 = Hard code-level circuit breakers & dollar ceilings'
+            ],
+            remediation: 'Implement deterministic code-level guardrails (not prompt rules) capping maximum transaction value, external communications, and hourly mutation velocity.'
+          },
+          {
+            id: 'g3_evals',
+            name: 'Golden Dataset & Regression Eval Suite',
+            hardBlocker: false,
+            description: 'A curated set of real historical edge cases exists to benchmark accuracy before every prompt/model update.',
+            rubric: [
+              '0 = "Vibe-checking" 5–10 synthetic demo examples',
+              '1 = Informal spreadsheet of past bugs; manual checks',
+              '2 = 50+ historical cases scored pre-release',
+              '3 = Automated 200+ edge-case eval suite with CI gating'
+            ],
+            remediation: 'Curate at least 75 real historical transactions—including messy exceptions—into an automated regression eval suite before transitioning out of pilot.'
+          }
+        ]
+      }
+    ];
+
+    const SCORE_LEVELS = [
+      { value: 0, label: '0 · Blocker', activeClass: 'bg-rose-600 text-white border-rose-500 shadow-md shadow-rose-950/50' },
+      { value: 1, label: '1 · Fragmented', activeClass: 'bg-amber-600 text-white border-amber-500 shadow-md shadow-amber-950/50' },
+      { value: 2, label: '2 · Functional', activeClass: 'bg-[#FFD956] text-[#181A1F] border-[#FFD956] shadow-md shadow-yellow-950/30' },
+      { value: 3, label: '3 · Prod-Grade', activeClass: 'bg-[#ACD030] text-[#181A1F] border-[#ACD030] shadow-md shadow-lime-950/30' }
+    ];
+
+    // State object storing score (0-3) per criterion ID
+    const state = {
+      scores: {
+        g1_owner: 2,
+        g1_sop: 2,
+        g1_baseline: 1,
+        g1_escalation: 2,
+        g2_hygiene: 1,
+        g2_permissions: 2,
+        g2_integration: 2,
+        g2_audit: 1,
+        g3_economics: 1,
+        g3_blastradius: 2,
+        g3_evals: 1
+      }
+    };
+
+    /**
+     * Render all diagnostic gates and criteria cards into the left column
+     */
+    function renderPillars() {
+      const container = document.getElementById('pillarsContainer');
+      container.innerHTML = '';
+
+      GATES.forEach((gate) => {
+        const gateEl = document.createElement('section');
+        gateEl.className = 'bg-[#181A1F] border border-[#2B303B] rounded-2xl p-5 sm:p-6 shadow-xl';
+
+        let criteriaHTML = '';
+        gate.criteria.forEach((item) => {
+          const currentScore = state.scores[item.id];
+          const isZeroBlocker = item.hardBlocker && currentScore === 0;
+
+          const buttonsHTML = SCORE_LEVELS.map((lvl) => {
+            const isSelected = currentScore === lvl.value;
+            const btnStyle = isSelected
+              ? lvl.activeClass
+              : 'bg-[#22252C] text-slate-400 border-[#313641] hover:bg-[#2A2E37] hover:text-slate-200';
+            return `
+              <button
+                type="button"
+                onclick="setScore('${item.id}', ${lvl.value})"
+                class="px-2.5 py-2.5 rounded-xl border text-xs font-bold transition-all duration-150 text-center ${btnStyle}"
+              >
+                ${lvl.label}
+              </button>
+            `;
+          }).join('');
+
+          criteriaHTML += `
+            <div class="rounded-xl p-4 border transition-colors ${isZeroBlocker ? 'bg-rose-950/25 border-rose-500/60' : 'bg-[#22252C]/70 border-[#313641]'}">
+              <div class="flex flex-wrap items-start justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-bold text-white">${item.name}</h4>
+                  ${item.hardBlocker ? `
+                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${isZeroBlocker ? 'bg-rose-600 text-white' : 'bg-[#424242] text-[#FFD956] border border-[#565656]'}">
+                      Hard-Blocker Gate
+                    </span>
+                  ` : ''}
+                </div>
+                <span class="text-xs font-semibold text-slate-400">Score: <strong class="text-white">${currentScore}/3</strong></span>
+              </div>
+              <p class="text-xs text-slate-400 mb-3 leading-relaxed">${item.description}</p>
+              
+              <!-- 0-3 Segmented Controls -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2.5">
+                ${buttonsHTML}
+              </div>
+
+              <!-- Dynamic Rubric Definition for Active Score -->
+              <div class="text-xs px-3 py-2 rounded-lg bg-[#181A1F] border border-[#2B303B] text-slate-300 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full shrink-0 ${currentScore === 0 ? 'bg-rose-500' : currentScore === 1 ? 'bg-amber-500' : currentScore === 2 ? 'bg-[#FFD956]' : 'bg-[#ACD030]'}"></span>
+                <span>${item.rubric[currentScore]}</span>
+              </div>
+            </div>
+          `;
+        });
+
+        gateEl.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#2B303B]">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">${gate.title}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${gate.subtitle}</p>
+            </div>
+            <span class="self-start sm:self-center px-3 py-1 rounded-full bg-[#424242] text-[#ACD030] text-xs font-extrabold tracking-wide shrink-0">
+              ${gate.weightLabel}
+            </span>
+          </div>
+          <div class="space-y-4">
+            ${criteriaHTML}
+          </div>
+        `;
+
+        container.appendChild(gateEl);
+      });
+    }
+
+    /**
+     * Update a criterion score and re-render UI
+     */
+    function setScore(criterionId, value) {
+      state.scores[criterionId] = value;
+      renderPillars();
+      updateDashboard();
+    }
+
+    /**
+     * Load realistic scenario presets for quick executive demos
+     */
+    function loadPreset(type) {
+      if (type === 'broken') {
+        document.getElementById('workflowName').value = 'Legacy ERP Vendor Onboarding & Tax Sync';
+        document.getElementById('txVolume').value = 42000;
+        state.scores = {
+          g1_owner: 0,
+          g1_sop: 1,
+          g1_baseline: 0,
+          g1_escalation: 0,
+          g2_hygiene: 0,
+          g2_permissions: 0,
+          g2_integration: 1,
+          g2_audit: 0,
+          g3_economics: 0,
+          g3_blastradius: 0,
+          g3_evals: 0
+        };
+      } else if (type === 'conditional') {
+        document.getElementById('workflowName').value = 'Accounts Payable 3-Way Invoice Reconciliation';
+        document.getElementById('txVolume').value = 18500;
+        state.scores = {
+          g1_owner: 2,
+          g1_sop: 2,
+          g1_baseline: 1,
+          g1_escalation: 2,
+          g2_hygiene: 1,
+          g2_permissions: 2,
+          g2_integration: 2,
+          g2_audit: 1,
+          g3_economics: 1,
+          g3_blastradius: 2,
+          g3_evals: 1
+        };
+      } else if (type === 'ready') {
+        document.getElementById('workflowName').value = 'Tier-1 Claims Triage & Policy Verification';
+        document.getElementById('txVolume').value = 65000;
+        state.scores = {
+          g1_owner: 3,
+          g1_sop: 3,
+          g1_baseline: 3,
+          g1_escalation: 3,
+          g2_hygiene: 3,
+          g2_permissions: 3,
+          g2_integration: 2,
+          g2_audit: 3,
+          g3_economics: 3,
+          g3_blastradius: 3,
+          g3_evals: 2
+        };
+      }
+      renderPillars();
+      updateDashboard();
+      showToast(`Loaded "${type.toUpperCase()}" diagnostic scenario.`);
+    }
+
+    /**
+     * Calculate weighted scores, hard-blocker overrides, and dynamic remediation backlog
+     */
+    function computeMetrics() {
+      let weightedTotal = 0;
+      const gateResults = [];
+      const triggeredHardBlockers = [];
+      const lowScoringItems = [];
+
+      GATES.forEach((gate) => {
+        let gateRawSum = 0;
+        const gateMaxSum = gate.criteria.length * 3;
+
+        gate.criteria.forEach((item) => {
+          const score = state.scores[item.id];
+          gateRawSum += score;
+
+          if (item.hardBlocker && score === 0) {
+            triggeredHardBlockers.push(item);
+          }
+
+          if (score <= 1) {
+            lowScoringItems.push({
+              gateTitle: gate.title.split(':')[0],
+              name: item.name,
+              score: score,
+              hardBlocker: item.hardBlocker,
+              remediation: item.remediation
+            });
+          }
+        });
+
+        const gatePct = Math.round((gateRawSum / gateMaxSum) * 100);
+        weightedTotal += (gateRawSum / gateMaxSum) * gate.weight * 100;
+
+        gateResults.push({
+          id: gate.id,
+          title: gate.title,
+          weightLabel: gate.weightLabel,
+          pct: gatePct
+        });
+      });
+
+      const overallPct = Math.round(weightedTotal);
+
+      // Sort remediation items: Hard blockers (score 0) first, then score 0 items, then score 1 items
+      lowScoringItems.sort((a, b) => {
+        if (a.hardBlocker && a.score === 0 && !(b.hardBlocker && b.score === 0)) return -1;
+        if (b.hardBlocker && b.score === 0 && !(a.hardBlocker && a.score === 0)) return 1;
+        return a.score - b.score;
+      });
+
+      let status = 'CONDITIONAL';
+      if (triggeredHardBlockers.length > 0 || overallPct < 50) {
+        status = 'HOLD';
+      } else if (overallPct >= 80 && lowScoringItems.filter((i) => i.score === 0).length === 0) {
+        status = 'GREENLIGHT';
+      }
+
+      return {
+        overallPct,
+        gateResults,
+        triggeredHardBlockers,
+        lowScoringItems,
+        status
+      };
+    }
+
+    /**
+     * Update right-hand executive telemetry panel
+     */
+    function updateDashboard() {
+      const txVolume = Math.max(0, Number(document.getElementById('txVolume').value) || 0);
+      const annualLoad = txVolume * 12;
+
+      document.getElementById('annualLoadLabel').textContent = `${annualLoad.toLocaleString()} runs/yr`;
+
+      let scaleTier = 'Low-Volume / Boutique (<2k/mo)';
+      if (txVolume >= 100000) {
+        scaleTier = 'Hyper-Scale Production (100k+/mo)';
+      } else if (txVolume >= 10000) {
+        scaleTier = 'Enterprise Production (10k–100k/mo)';
+      } else if (txVolume >= 2000) {
+        scaleTier = 'Mid-Market Operational (2k–10k/mo)';
+      }
+      document.getElementById('scaleTierLabel').textContent = scaleTier;
+
+      const metrics = computeMetrics();
+
+      // Update Verdict Card styling and copy
+      const verdictCard = document.getElementById('verdictCard');
+      const verdictBadge = document.getElementById('verdictBadge');
+      const verdictTitle = document.getElementById('verdictTitle');
+      const verdictSummary = document.getElementById('verdictSummary');
+      const overallScoreDisplay = document.getElementById('overallScoreDisplay');
+      const hardBlockerBox = document.getElementById('hardBlockerBox');
+      const hardBlockerText = document.getElementById('hardBlockerText');
+
+      overallScoreDisplay.textContent = `${metrics.overallPct}%`;
+
+      if (metrics.status === 'HOLD') {
+        verdictCard.className = 'rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-rose-500';
+        verdictBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/50';
+        verdictBadge.textContent = 'HARD HOLD: DO NOT DEPLOY';
+        verdictTitle.textContent = 'Stop Pilot Launch — High Probability of Production Failure';
+        overallScoreDisplay.className = 'text-4xl font-black text-rose-400 tracking-tight';
+        verdictSummary.textContent =
+          metrics.triggeredHardBlockers.length > 0
+            ? `Mandatory override triggered: ${metrics.triggeredHardBlockers.length} critical governance or ownership control(s) scored 0. Deploying an agent now will automate broken accountability or expose ungoverned write permissions.`
+            : 'Readiness falls below the 50% minimum viability threshold. Launching a pilot now will join the 88% of enterprise initiatives that stall before production.';
+      } else if (metrics.status === 'CONDITIONAL') {
+        verdictCard.className = 'rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-[#FFD956]';
+        verdictBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#FFD956]/15 text-[#FFD956] border border-[#FFD956]/40';
+        verdictBadge.textContent = 'CONDITIONAL: REMEDIATE GAPS FIRST';
+        verdictTitle.textContent = 'Sandbox Only — Close Operational Gaps Before Live Traffic';
+        overallScoreDisplay.className = 'text-4xl font-black text-[#FFD956] tracking-tight';
+        verdictSummary.textContent =
+          'Core ownership and permissions exist, but fragmented data hygiene, missing baselines, or unmodeled scale economics will erode ROI once volume ramps.';
+      } else {
+        verdictCard.className = 'rounded-2xl border-2 p-6 shadow-2xl transition-all duration-300 bg-[#181A1F] border-[#ACD030]';
+        verdictBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#ACD030]/20 text-[#ACD030] border border-[#ACD030]/50';
+        verdictBadge.textContent = 'GREENLIGHT: PILOT READY';
+        verdictTitle.textContent = 'Approved for Controlled Production Pilot';
+        overallScoreDisplay.className = 'text-4xl font-black text-[#ACD030] tracking-tight';
+        verdictSummary.textContent =
+          'Strong process ownership, scoped Non-Human Identity permissions, and verified unit economics. Proceed to a time-boxed, telemetry-monitored pilot.';
+      }
+
+      // Show/Hide Hard-Blocker Box
+      if (metrics.triggeredHardBlockers.length > 0) {
+        hardBlockerBox.classList.remove('hidden');
+        const names = metrics.triggeredHardBlockers.map((b) => b.name).join(', ');
+        hardBlockerText.textContent = `Critical zero-score blockers detected in: ${names}. Weighted readiness (${metrics.overallPct}%) is overridden to HARD HOLD until remediated.`;
+      } else {
+        hardBlockerBox.classList.add('hidden');
+      }
+
+      // Render Gate-by-Gate Breakdown Bars
+      const gateBarsContainer = document.getElementById('gateBarsContainer');
+      gateBarsContainer.innerHTML = metrics.gateResults
+        .map((g) => {
+          const barColor = g.pct >= 80 ? 'bg-[#ACD030]' : g.pct >= 50 ? 'bg-[#FFD956]' : 'bg-rose-500';
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-200 truncate pr-2">${g.title}</span>
+                <span class="font-bold text-white shrink-0">${g.pct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-[#22252C] overflow-hidden border border-[#313641]">
+                <div class="h-full rounded-full transition-all duration-300 ${barColor}" style="width: ${g.pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Render Dynamic Remediation Checklist
+      const remediationList = document.getElementById('remediationList');
+      const remediationCountBadge = document.getElementById('remediationCountBadge');
+      remediationCountBadge.textContent = `${metrics.lowScoringItems.length} Action${metrics.lowScoringItems.length === 1 ? '' : 's'}`;
+
+      if (metrics.lowScoringItems.length === 0) {
+        remediationList.innerHTML = `
+          <li class="p-4 rounded-xl bg-[#22252C] border border-[#ACD030]/40 text-xs text-slate-200 leading-relaxed">
+            <strong class="text-[#ACD030] block mb-1">Zero Critical or Fragmented Gaps Detected</strong>
+            All 11 diagnostic controls scored Functional (2) or Production-Grade (3). Lock in your 30-day pilot KPI targets and deploy with audit logging enabled.
+          </li>
+        `;
+      } else {
+        remediationList.innerHTML = metrics.lowScoringItems
+          .map((item) => {
+            const isCritical = item.score === 0;
+            const badgeClass = isCritical
+              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+              : 'bg-[#FFD956]/15 text-[#FFD956] border-[#FFD956]/40';
+            const badgeText = item.hardBlocker && isCritical ? 'HARD BLOCKER (0/3)' : isCritical ? 'CRITICAL GAP (0/3)' : 'FRAGMENTED (1/3)';
+
+            return `
+              <li class="p-3.5 rounded-xl bg-[#22252C] border border-[#313641]">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[11px] font-bold text-slate-400">${item.gateTitle} · ${item.name}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold border shrink-0 ${badgeClass}">${badgeText}</span>
+                </div>
+                <p class="text-xs text-slate-200 leading-relaxed">${item.remediation}</p>
+              </li>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    /**
+     * Generate formatted executive summary report and copy using document.execCommand('copy')
+     */
+    function copyExecutiveSummary() {
+      const workflowName = document.getElementById('workflowName').value.trim() || 'Unnamed Workflow';
+      const txVolume = Math.max(0, Number(document.getElementById('txVolume').value) || 0);
+      const metrics = computeMetrics();
+      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+      const verdictLabel =
+        metrics.status === 'HOLD'
+          ? 'HARD HOLD: DO NOT DEPLOY'
+          : metrics.status === 'CONDITIONAL'
+          ? 'CONDITIONAL: REMEDIATE GAPS FIRST'
+          : 'GREENLIGHT: PILOT READY';
+
+      const gateLines = metrics.gateResults.map((g) => `- ${g.title} (${g.weightLabel}): ${g.pct}%`).join('\n');
+
+      const blockerSection =
+        metrics.triggeredHardBlockers.length > 0
+          ? `\nMANDATORY HARD-BLOCKER OVERRIDES:\n${metrics.triggeredHardBlockers.map((b) => `! [0/3] ${b.name}`).join('\n')}\n`
+          : '';
+
+      const actionLines =
+        metrics.lowScoringItems.length > 0
+          ? metrics.lowScoringItems
+              .map((item, idx) => `${idx + 1}. [${item.score}/3] ${item.name}: ${item.remediation}`)
+              .join('\n')
+          : 'None — all diagnostic controls meet or exceed Functional (2/3) readiness thresholds.';
+
+      const reportText = [
+        '====================================================================',
+        'EFFICIENCY LABS | PRE-PILOT PROCESS & SYSTEM READINESS SCORECARD',
+        '====================================================================',
+        `Date:                ${dateStr}`,
+        `Target Workflow:     ${workflowName}`,
+        `Monthly Volume:      ${txVolume.toLocaleString()} transactions/mo (${(txVolume * 12).toLocaleString()}/yr)`,
+        `Overall Readiness:   ${metrics.overallPct}%`,
+        `Executive Verdict:   ${verdictLabel}`,
+        blockerSection.trim() ? blockerSection : null,
+        'WEIGHTED GATE BREAKDOWN:',
+        gateLines,
+        '',
+        'PRIORITY PRE-PILOT REMEDIATION BACKLOG:',
+        actionLines,
+        '===================================================================='
+      ]
+        .filter((line) => line !== null)
+        .join('\n');
+
+      const fallbackEl = document.getElementById('clipboardFallback');
+      fallbackEl.value = reportText;
+      fallbackEl.classList.remove('sr-only');
+      fallbackEl.select();
+      fallbackEl.setSelectionRange(0, 99999);
+
+      try {
+        document.execCommand('copy');
+        showToast('Executive readiness summary copied to clipboard.');
+      } catch (err) {
+        showToast('Unable to auto-copy. Please copy from selection.');
+      }
+
+      fallbackEl.classList.add('sr-only');
+    }
+
+    /**
+     * Show non-blocking toast notification
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Initialize app on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPillars();
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
+```
