@@ -91,7 +91,7 @@ const controls=[
   }
 ];
 function assess(records){
- const entries=controls.map(c=>{const r=records[c.id]||{};const level=[0,1,2,3].includes(r.level)?r.level:null;const na=level===null&&r.na===true&&!!String(r.reason||"").trim()&&!c.critical;return {...c,...r,id:c.id,level,na,verified:level===3&&!!String(r.evidence||"").trim(),weight:c.weight,critical:c.critical,action:c.action}});
+ const entries=controls.map(c=>{const r=records[c.id]||{};const level=[0,1,2,3].includes(r.level)?r.level:null;const na=level===null&&r.na===true&&!!String(r.reason||"").trim()&&!c.critical;return {...c,...r,id:c.id,level,na,verified:level===3&&!!String(r.evidence||"").trim()&&["Documented record","Measured","Customer-validated","Independently verified"].includes(r.classification),weight:c.weight,critical:c.critical,action:c.action}});
  const relevant=entries.filter(r=>!r.na),den=relevant.reduce((s,r)=>s+r.weight*3,0);
  const score=den?Math.round(100*relevant.reduce((s,r)=>s+r.weight*(r.level===3&&!r.verified?2:(r.level??0)),0)/den):0;
  const missing=relevant.filter(r=>r.level===null),blockers=relevant.filter(r=>r.critical&&(!r.verified));
