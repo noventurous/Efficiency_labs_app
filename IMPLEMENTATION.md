@@ -14,3 +14,6 @@ Unified outcome-led home, five guide themes, ten-control assurance workflow, loc
 - Verify Cloudflare build configuration before replacing Worker; existing GitHub Pages workflow deploys main. 
 
 Second iteration: stricter evidence taxonomy, backup import validation, local metrics export, milestone and benefits tracker, original detailed readiness scorecard retained with unsupported 88% statement removed, interactive inference teaching model reinstated. All preview tiers remain ungated and no paid product is sold.
+
+
+Release increment: full six-feature Field Guide imported from the public AI-Architecture-Field-Guide repository, source blob 508928e9c0a5a66865ba07aafb509f4a4df196e6. Simulation disclosures and high-risk claims revised, direct links to the assurance workspace added, React/Babel/Lucide pinned. Original guide remains unchanged in its separate repository. Full browser validation pending. Fixed simulator regression locator to assert actual FP8 price (CA$0.78).
