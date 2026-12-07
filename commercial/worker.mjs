@@ -1,0 +1,34 @@
+import {authenticate,authConfig,HttpError} from './identity.mjs';
+import {CustomerStore} from './store.mjs';
+const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
+const fail=(status,code)=>reply({error:code},status);
+export function createWorker({keyResolver}={}){
+ return {async fetch(request,env){
+  const url=new URL(request.url),path=url.pathname;
+  if(path!=='/api'&&!path.startsWith('/api/')){
+   if(env.ASSETS)return env.ASSETS.fetch(request);
+   return fail(404,'not_found');
+  }
+  if(path==='/api/health'&&request.method==='GET')return reply({service:'efficiency-labs',status:'ok',commerce:'disabled'});
+  try{
+   if(env.ACCOUNTS_ENABLED!=='true')return fail(503,'accounts_disabled');
+   const cfg=authConfig(env);
+   if(url.origin!==cfg.origin|| (request.headers.has('origin')&&request.headers.get('origin')!==cfg.origin))
+    return fail(403,'origin_denied');
+   if(!['GET','POST'].includes(request.method))return fail(405,'method_not_allowed');
+   if(request.method==='POST'&&request.headers.get('origin')!==cfg.origin)return fail(403,'origin_required');
+   const principal=await authenticate(request,env,keyResolver);
+   const store=new CustomerStore(env.DB);
+   if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
+   if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
+   const m=/^\/api\/accounts\/([0-9a-f-]{36})\/access\/([a-z0-9-]{1,80})$/.exec(path);
+   if(m&&request.method==='GET')return reply({sku:m[2],allowed:await store.access(principal,m[1],m[2])});
+   return fail(404,'not_found');
+  }catch(e){
+   if(e instanceof HttpError)return fail(e.status,e.code);
+   // Do not include tokens, request bodies, SQL diagnostics or customer identifiers in logs.
+   return fail(503,'service_unavailable');
+  }
+ }};
+}
+export default createWorker();

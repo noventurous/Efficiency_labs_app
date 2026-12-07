@@ -14,14 +14,16 @@ Status rules: [x] = implemented AND supported by evidence for the stated scope; 
 Evidence: [integrated CI](https://github.com/noventurous/Efficiency_labs_app/actions/runs/47743013844), [recovery CI](https://github.com/noventurous/Efficiency_labs_app/actions/runs/47742282085). Scope: tested development preview, not production certification.
 
 ## B — Commercial foundation (P0)
-- [ ] B01 Versioned customer/account/membership, product, entitlement and payment-event schema; migration constraints tested. BUILD — SQLite-compatible baseline committed; D1 validation still required.
-- [ ] B02 Deployment artifact allowlist; prove server source, tests, migrations, and configuration cannot be served from static deployment. BUILD — artifact builder and tests committed.
-- [ ] B03 Select managed identity provider based on cost, session security, account recovery, email verification and privacy; document issuer/audience/origin configuration. Assistant prepares recommendation; OWNER creates/authorizes account only when integration is ready.
-- [ ] B04 Implement identity verification, account provisioning, authenticated session and sign-out; reject forged, expired and wrong-audience tokens.
-- [ ] B05 Implement server-side account membership and entitlement authorization; reject cross-account access and unknown products; define admin roles and revocation.
+- [x] B01 Versioned customer/account/membership, product, entitlement and payment-event schema; migration constraints passed in SQLite CI. Actual D1 migration remains B07.
+- [x] B02 Public preview artifact allowlist implemented and tested; backend files, tests and migrations excluded. Production HTTP verification remains E02.
+- [x] B03 Select managed identity provider: Clerk selected for hosted identity/recovery, short-lived signed sessions, free allowance and fit with D1. Configuration contract documented. Actual tenant settings, vendor privacy review and production domain eligibility remain B04/D01/E02.
+- [ ] B04 BUILD — backend JWT verification and atomic personal account provisioning committed; negative tests pending. Clerk sign-in/sign-out UI and real tenant smoke test outstanding.
+- [ ] B05 BUILD — membership and entitlement endpoints committed; tests pending. Administrative permissions, revocation workflow and paid feature integration still outstanding.
 - [ ] B06 Implement authenticated customer dashboard and at least one materially valuable server-side paid feature for first paid product; publicly downloadable client code is not a paid security boundary.
 - [ ] B07 Add D1 binding and Worker routing, test local/staging migration and protected API calls; OWNER creates staging database and supplies non-secret binding identifiers at this stage.
 - [ ] B08 Implement account access/recovery, account export/deletion, minimum data retention and customer isolation; test negative cases and shared-device behavior.
+
+Foundation evidence: [four successful CI jobs](https://github.com/noventurous/Efficiency_labs_app/actions/runs/47745571145). See commercial/IDENTITY.md for configuration and unresolved gates.
 
 ## C — Revenue infrastructure (P0)
 - [ ] C01 Confirm initial sellable scope and feature entitlements; validate actual value versus free preview. OWNER approves selected launch offer and pricing, after comparison.
@@ -51,7 +53,7 @@ Evidence: [integrated CI](https://github.com/noventurous/Efficiency_labs_app/act
 - [ ] E06 Launch limited paid cohort, reconcile first transactions, monitor errors/support and review retention; document go/no-go decision.
 
 ## Owner action queue
-None required to review or test the current schema/artifact build. Next expected: managed identity setup and Cloudflare staging D1 binding (B03/B07). Request only precise non-secret identifiers or instructions for entering secrets securely, when the dependency is ready. Later: Stripe test/live configuration, business/legal approvals and launch approval. No paid service, public deployment or recurring expense is authorized by this register.
+None required for current automated backend tests. Next expected: Clerk development instance and Cloudflare staging D1 binding once the sign-in integration and local Worker tests are ready. Request only precise non-secret identifiers or instructions for entering secrets securely, when the dependency is ready. Later: Stripe test/live configuration, business/legal approvals and launch approval. No paid service, public deployment or recurring expense is authorized by this register.
 
 ## Deferred until justified
 Enterprise SSO, advanced multi-user hierarchy, server storage of raw receipts, mobile apps, paid LLMs, external accounting integrations, elaborate CRM/marketing automation. Do not count deferred work as launch blockers.

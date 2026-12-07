@@ -1,0 +1,14 @@
+{
+  "name": "efficiency-labs-commercial",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --experimental-sqlite test-api.mjs"
+  },
+  "dependencies": {
+    "jose": "6.2.15"
+  }
+}
