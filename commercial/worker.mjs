@@ -14,7 +14,7 @@ export function createWorker({keyResolver}={}){
    if(env.ACCOUNTS_ENABLED!=='true')return reply({enabled:false});
    try{
     const cfg=authConfig(env),key=env.CLERK_PUBLISHABLE_KEY;
-    if(url.origin!==cfg.origin||typeof key!=='string'||!/^pk_test_[A-Za-z0-9_+=/-]+$/.test(key)||atob(key.slice(8)).replace(/\$/,'')!==new URL(cfg.issuer).host)
+    if(url.origin!==cfg.origin||typeof key!=='string'||!/^pk_test_[A-Za-z0-9_+=/-]+$/.test(key)||atob(key.slice(8)).replace(/\$$/,'')!==new URL(cfg.issuer).host)
      return fail(503,'identity_not_configured');
     return reply({enabled:true,issuer:cfg.issuer,publishableKey:key});
    }catch{return fail(503,'identity_not_configured')}

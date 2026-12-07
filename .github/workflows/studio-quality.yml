@@ -53,4 +53,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix commercial --no-package-lock --ignore-scripts
+      - run: node --check customer.js && node --check commercial/worker.mjs && node --check commercial/test-api.mjs
       - run: npm test --prefix commercial
