@@ -42,3 +42,9 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node auditpilot-media.test.cjs
+  commercial-foundation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 commercial/test_schema.py
+      - run: python3 scripts/test_build_preview.py

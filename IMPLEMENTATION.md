@@ -20,3 +20,6 @@ Release increment: full six-feature Field Guide imported from the public AI-Arch
 
 
 AuditPilot recovery: one-time, branch-only GitHub Actions importer compares SHA-256 hashes against the eight user-recovered public assets before importing. All Stripe links and URL-based entitlements disabled; no secrets, no live changes. Browser gate covers sample score, filtering, CSV, stale data, client workspaces and payment bypass. OCR/PDF end-to-end and payment fulfillment are separate release gates.
+
+
+Commercialisation work: see COMMERCIALISATION.md for the authoritative evidence-based checklist. All three development preview CI jobs passed (47743013844). Foundation increment adds a disabled-by-default product catalog, versioned SQLite-compatible D1 migration, schema tests, and static artifact allowlist. No live D1, identity provider, payment integration or deployment yet. The original GitHub Pages workflow uploaded the entire repository; this branch now packages only explicitly allowed public assets. The public Git repository itself is not a confidentiality boundary. Future paid functionality must be enforced server-side and secrets excluded from all commits.
