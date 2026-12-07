@@ -30,6 +30,10 @@ export function createWorker({keyResolver}={}){
    const store=new CustomerStore(env.DB);
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
+   const members=/^\/api\/accounts\/([0-9a-f-]{36})\/members$/.exec(path);
+   if(members&&request.method==='GET')return reply({members:await store.listMembers(principal,members[1])});
+   const revoke=/^\/api\/accounts\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})\/revoke$/.exec(path);
+   if(revoke&&request.method==='POST')return reply({member:await store.revokeMember(principal,revoke[1],revoke[2])});
    const m=/^\/api\/accounts\/([0-9a-f-]{36})\/access\/([a-z0-9-]{1,80})$/.exec(path);
    if(m&&request.method==='GET')return reply({sku:m[2],allowed:await store.access(principal,m[1],m[2])});
    return fail(404,'not_found');

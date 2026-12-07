@@ -52,6 +52,31 @@ db.prepare("INSERT INTO entitlements VALUES (?,'auditpilot-pro','subscription','
 assert.equal((await (await request(path,{jwt:a})).json()).allowed,false);
 db.exec("UPDATE products SET enabled=1 WHERE sku='auditpilot-pro'");
 assert.equal((await (await request(path,{jwt:a})).json()).allowed,true);
+
+const memberPath='/api/accounts/'+aa[0].id+'/members';
+const betaIdentity=db.prepare("SELECT id FROM identities WHERE subject='user_beta'").get().id;
+const alphaIdentity=db.prepare("SELECT id FROM identities WHERE subject='user_alpha'").get().id;
+const revokePath=memberPath+'/'+betaIdentity+'/revoke';
+// Owner of B is not an administrator of A.
+assert.equal((await request(memberPath,{jwt:b})).status,403);
+assert.equal((await request(revokePath,{jwt:b,method:'POST'})).status,403);
+assert.equal((await request(memberPath+'/'+alphaIdentity+'/revoke',{jwt:a,method:'POST'})).status,404);
+// Fixture adds a member; no public invitation or role-grant endpoint exists.
+db.prepare("INSERT INTO memberships(account_id,identity_id,role) VALUES (?,?,'member')").run(aa[0].id,betaIdentity);
+assert.equal((await request(memberPath,{jwt:b})).status,403);
+assert.equal((await request(revokePath,{jwt:b,method:'POST'})).status,403);
+const listed=await (await request(memberPath,{jwt:a})).json();
+assert.equal(listed.members.length,2);
+assert.ok(listed.members.every(m=>Object.keys(m).sort().join(',')==='id,role,status'));
+assert.equal((await request(revokePath,{jwt:a,method:'POST',origin:'https://other.test'})).status,403);
+assert.equal((await request(revokePath,{jwt:a,method:'POST'})).status,200);
+assert.equal((await request(revokePath,{jwt:a,method:'POST'})).status,404);
+assert.equal(db.prepare("SELECT status FROM memberships WHERE account_id=? AND identity_id=?").get(aa[0].id,betaIdentity).status,'revoked');
+assert.equal(db.prepare("SELECT status FROM memberships WHERE account_id=? AND identity_id=?").get(bb[0].id,betaIdentity).status,'active');
+assert.equal((await request(path,{jwt:b})).status,403);
+assert.equal((await request('/api/accounts/'+bb[0].id+'/members',{jwt:b})).status,200);
+console.log('Owner-only membership tests: cross-account denial, member denial, owner protection, origin check, revocation and isolation passed.');
+
 db.prepare("UPDATE memberships SET status='revoked' WHERE account_id=?").run(aa[0].id);
 assert.equal((await request(path,{jwt:a})).status,403);
 assert.deepEqual(await provision(a),[]);

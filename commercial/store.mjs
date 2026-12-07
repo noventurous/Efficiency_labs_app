@@ -38,6 +38,31 @@ export class CustomerStore{
   const row=await this.statement("SELECT 1 AS allowed FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.sku=? AND v.valid_from<=? AND (v.valid_until IS NULL OR v.valid_until>?) LIMIT 1",principal.issuer,principal.subject,account,sku,t,t).first();
   return Boolean(row);
  }
+
+ // Customer account owner is not a platform administrator. No role can be
+ // granted or promoted using these routes; invitations remain out of scope.
+ async requireOwner(principal,account){
+  if(await this.membership(principal,account)!=='owner')
+   throw new HttpError(403,'owner_required');
+ }
+ async listMembers(principal,account){
+  await this.requireOwner(principal,account);
+  const result=await this.statement(
+   "SELECT target.identity_id AS id,target.role,target.status FROM memberships target WHERE target.account_id=? AND EXISTS(SELECT 1 FROM memberships actor JOIN identities i ON i.id=actor.identity_id JOIN accounts a ON a.id=actor.account_id WHERE actor.account_id=target.account_id AND actor.role='owner' AND actor.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?) ORDER BY target.identity_id LIMIT 100",
+   account,principal.issuer,principal.subject).all();
+  return result.results||[];
+ }
+ async revokeMember(principal,account,target){
+  await this.requireOwner(principal,account);
+  // The owner authorization is checked again inside the atomic UPDATE.
+  // Owners cannot be revoked by this endpoint; no cross-account mutation.
+  const row=await this.statement(
+   "UPDATE memberships SET status='revoked' WHERE account_id=? AND identity_id=? AND role='member' AND status='active' AND EXISTS(SELECT 1 FROM memberships actor JOIN identities i ON i.id=actor.identity_id JOIN accounts a ON a.id=actor.account_id WHERE actor.account_id=memberships.account_id AND actor.role='owner' AND actor.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?) RETURNING identity_id AS id,status",
+   account,target,principal.issuer,principal.subject).first();
+  if(!row)throw new HttpError(404,'revocable_member_not_found');
+  return row;
+ }
+
  async requireAccess(principal,account,sku){
   if(!await this.access(principal,account,sku))throw new HttpError(403,'entitlement_required');
  }
