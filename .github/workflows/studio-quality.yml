@@ -55,3 +55,27 @@ jobs:
       - run: npm install --prefix commercial --no-package-lock --ignore-scripts
       - run: node --check customer.js && node --check commercial/worker.mjs && node --check commercial/test-api.mjs
       - run: npm test --prefix commercial
+  local-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix commercial --no-package-lock --ignore-scripts
+      - run: python3 scripts/build_preview.py
+      - name: Apply and inspect actual local D1 migration
+        run: |
+          npx --yes wrangler@4.171.0 d1 migrations apply DB --local --config wrangler.local.json
+          npx --yes wrangler@4.171.0 d1 execute DB --local --config wrangler.local.json --json --command 'SELECT COUNT(*) AS products, SUM(enabled) AS enabled FROM products' > /tmp/d1-catalog.json
+          python3 -c 'import json; r=json.load(open("/tmp/d1-catalog.json")); assert r[0]["success"] and r[0]["results"]==[{"products":5,"enabled":0}],r'
+      - name: Run local Worker and validate release boundary
+        run: |
+          npx --yes wrangler@4.171.0 dev --local --config wrangler.local.json --ip 127.0.0.1 --port 8787 > /tmp/worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/worker.log' EXIT
+          python3 scripts/test_local_worker.py
