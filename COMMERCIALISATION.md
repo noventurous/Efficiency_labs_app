@@ -17,8 +17,8 @@ Evidence: [integrated CI](https://github.com/noventurous/Efficiency_labs_app/act
 - [x] B01 Versioned customer/account/membership, product, entitlement and payment-event schema; migration constraints passed in SQLite CI. Actual D1 migration remains B07.
 - [x] B02 Public preview artifact allowlist implemented and tested; backend files, tests and migrations excluded. Production HTTP verification remains E02.
 - [x] B03 Select managed identity provider: Clerk selected for hosted identity/recovery, short-lived signed sessions, free allowance and fit with D1. Configuration contract documented. Actual tenant settings, vendor privacy review and production domain eligibility remain B04/D01/E02.
-- [ ] B04 BUILD — backend JWT verification and atomic personal account provisioning committed; negative tests pending. Clerk sign-in/sign-out UI and real tenant smoke test outstanding.
-- [ ] B05 BUILD — membership and entitlement endpoints committed; tests pending. Administrative permissions, revocation workflow and paid feature integration still outstanding.
+- [ ] B04 BUILD — backend JWT verification and atomic personal account provisioning passed local signed-token and SQLite-adapter negative tests (CI 47746654547). Clerk sign-in/sign-out UI and real tenant smoke test outstanding.
+- [ ] B05 BUILD — membership and entitlement endpoints passed local isolation, disabled-product, and revocation tests (CI 47746654547). Administrative permissions, revocation workflow and paid feature integration still outstanding.
 - [ ] B06 Implement authenticated customer dashboard and at least one materially valuable server-side paid feature for first paid product; publicly downloadable client code is not a paid security boundary.
 - [ ] B07 Add D1 binding and Worker routing, test local/staging migration and protected API calls; OWNER creates staging database and supplies non-secret binding identifiers at this stage.
 - [ ] B08 Implement account access/recovery, account export/deletion, minimum data retention and customer isolation; test negative cases and shared-device behavior.
