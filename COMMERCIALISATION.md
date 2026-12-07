@@ -14,13 +14,13 @@ Status rules: [x] = implemented AND supported by evidence for the stated scope; 
 Evidence: [integrated CI](https://github.com/noventurous/Efficiency_labs_app/actions/runs/47743013844), [recovery CI](https://github.com/noventurous/Efficiency_labs_app/actions/runs/47742282085). Scope: tested development preview, not production certification.
 
 ## B — Commercial foundation (P0)
-- [x] B01 Versioned customer/account/membership, product, entitlement and payment-event schema; migration constraints passed in SQLite CI. Actual D1 migration remains B07.
+- [x] B01 Versioned customer/account/membership, product, entitlement and payment-event schema; migration constraints passed in SQLite CI and actual local Wrangler D1 migration passed (CI 47747236862). Remote D1 migration remains B07.
 - [x] B02 Public preview artifact allowlist implemented and tested; backend files, tests and migrations excluded. Production HTTP verification remains E02.
 - [x] B03 Select managed identity provider: Clerk selected for hosted identity/recovery, short-lived signed sessions, free allowance and fit with D1. Configuration contract documented. Actual tenant settings, vendor privacy review and production domain eligibility remain B04/D01/E02.
 - [ ] B04 BUILD — backend JWT verification and atomic personal account provisioning passed local signed-token and SQLite-adapter negative tests (CI 47746654547). Customer sign-in/sign-out UI committed; corrected API configuration tests passed (CI 47747114775), fixture sign-in, provisioning, product status and sign-out browser tests passed (CI 47747114775); real tenant smoke test outstanding.
 - [ ] B05 BUILD — membership and entitlement endpoints passed local isolation, disabled-product, and revocation tests (CI 47746654547). Administrative permissions, revocation workflow and paid feature integration still outstanding.
 - [ ] B06 BUILD — customer dashboard and server-reported product access passed fixture browser tests (CI 47747114775). Implement and at least one materially valuable server-side paid feature for first paid product; publicly downloadable client code is not a paid security boundary.
-- [ ] B07 BUILD — staging/local Worker configuration and D1 binding template committed; local Wrangler D1 migration and HTTP boundary test added; CI pending. Remote staging migration and API tests outstanding. OWNER creates staging database and supplies UUID.
+- [ ] B07 BUILD — staging/local Worker configuration and D1 binding template committed; local Wrangler D1 migration and HTTP boundary tests passed (CI 47747236862; all five jobs successful). OWNER supplied staging database UUID; not reproduced in public register. Remote binding, migration and real authenticated API tests remain outstanding.
 - [ ] B08 Implement account access/recovery, account export/deletion, minimum data retention and customer isolation; test negative cases and shared-device behavior.
 
 Foundation evidence: [four successful CI jobs](https://github.com/noventurous/Efficiency_labs_app/actions/runs/47745571145). See commercial/IDENTITY.md for configuration and unresolved gates.
@@ -53,7 +53,7 @@ Foundation evidence: [four successful CI jobs](https://github.com/noventurous/Ef
 - [ ] E06 Launch limited paid cohort, reconcile first transactions, monitor errors/support and review retention; document go/no-go decision.
 
 ## Owner action queue
-OWNER: create Clerk development instance (test publishable key and Frontend API origin only) and dedicated Cloudflare staging D1 database (UUID only). See commercial/STAGING.md. Do not deploy or enter secrets yet. Request only precise non-secret identifiers or instructions for entering secrets securely, when the dependency is ready. Later: Stripe test/live configuration, business/legal approvals and launch approval. No paid service, public deployment or recurring expense is authorized by this register.
+OWNER: Cloudflare staging database UUID received. Remaining: Clerk development instance (test publishable key and Frontend API origin only). See commercial/STAGING.md. Do not deploy or enter secrets yet. Request only precise non-secret identifiers or instructions for entering secrets securely, when the dependency is ready. Later: Stripe test/live configuration, business/legal approvals and launch approval. No paid service, public deployment or recurring expense is authorized by this register.
 
 ## Deferred until justified
 Enterprise SSO, advanced multi-user hierarchy, server storage of raw receipts, mobile apps, paid LLMs, external accounting integrations, elaborate CRM/marketing automation. Do not count deferred work as launch blockers.
