@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {generateKeyPair,SignJWT} from 'jose';
 import {createWorker} from './worker.mjs';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(readFileSync(new URL('./migrations/0001_foundation.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL('./migrations/0002_assurance_snapshots.sql',import.meta.url),'utf8'));
 class Statement{
  constructor(sql,args=[]){this.sql=sql;this.args=args}
  bind(...args){return new Statement(this.sql,args)}
@@ -18,9 +19,10 @@ const env={AUTH_ISSUER:'https://identity.example.test',APP_ORIGIN:'https://app.e
 const t=Math.floor(Date.now()/1000);
 const token=async (sub='user_alpha',over={},key=privateKey)=>new SignJWT({sub,sid:'sess_fixture',iss:env.AUTH_ISSUER,aud:env.AUTH_AUDIENCE,azp:env.APP_ORIGIN,iat:t,nbf:t-1,exp:t+60,...over}).setProtectedHeader({alg:'RS256',typ:'JWT'}).sign(key);
 const app=createWorker({keyResolver:publicKey});
-const request=async(path,{jwt,method='GET',origin=env.APP_ORIGIN,environment=env,base=env.APP_ORIGIN}={})=>{
+const request=async(path,{jwt,method='GET',origin=env.APP_ORIGIN,environment=env,base=env.APP_ORIGIN,body}={})=>{
  const headers={};if(jwt)headers.authorization='Bearer '+jwt;if(origin!==null)headers.origin=origin;
- return app.fetch(new Request(base+path,{method,headers}),environment);
+ if(body!==undefined)headers['content-type']='application/json';
+ return app.fetch(new Request(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),environment);
 };
 const a=await token(),b=await token('user_beta');
 assert.equal((await request('/api/health',{environment:{}})).status,200);
@@ -52,6 +54,32 @@ db.prepare("INSERT INTO entitlements VALUES (?,'auditpilot-pro','subscription','
 assert.equal((await (await request(path,{jwt:a})).json()).allowed,false);
 db.exec("UPDATE products SET enabled=1 WHERE sku='auditpilot-pro'");
 assert.equal((await (await request(path,{jwt:a})).json()).allowed,true);
+
+
+const snapshots='/api/accounts/'+aa[0].id+'/assurance-snapshots';
+const controls=Object.fromEntries(['A01','A02','A03','A04','A05','A06','O01','O02','O03','O04'].map(id=>[id,'documented']));
+const input={projectCode:'AI-PILOT-01',controls};
+assert.equal((await request(snapshots,{jwt:a})).status,403);
+assert.equal((await request(snapshots,{jwt:b})).status,403);
+db.prepare("INSERT INTO entitlements VALUES (?,'assurance-professional','payment','pi_assurance','active',?,NULL,?)").run(aa[0].id,t-5,t);
+assert.equal((await request(snapshots,{jwt:a})).status,403);
+db.exec("UPDATE products SET enabled=1 WHERE sku='assurance-professional'");
+assert.deepEqual(await (await request(snapshots,{jwt:a})).json(),{snapshots:[]});
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,score:100}})).status,400);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'private customer name'}})).status,400);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,controls:{...controls,A01:'certified'}}})).status,400);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'X'.repeat(5000)}})).status,413);
+assert.equal((await request(snapshots,{jwt:b,method:'POST',body:input})).status,403);
+const first=await request(snapshots,{jwt:a,method:'POST',body:{...input,controls:{...controls,A01:'unknown'}}});
+assert.equal(first.status,201);const f=(await first.json()).snapshot;assert.equal(f.recommendation,'HOLD');assert.equal(f.critical_gaps,1);assert.equal(f.score,88);
+const second=await request(snapshots,{jwt:a,method:'POST',body:input});assert.equal(second.status,201);
+const history=(await (await request(snapshots,{jwt:a})).json()).snapshots;assert.equal(history.length,2);assert.equal(history[0].score,100);assert.equal(history[0].recommendation,'READY FOR EVIDENCE REVIEW');assert.equal(history[1].id,f.id);
+assert.equal((await request(snapshots,{jwt:b})).status,403);
+db.exec("UPDATE entitlements SET state='revoked' WHERE source_id='pi_assurance'");
+assert.equal((await request(snapshots,{jwt:a})).status,403);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:input})).status,403);
+db.exec("UPDATE entitlements SET state='active' WHERE source_id='pi_assurance'");
+console.log('Protected decision snapshot tests passed: fail closed, validation, server calculation, history, account isolation and revocation.');
 
 const memberPath='/api/accounts/'+aa[0].id+'/members';
 const betaIdentity=db.prepare("SELECT id FROM identities WHERE subject='user_beta'").get().id;

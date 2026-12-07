@@ -1,3 +1,4 @@
+import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
@@ -30,6 +31,9 @@ export function createWorker({keyResolver}={}){
    const store=new CustomerStore(env.DB);
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
+   const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);
+   if(snapshots&&request.method==='GET')return reply({snapshots:await listSnapshots(store,principal,snapshots[1])});
+   if(snapshots&&request.method==='POST')return reply({snapshot:await saveSnapshot(store,principal,snapshots[1],request)},201);
    const members=/^\/api\/accounts\/([0-9a-f-]{36})\/members$/.exec(path);
    if(members&&request.method==='GET')return reply({members:await store.listMembers(principal,members[1])});
    const revoke=/^\/api\/accounts\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})\/revoke$/.exec(path);
