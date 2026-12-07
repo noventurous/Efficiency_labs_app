@@ -28,7 +28,7 @@ Foundation evidence: [four successful CI jobs](https://github.com/noventurous/Ef
 ## C — Revenue infrastructure (P0)
 - [ ] C01 Confirm initial sellable scope and feature entitlements; validate actual value versus free preview. OWNER approves selected launch offer and pricing, after comparison.
 - [ ] C02 Map Stripe test-mode price IDs to server-side product catalog; authenticated Checkout Session creation, idempotency, customer ownership, no arbitrary price injection.
-- [ ] C03 Implement signed raw-body webhook verification, replay window, event deduplication, retry/reconciliation and fail-closed fulfillment.
+- [ ] C03 BUILD — isolated test-mode raw-body HMAC signature verifier, five-minute timestamp window, event shape validation and negative tests committed. No public webhook or fulfillment handler yet; atomic deduplication, retry/reconciliation and real Stripe sandbox testing outstanding.
 - [ ] C04 Implement subscription state, expiry, cancellation, refund/dispute and failed-payment handling; confirm policy for access changes.
 - [ ] C05 Integrate Stripe Customer Portal and purchase/account history; authorized session creation.
 - [ ] C06 Test checkout and fulfillment in Stripe sandbox including duplicate/out-of-order events, cancellation, refunds and failed payments. OWNER enters test secrets directly in secure platform, never in chat or repo.
