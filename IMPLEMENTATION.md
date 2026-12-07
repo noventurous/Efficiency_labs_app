@@ -17,3 +17,6 @@ Second iteration: stricter evidence taxonomy, backup import validation, local me
 
 
 Release increment: full six-feature Field Guide imported from the public AI-Architecture-Field-Guide repository, source blob 508928e9c0a5a66865ba07aafb509f4a4df196e6. Simulation disclosures and high-risk claims revised, direct links to the assurance workspace added, React/Babel/Lucide pinned. Original guide remains unchanged in its separate repository. Full browser validation pending. Fixed simulator regression locator to assert actual FP8 price (CA$0.78).
+
+
+AuditPilot recovery: one-time, branch-only GitHub Actions importer compares SHA-256 hashes against the eight user-recovered public assets before importing. All Stripe links and URL-based entitlements disabled; no secrets, no live changes. Browser gate covers sample score, filtering, CSV, stale data, client workspaces and payment bypass. OCR/PDF end-to-end and payment fulfillment are separate release gates.

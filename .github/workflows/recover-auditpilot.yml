@@ -1,0 +1,39 @@
+name: Recover verified AuditPilot source
+on:
+  push:
+    branches: [unified-studio]
+    paths: [.github/workflows/recover-auditpilot.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/unified-studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/recover-auditpilot.py
+      - run: node --check auditpilot/app.js && node --check auditpilot/demo.js && node auditpilot/test-rules.mjs
+      - name: Link the recovered preview and commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_text()
+          old='<span class="pill">Integration pending</span><h3>AuditPilot</h3><p>Financial exception review. Original application source and purchase fulfillment still require integration.</p><p class="muted">Not available for purchase.</p>'
+          new='<span class="pill">Open preview</span><h3>AuditPilot</h3><p>Review receipt entries, possible duplicates and policy exceptions with 14 transparent checks.</p><a class="btn" href="auditpilot/index.html">Open AuditPilot preview</a><p class="muted">Paid checkout is disabled.</p>'
+          if old not in s: raise RuntimeError('Homepage integration anchor changed')
+          p.write_text(s.replace(old,new))
+          PY
+          git config user.name "Efficiency Labs CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add auditpilot index.html
+          git commit -m "Integrate checksum-verified AuditPilot preview"
+          git push origin HEAD:unified-studio
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node auditpilot-browser.test.cjs
