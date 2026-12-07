@@ -19,5 +19,26 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node browser.test.cjs
       - name: AuditPilot regression tests
-        if: ${{ hashFiles('auditpilot/app.js') != '' }}
         run: node auditpilot/test-rules.mjs && node auditpilot-browser.test.cjs
+  full-guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node guide-browser.test.cjs
+  auditpilot-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node auditpilot-media.test.cjs
