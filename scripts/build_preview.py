@@ -3,7 +3,7 @@ import shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 PUBLIC=(
- "index.html","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
+ "index.html","customer.html","customer.js","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
  "field-guide-full.html","methodology.html","portfolio.html","readiness.html",
  "dailyspark.html","demo.html","sample-report.html","success.html","tier-1.html",
  "tier-2.html","tier-3.html","auditpilot/index.html","auditpilot/app.js",

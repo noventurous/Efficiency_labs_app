@@ -18,6 +18,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node browser.test.cjs
+      - run: node customer-browser.test.cjs
       - name: AuditPilot regression tests
         run: node auditpilot/test-rules.mjs && node auditpilot-browser.test.cjs
   full-guide:
