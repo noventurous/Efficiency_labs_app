@@ -9,4 +9,21 @@ assert not any(n.startswith(("commercial/",".github/","scripts/")) or n.endswith
 assert (root/"auditpilot/config.js").read_text().count("STRIPE_")==4
 assert "buy.stripe.com/" not in (root/"auditpilot/config.js").read_text()
 assert (root/"index.html").is_file()
+from html.parser import HTMLParser
+class Navigation(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.inside=False; self.links=[]
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        if tag=="nav" and attrs.get("aria-label")=="Efficiency Labs navigation": self.inside=True
+        if tag=="a" and self.inside: self.links.append(attrs.get("href"))
+    def handle_endtag(self,tag):
+        if tag=="nav": self.inside=False
+for name in ("index.html","portfolio.html","assurance.html","field-guide.html","field-guide-full.html","methodology.html","customer.html","readiness.html","auditpilot/index.html"):
+    p=Navigation(); p.feed((root/name).read_text())
+    prefix="../" if name.startswith("auditpilot/") else ""
+    assert p.links==[prefix+x for x in ("field-guide.html","assurance.html","portfolio.html","methodology.html","index.html#products","customer.html")], (name,p.links)
+    for href in p.links:
+        assert ((root/name).parent/href.split("#")[0]).is_file(), (name,href)
+assert (root/"site-navigation.css").is_file()
 print("Static preview allowlist and disabled-checkout configuration checks passed.")
