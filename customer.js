@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
 let clerk=null,accounts=[],sessionId=null,generation=0;
 function status(text){$('status').textContent=text}
-function clearWorkspace(){clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
+function clearWorkspace(){clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
 function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 async function api(path,method='GET',body){
  const active=clerk?.session;if(!active)throw Error('Sign in again.');
@@ -41,6 +41,7 @@ async function changed(){
   if($('auth').hasChildNodes())clerk.unmountSignIn($('auth'));
   $('auth').replaceChildren();clerk.mountUserButton($('user'));
   try{await loadAccounts()}catch(e){status(e.message);$('retry').hidden=false}
+  await loadOperations();
  }else{
   if($('user').hasChildNodes())clerk.unmountUserButton($('user'));
   $('user').replaceChildren();$('retry').hidden=true;status('Sign in or register with our identity provider.');
@@ -138,12 +139,25 @@ $('portal-start').onclick=async()=>{
  }catch(e){if(run===generation)$('billing-status').textContent=e.message}finally{if(run===generation)b.disabled=false}
 };
 
+
+function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren()}
+async function loadOperations(){
+ const active=clerk?.session?.id;
+ try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active||r.mode!=='staging')return;
+ const names={active_accounts:'Active workspaces',test_orders:'Test orders',fulfilled_orders:'Fulfilled test orders',payment_holds:'Payment holds',deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
+ $('operations-metrics').replaceChildren();
+ for(const [key,label] of Object.entries(names)){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable';card.append(h,p);$('operations-metrics').append(card)}
+ $('operations').hidden=false;
+ }catch{if(clerk?.session?.id===active)clearOperations()}
+}
+$('operations-refresh').onclick=()=>loadOperations();
+
 $('account').onchange=()=>productAccess().catch(()=>status('Unable to verify product access.'));
 $('provision').onclick=async()=>{const b=$('provision');b.disabled=true;try{await api('/api/accounts/provision','POST');await loadAccounts()}catch(e){status(e.message)}finally{b.disabled=false}};
 $('retry').onclick=()=>loadAccounts().catch(e=>status(e.message));
 $('signout').onclick=async()=>{clearWorkspace();try{await clerk.signOut({redirectUrl:location.origin+'/customer.html'});await changed()}catch{status('Sign-out could not be confirmed. Close this tab or retry.')}};
 window.addEventListener('pagehide',clearWorkspace);
-window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session)loadAccounts().catch(()=>status('Session must be verified again.'))});
+window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccounts().catch(()=>status('Session must be verified again.'));loadOperations()}});
 (async()=>{
  try{
   const res=await fetch('/api/config',{cache:'no-store',credentials:'omit',redirect:'error'});

@@ -8,13 +8,17 @@ withBrowser(async(page,url,assert)=>{
  const issuer='https://identity.example.test',key='pk_test_'+Buffer.from('identity.example.test$').toString('base64');
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key}}));
  await page.route(issuer+'/**',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:r.request().url().includes('/ui@')?'window.__internal_ClerkUICtor=function(){};':"window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};"}));
- let provisioned=false,paid=false,billingEnabled=false,billingRequests=0;const history=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
+ let provisioned=false,paid=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
+ await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
   const path=new URL(r.request().url()).pathname;
   if(path.endsWith('/provision'))provisioned=true;
+  if(path.endsWith('/workspace-export'))return r.fulfill({json:{workspace:'fixture',snapshots:history}});
+  if(path.endsWith('/deletion-request')){assert.deepEqual(r.request().postDataJSON(),{confirm:'REQUEST DELETION'});deletionRequests++;return r.fulfill({status:202,json:{request:{id:'request-fixture',state:'requested'}}})}
+  if(path.endsWith('/test-portal'))return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/p/session'}});
   if(path.endsWith('/test-checkout')){
    if(r.request().method()==='POST'){billingRequests++;return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/c/pay/test'}})}
-   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,status:paid?'paid':'not_started',purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
+   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,status:paid?'paid':'not_started',purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
   }
   if(path.endsWith('/assurance-snapshots')){
    if(!paid)return r.fulfill({status:403,json:{error:'entitlement_required'}});
@@ -28,6 +32,17 @@ withBrowser(async(page,url,assert)=>{
  await page.getByText('Not activated',{exact:true}).first().waitFor();
  assert.equal(await page.getByText('Not activated',{exact:true}).count(),5);
  assert.equal(await page.locator('#billing').isVisible(),true);
+ assert.equal(await page.locator('#operations').isVisible(),false);
+ assert.equal(await page.locator('#privacy-controls').isVisible(),true);
+ await page.locator('#privacy-controls summary').click();
+ await page.getByRole('button',{name:'Submit deletion request'}).click();
+ await page.getByText('Enter the exact confirmation phrase.',{exact:true}).waitFor();
+ assert.equal(deletionRequests,0);
+ await page.locator('#deletion-confirm').fill('REQUEST DELETION');
+ await page.getByRole('button',{name:'Submit deletion request'}).click();
+ await page.getByText(/Deletion request requested.*No records have been erased/).waitFor();
+ assert.equal(deletionRequests,1);
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download workspace data'}).click();assert.equal((await download).suggestedFilename(),'efficiency-labs-workspace.json');
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  billingEnabled=true;
  await page.getByRole('button',{name:'Refresh purchase status'}).click();
@@ -39,9 +54,11 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#workspace').isVisible(),false);
  assert.equal(await page.locator('#products article').count(),0);
  assert.equal(await page.locator('#decision-register').isVisible(),false);
- paid=true;await page.getByRole('button',{name:'Fixture sign in'}).click();
+ paid=true;operator=true;await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.locator('#decision-register').waitFor({state:'visible'});
  await page.getByText(/Assurance Professional · .*149.*Payment verified/).waitFor();
+ await page.locator('#operations').waitFor({state:'visible'});
+ await page.getByRole('button',{name:'Manage test billing'}).click();await page.getByText('Invalid billing destination.',{exact:true}).waitFor();
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  await page.locator('#project-code').fill('AI-PILOT-01');await page.locator('#control-A01').selectOption('documented');
  await page.getByRole('button',{name:'Save decision snapshot'}).click();
@@ -55,6 +72,9 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#snapshot-history article').count(),0);
  assert.equal(await page.locator('#billing').isVisible(),false);
  assert.equal(await page.locator('#purchase-history').textContent(),'');
+ assert.equal(await page.locator('#operations').isVisible(),false);
+ assert.equal(await page.locator('#operations-metrics').textContent(),'');
+ assert.equal(await page.locator('#privacy-controls').isVisible(),false);
  assert.equal(await page.locator('#project-code').inputValue(),'');
  console.log('Customer dashboard: disabled preview, mocked sign-in, provisioning, product access and sign-out passed. No real Clerk tenant tested.');
 }).catch(e=>{console.error(e);process.exitCode=1});
