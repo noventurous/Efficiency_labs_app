@@ -148,6 +148,8 @@ const pay=async(jwt=b,environment=checkoutEnv,origin=env.APP_ORIGIN)=>paymentApp
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_ENABLED:'false'})).status,503);
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_SECRET_KEY:'sk_live_fixture'})).status,503);
 assert.equal((await pay(a)).status,403);
+assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_wrong'})).status,503);
+assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_PRODUCT_PROFESSIONAL:undefined})).status,503);
 assert.equal((await pay(b,checkoutEnv,'https://wrong.test')).status,403);
 // Existing API fixture enabled the Professional SKU but only account A has it.
 assert.equal((await pay()).status,200);
@@ -191,6 +193,7 @@ assert.equal((await notification('evt_refund',refundData)).status,200);
 assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
 assert.equal((await (await notification('evt_refund',refundData)).json()).duplicate,true);
 assert.equal((await (await billing()).json()).purchase.status,'review_required');
+assert.equal((await pay()).status,409);
 refunded=false;
 assert.equal((await notification('evt_after_hold')).status,200);
 assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');

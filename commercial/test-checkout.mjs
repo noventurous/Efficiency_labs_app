@@ -40,6 +40,7 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
   order=await store.statement('SELECT * FROM test_checkout_orders WHERE account_id=? AND sku=?',account,SKU).first();
  }
  if(!order||order.price_id!==cfg.price||order.fulfilled_at!==null||now()-order.created_at>=3600)throw new HttpError(409,'order_requires_review');
+ if(await store.statement('SELECT order_id FROM test_payment_holds WHERE order_id=?',order.id).first())throw new HttpError(409,'order_requires_review');
  await store.requireOwner(principal,account);
  let customer=await store.statement('SELECT stripe_customer_id FROM billing_customers WHERE account_id=?',account).first();
  if(!customer){
