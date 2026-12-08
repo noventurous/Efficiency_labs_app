@@ -1,4 +1,4 @@
-import {createTestCheckout,fulfillTestCheckout} from './test-checkout.mjs';
+import {createTestCheckout,fulfillTestCheckout,testBillingStatus} from './test-checkout.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
@@ -37,6 +37,7 @@ export function createWorker({keyResolver,stripeFetch=fetch}={}){
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
    const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/test-checkout$/.exec(path);
+   if(checkout&&request.method==='GET')return reply(await testBillingStatus(store,principal,checkout[1],env));
    if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch));
    const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);
    if(snapshots&&request.method==='GET')return reply({snapshots:await listSnapshots(store,principal,snapshots[1])});

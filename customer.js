@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
 let clerk=null,accounts=[],sessionId=null,generation=0;
 function status(text){$('status').textContent=text}
-function clearWorkspace(){clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
+function clearWorkspace(){clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
 function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 async function api(path,method='GET',body){
  const active=clerk?.session;if(!active)throw Error('Sign in again.');
@@ -14,7 +14,7 @@ async function api(path,method='GET',body){
  return value;
 }
 async function productAccess(){
- const run=++generation,account=$('account').value;clearSnapshots();$('products').replaceChildren();$('role').textContent='';
+ const run=++generation,account=$('account').value;clearBilling();clearSnapshots();$('products').replaceChildren();$('role').textContent='';
  if(!account)return;
  $('role').textContent='Role: '+(accounts.find(a=>a.id===account)?.role||'unknown');
  const list=await Promise.all(catalog.map(async([sku,name])=>{
@@ -23,6 +23,7 @@ async function productAccess(){
  }));
  if(run!==generation||$('account').value!==account||!clerk?.session)return;
  if(list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'))){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
+ if(accounts.find(a=>a.id===account)?.role==='owner'){try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
  for(const p of list){if(run!==generation)return;const card=document.createElement('article'),h=document.createElement('h3'),t=document.createElement('p');h.textContent=p.name;t.textContent=p.label;card.append(h,t);$('products').append(card)}
 }
 async function loadAccounts(){
@@ -80,6 +81,31 @@ $('snapshot-form').onsubmit=async e=>{
   await api('/api/accounts/'+encodeURIComponent(account)+'/assurance-snapshots','POST',{projectCode:$('project-code').value,controls});
   if(run!==generation)return;$('snapshot-status').textContent='Snapshot recorded. Self-reported status; not certification.';await loadSnapshots(account,run);
  }catch(e){if(run===generation){$('snapshot-status').textContent=e.message;b.disabled=false}}
+};
+
+
+function clearBilling(){
+ $('billing').hidden=true;$('checkout-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
+}
+async function loadBilling(account,run){
+ const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-checkout');
+ if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!=='test')return;
+ $('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;
+ const labels={not_started:'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
+ $('billing-status').textContent=(r.enabled?'Sandbox available. ':'Sandbox disabled. ')+(labels[r.status]||'Status unavailable');
+ $('purchase-history').replaceChildren();
+ if(r.purchase){const p=document.createElement('p');p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);$('purchase-history').append(p)}
+}
+$('billing-refresh').onclick=()=>productAccess().catch(()=>status('Unable to refresh purchase status.'));
+$('checkout-start').onclick=async()=>{
+ const account=$('account').value,run=generation,b=$('checkout-start');b.disabled=true;
+ try{
+  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-checkout','POST');
+  if(run!==generation||!clerk?.session)return;
+  const u=new URL(r.url);if(r.mode!=='test'||u.origin!=='https://checkout.stripe.com'||u.username||u.password||!u.pathname.startsWith('/c/pay/'))throw Error('Invalid checkout destination.');
+  location.assign(u.href);
+ }catch(e){if(run===generation)$('billing-status').textContent=e.message}
+ finally{if(run===generation)b.disabled=false}
 };
 
 $('account').onchange=()=>productAccess().catch(()=>status('Unable to verify product access.'));

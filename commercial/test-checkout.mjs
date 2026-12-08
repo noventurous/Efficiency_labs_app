@@ -5,11 +5,11 @@ const now=()=>Math.floor(Date.now()/1000);
 const identifier=(value,prefix)=>typeof value==='string'&&value.startsWith(prefix)&&/^[A-Za-z0-9_]{5,200}$/.test(value);
 function configuration(env){
  if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
- if(!identifier(env.STRIPE_TEST_SECRET_KEY,'sk_test_')||typeof env.STRIPE_TEST_WEBHOOK_SECRET!=='string'||!env.STRIPE_TEST_WEBHOOK_SECRET.startsWith('whsec_')||!identifier(env.STRIPE_TEST_PRICE_PROFESSIONAL,'price_'))throw new HttpError(503,'stripe_not_configured');
- return {key:env.STRIPE_TEST_SECRET_KEY,price:env.STRIPE_TEST_PRICE_PROFESSIONAL,origin:authConfig(env).origin};
+ if(!identifier(env.STRIPE_TEST_SECRET_KEY,'sk_test_')||typeof env.STRIPE_TEST_WEBHOOK_SECRET!=='string'||!env.STRIPE_TEST_WEBHOOK_SECRET.startsWith('whsec_')||!identifier(env.STRIPE_TEST_PRICE_PROFESSIONAL,'price_')||!identifier(env.STRIPE_TEST_PRODUCT_PROFESSIONAL,'prod_'))throw new HttpError(503,'stripe_not_configured');
+ return {key:env.STRIPE_TEST_SECRET_KEY,price:env.STRIPE_TEST_PRICE_PROFESSIONAL,product:env.STRIPE_TEST_PRODUCT_PROFESSIONAL,origin:authConfig(env).origin};
 }
 async function stripe(cfg,fetcher,path,fields,key){
- const headers={Authorization:'Bearer '+cfg.key,'Stripe-Version':'2026-11-18.endive'};
+ const headers={Authorization:'Bearer '+cfg.key,'Stripe-Version':'2025-09-30.clover'};
  if(fields){headers['Content-Type']='application/x-www-form-urlencoded';headers['Idempotency-Key']=key}
  let res;
  try{res=await fetcher('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers,body:fields?new URLSearchParams(fields):undefined,redirect:'error',signal:AbortSignal.timeout(10000)})}catch{throw new HttpError(503,'stripe_unavailable')}
@@ -26,7 +26,9 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
  // No client-supplied price, amount, destination, account metadata or return URL.
  const p=await stripe(cfg,fetcher,'prices/'+cfg.price);
- if(p.id!==cfg.price||p.livemode!==false||p.active!==true||p.type!=='one_time'||p.currency!==CURRENCY||p.unit_amount!==AMOUNT)throw new HttpError(503,'price_mismatch');
+ if(p.id!==cfg.price||p.product!==cfg.product||p.livemode!==false||p.active!==true||p.type!=='one_time'||p.currency!==CURRENCY||p.unit_amount!==AMOUNT)throw new HttpError(503,'price_mismatch');
+ const configuredProduct=await stripe(cfg,fetcher,'products/'+cfg.product);
+ if(configuredProduct.id!==cfg.product||configuredProduct.livemode!==false||configuredProduct.active!==true)throw new HttpError(503,'product_mismatch');
  let order=await store.statement('SELECT * FROM test_checkout_orders WHERE account_id=? AND sku=?',account,SKU).first();
  if(!order){
   const id=crypto.randomUUID(),t=now();
@@ -79,9 +81,10 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
 export async function fulfillTestCheckout(store,request,env,fetcher=fetch){
  const cfg=configuration(env);
  const event=await verifyStripeEvent(request,env.STRIPE_TEST_WEBHOOK_SECRET);
- if(event.type!=='checkout.session.completed')return {received:true,ignored:true};
+ if(!['checkout.session.completed','charge.refunded','charge.dispute.created'].includes(event.type))return {received:true,ignored:true};
  const duplicate=await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first();
  if(duplicate)return {received:true,duplicate:true};
+ if(event.type!=='checkout.session.completed')return applyPaymentHold(store,event,cfg,fetcher);
  const id=event.data.object.id;
  if(!identifier(id,'cs_test_'))throw new HttpError(400,'invalid_test_session');
  const order=await store.statement("SELECT o.* FROM test_checkout_orders o JOIN checkout_requests r ON r.id=o.id AND r.stripe_session_id=o.stripe_session_id WHERE o.stripe_session_id=?",id).first();
@@ -100,10 +103,44 @@ export async function fulfillTestCheckout(store,request,env,fetcher=fetch){
   await store.db.batch([
    store.statement("INSERT INTO payment_events(event_id,event_type,stripe_created_at,processed_at,outcome) VALUES (?,?,?,?,'applied')",event.id,event.type,event.created,t),
    store.statement("UPDATE test_checkout_orders SET payment_intent_id=?,fulfilled_at=COALESCE(fulfilled_at,?) WHERE id=?",pi.id,t,order.id),
-   store.statement("INSERT INTO entitlements(account_id,sku,source_kind,source_id,state,valid_from,valid_until,updated_at) SELECT account_id,sku,'payment',payment_intent_id,'active',?,NULL,? FROM test_checkout_orders WHERE id=? AND payment_intent_id=? ON CONFLICT(source_kind,source_id,sku) DO UPDATE SET account_id=CASE WHEN entitlements.account_id=excluded.account_id THEN entitlements.account_id ELSE NULL END",t,t,order.id,pi.id)
+   store.statement("INSERT INTO entitlements(account_id,sku,source_kind,source_id,state,valid_from,valid_until,updated_at) SELECT account_id,sku,'payment',payment_intent_id,CASE WHEN EXISTS(SELECT 1 FROM test_payment_holds h WHERE h.order_id=test_checkout_orders.id) THEN 'revoked' ELSE 'active' END,?,NULL,? FROM test_checkout_orders WHERE id=? AND payment_intent_id=? ON CONFLICT(source_kind,source_id,sku) DO UPDATE SET account_id=CASE WHEN entitlements.account_id=excluded.account_id THEN entitlements.account_id ELSE NULL END",t,t,order.id,pi.id)
   ]);
  }catch(e){if(await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first())return {received:true,duplicate:true};throw e}
  const entitlement=await store.statement("SELECT account_id,state FROM entitlements WHERE source_kind='payment' AND source_id=? AND sku=?",pi.id,SKU).first();
  if(entitlement?.account_id!==order.account_id)throw new HttpError(409,'fulfillment_requires_review');
  return {received:true,processed:true};
+}
+
+async function applyPaymentHold(store,event,cfg,fetcher){
+ const source=event.data.object;
+ const piId=source.payment_intent;
+ if(!identifier(piId,'pi_'))return {received:true,ignored:true};
+ const pi=await stripe(cfg,fetcher,'payment_intents/'+piId+'?expand%5B%5D=latest_charge');
+ if(pi.id!==piId||pi.livemode!==false)throw new HttpError(409,'payment_not_verified');
+ const orderId=pi.metadata?.el_order;
+ if(typeof orderId!=='string'||!/^[0-9a-f-]{36}$/.test(orderId))return {received:true,ignored:true};
+ const order=await store.statement('SELECT * FROM test_checkout_orders WHERE id=?',orderId).first();
+ if(!order)return {received:true,ignored:true};
+ const ch=pi.latest_charge;
+ if(!order.stripe_session_id||pi.customer!==order.stripe_customer_id||pi.currency!==order.currency||pi.amount_received!==order.amount||!ch||ch.payment_intent!==piId||!identifier(ch.id,'ch_')||(order.payment_intent_id&&order.payment_intent_id!==piId))throw new HttpError(409,'payment_not_verified');
+ const reason=event.type==='charge.refunded'?'refund':'dispute';
+ // Verify the adverse event relates to the current charge. A signed dispute-created
+ // event is retained even if the dispute has since closed; restoration is manual.
+ if(reason==='refund'&&(source.id!==ch.id||!(ch.amount_refunded>0||source.amount_refunded>0)))throw new HttpError(409,'refund_not_verified');
+ if(reason==='dispute'&&(source.charge!==ch.id||!identifier(source.id,'dp_')))throw new HttpError(409,'dispute_not_verified');
+ const t=now();
+ try{await store.db.batch([
+  store.statement("INSERT INTO payment_events(event_id,event_type,stripe_created_at,processed_at,outcome) VALUES (?,?,?,?,'applied')",event.id,event.type,event.created,t),
+  store.statement("INSERT INTO test_payment_holds(order_id,payment_intent_id,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET payment_intent_id=CASE WHEN test_payment_holds.payment_intent_id=excluded.payment_intent_id THEN test_payment_holds.payment_intent_id ELSE NULL END",order.id,piId,reason,t),
+  store.statement("UPDATE entitlements SET state='revoked',updated_at=? WHERE account_id=? AND sku=? AND source_kind='payment' AND source_id=?",t,order.account_id,SKU,piId)
+ ])}catch(e){if(await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first())return {received:true,duplicate:true};throw e}
+ return {received:true,held:true};
+}
+export async function testBillingStatus(store,principal,account,env){
+ await store.requireOwner(principal,account);
+ const row=await store.statement("SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku AND e.source_kind='payment' AND e.source_id=o.payment_intent_id WHERE o.account_id=? AND "+ownerSql,account,account,principal.issuer,principal.subject).first();
+ let configured=false;try{configuration(env);configured=true}catch{}
+ const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
+ const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
+ return {mode:'test',enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
 }

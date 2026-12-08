@@ -117,12 +117,14 @@ console.log('JWT signature, issuer, audience, origin, expiration, provisioning, 
 
 
 db.exec(readFileSync(new URL('./migrations/0003_test_checkout.sql',import.meta.url),'utf8'));
-const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
+db.exec(readFileSync(new URL('./migrations/0004_test_payment_holds.sql',import.meta.url),'utf8'));
+const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
 let mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
 const stripeMock=async(url,options)=>{
  const u=new URL(url);assert.equal(u.origin,'https://api.stripe.com');assert.equal(options.headers.Authorization,'Bearer sk_test_fixture_only');
  const path=u.pathname,body=options.body;
- if(path==='/v1/prices/price_fixture')return Response.json({id:'price_fixture',livemode:false,active:true,type:'one_time',currency:'cad',unit_amount:14900});
+ if(path==='/v1/prices/price_fixture')return Response.json({id:'price_fixture',product:'prod_fixture',livemode:false,active:true,type:'one_time',currency:'cad',unit_amount:14900});
+ if(path==='/v1/products/prod_fixture')return Response.json({id:'prod_fixture',livemode:false,active:true});
  if(path==='/v1/customers'&&options.method==='POST'){
   customerCreates++;assert.match(options.headers['Idempotency-Key'],/^el-test-customer-/);
   return Response.json({id:'cus_fixture',livemode:false,metadata:{el_account:body.get('metadata[el_account]')}});
@@ -137,7 +139,7 @@ const stripeMock=async(url,options)=>{
  }
  if(path==='/v1/checkout/sessions/cs_test_fixture')return Response.json({...createdSession,customer:wrongCustomer?'cus_other':'cus_fixture',amount_total:wrongAmount?100:14900,status:mockPaid?'complete':'open',payment_status:mockPaid?'paid':'unpaid',payment_intent:mockPaid?'pi_fixture':null});
  if(path==='/v1/checkout/sessions/cs_test_fixture/line_items')return Response.json({has_more:false,data:[{price:{id:wrongPrice?'price_other':'price_fixture'},quantity:1,amount_total:14900}]});
- if(path==='/v1/payment_intents/pi_fixture')return Response.json({id:'pi_fixture',livemode:false,status:'succeeded',customer:'cus_fixture',currency:'cad',amount_received:14900,metadata:{el_order:createdSession.client_reference_id},latest_charge:{paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_fixture'}});
+ if(path==='/v1/payment_intents/pi_fixture')return Response.json({id:'pi_fixture',livemode:false,status:'succeeded',customer:'cus_fixture',currency:'cad',amount_received:14900,metadata:{el_order:createdSession.client_reference_id},latest_charge:{id:'ch_fixture',paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_fixture'}});
  throw Error('Unexpected Stripe path '+path);
 };
 const paymentApp=createWorker({keyResolver:publicKey,stripeFetch:stripeMock});
@@ -176,3 +178,29 @@ assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixt
 assert.throws(()=>db.exec("UPDATE test_checkout_orders SET payment_intent_id='pi_other'"));
 assert.equal(db.prepare("SELECT count(*) AS n FROM payment_events WHERE event_id='evt_good'").get().n,1);
 console.log('Test checkout and fulfillment: disabled mode, owner isolation, fixed price, retries, signed payment verification, event deduplication and non-reactivation passed.');
+
+
+const billing=async(jwt=b,environment=checkoutEnv)=>paymentApp.fetch(new Request(env.APP_ORIGIN+paypath,{headers:{authorization:'Bearer '+jwt,origin:env.APP_ORIGIN}}),environment);
+assert.equal((await billing(a)).status,403);
+assert.equal((await (await billing()).json()).status,'review_required');
+// Reproduce a refund event after prior fulfillment; duplicate and late completion cannot restore.
+db.exec("UPDATE entitlements SET state='active' WHERE source_id='pi_fixture'");
+refunded=true;
+const refundData={type:'charge.refunded',data:{object:{id:'ch_fixture',payment_intent:'pi_fixture',amount_refunded:14900}}};
+assert.equal((await notification('evt_refund',refundData)).status,200);
+assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
+assert.equal((await (await notification('evt_refund',refundData)).json()).duplicate,true);
+assert.equal((await (await billing()).json()).purchase.status,'review_required');
+refunded=false;
+assert.equal((await notification('evt_after_hold')).status,200);
+assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
+const disputeData={type:'charge.dispute.created',data:{object:{id:'dp_fixture',charge:'ch_fixture',payment_intent:'pi_fixture'}}};
+assert.equal((await notification('evt_dispute',disputeData)).status,200);
+assert.equal(db.prepare('SELECT count(*) AS n FROM test_payment_holds').get().n,1);
+assert.equal((await notification('evt_bad_dispute',{...disputeData,data:{object:{...disputeData.data.object,charge:'ch_other'}}})).status,409);
+// Risk hold before completion: remove only fixture fulfillment and leave hold.
+db.exec("DELETE FROM entitlements WHERE source_id='pi_fixture'");
+assert.equal((await notification('evt_completion_after_hold')).status,200);
+assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
+assert.equal((await (await billing(b,{...checkoutEnv,STRIPE_TEST_ENABLED:'false'})).json()).canCheckout,false);
+console.log('Refund/dispute holds, late completion safety and owner-only purchase history passed.');
