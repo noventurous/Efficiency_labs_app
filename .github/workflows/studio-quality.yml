@@ -56,6 +56,7 @@ jobs:
       - run: node --check customer.js && node --check commercial/worker.mjs && node --check commercial/test-api.mjs
       - run: npm test --prefix commercial
       - run: node commercial/test-stripe-signature.mjs
+      - run: node commercial/test-subscription-policy.mjs
   local-worker:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

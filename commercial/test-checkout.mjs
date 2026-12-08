@@ -19,8 +19,16 @@ async function stripe(cfg,fetcher,path,fields,key){
  return value;
 }
 const ownerSql="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
+
+export function requireSandboxOperator(principal,env){
+ if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
+ // Sandbox checkout is restricted to the designated tester even if a public
+ // staging account can register. A customer owner is not a platform operator.
+ if(typeof env.STRIPE_TEST_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.STRIPE_TEST_SUBJECT)||principal.subject!==env.STRIPE_TEST_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'test_operator_required');
+}
+
 export async function createTestCheckout(store,principal,account,env,fetcher=fetch){
- const cfg=configuration(env);await store.requireOwner(principal,account);
+ const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
  const product=await store.statement("SELECT enabled,billing_mode FROM products WHERE sku=?",SKU).first();
  if(!product||product.enabled!==1||product.billing_mode!=='payment')throw new HttpError(403,'product_disabled');
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
@@ -140,14 +148,14 @@ async function applyPaymentHold(store,event,cfg,fetcher){
 export async function testBillingStatus(store,principal,account,env){
  await store.requireOwner(principal,account);
  const row=await store.statement("SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku AND e.source_kind='payment' AND e.source_id=o.payment_intent_id WHERE o.account_id=? AND "+ownerSql,account,account,principal.issuer,principal.subject).first();
- let configured=false;try{configuration(env);configured=true}catch{}
+ let configured=false;try{configuration(env);requireSandboxOperator(principal,env);configured=true}catch{}
  const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
  const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
  return {mode:'test',enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(env.STRIPE_TEST_PORTAL_CONFIGURATION,'bpc_'),canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
 }
 
 export async function createTestPortal(store,principal,account,env,fetcher=fetch){
- const cfg=configuration(env);await store.requireOwner(principal,account);
+ const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
  const configId=env.STRIPE_TEST_PORTAL_CONFIGURATION;
  if(!identifier(configId,'bpc_'))throw new HttpError(503,'portal_not_configured');
  const binding=await store.statement('SELECT stripe_customer_id FROM billing_customers WHERE account_id=?',account).first();

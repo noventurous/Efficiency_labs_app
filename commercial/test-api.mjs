@@ -119,7 +119,7 @@ console.log('JWT signature, issuer, audience, origin, expiration, provisioning, 
 db.exec(readFileSync(new URL('./migrations/0003_test_checkout.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0004_test_payment_holds.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0005_privacy_requests.sql',import.meta.url),'utf8'));
-const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_fixture',STRIPE_TEST_PORTAL_CONFIGURATION:'bpc_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
+const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SUBJECT:'user_beta',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_fixture',STRIPE_TEST_PORTAL_CONFIGURATION:'bpc_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
 let mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
 const stripeMock=async(url,options)=>{
  const u=new URL(url);assert.equal(u.origin,'https://api.stripe.com');assert.equal(options.headers.Authorization,'Bearer sk_test_fixture_only');
@@ -151,6 +151,8 @@ const pay=async(jwt=b,environment=checkoutEnv,origin=env.APP_ORIGIN)=>paymentApp
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_ENABLED:'false'})).status,503);
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_SECRET_KEY:'sk_live_fixture'})).status,503);
 assert.equal((await pay(a)).status,403);
+assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_SUBJECT:undefined})).status,403);
+assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_SUBJECT:'user_alpha'})).status,403);
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_wrong'})).status,503);
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_PRODUCT_PROFESSIONAL:undefined})).status,503);
 assert.equal((await pay(b,checkoutEnv,'https://wrong.test')).status,403);

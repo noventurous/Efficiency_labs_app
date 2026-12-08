@@ -9,3 +9,6 @@ Refund/dispute increment: explicit STRIPE_TEST_PRODUCT_PROFESSIONAL and price as
 
 
 Customer Portal: explicitly configure a sandbox billing portal (bpc_ ID), enable invoice history, disable subscription cancellation/update and public login. Owner-only, server-created short-lived portal sessions, no arbitrary customer/return URL. Portal does not guarantee one-time Checkout receipts appear as invoices; in-app purchase history remains separate. Privacy: account-owner export includes capped workspace records, not Clerk/Stripe/local browser records. Deletion requests queue a review, not erasure. Operator summary disabled by default; requires explicit subject allowlist, returns aggregate counts only. Actual sandbox validation and retention review pending.
+
+
+Subscription increment: pure fail-closed paid-period decision policy, based on Stripe item-level billing periods; no subscription checkout or event handler yet, no recurring price assumed approved. The first one-time sandbox checkout and portal require an explicit STRIPE_TEST_SUBJECT matching the verified Clerk subject, separate from account ownership. All payment flags remain disabled by default.
