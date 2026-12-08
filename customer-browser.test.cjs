@@ -31,6 +31,16 @@ withBrowser(async(page,url,assert)=>{
  await page.getByRole('button',{name:'Create my personal workspace'}).click();
  await page.getByText('Not activated',{exact:true}).first().waitFor();
  assert.equal(await page.getByText('Not activated',{exact:true}).count(),5);
+ assert.equal(await page.locator('#access-count').textContent(),'0 / 5');
+ assert.equal(await page.locator('#products .product-card svg').count(),5);
+ assert.equal(await page.locator('#billing-overview').textContent(),'Sandbox off');
+ assert.equal(await page.locator('#role-overview').textContent(),'Owner');
+ for(const width of [1280,768,390,320]){
+  await page.setViewportSize({width,height:900});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Horizontal overflow at '+width);
+  assert.ok(await page.locator('#products .product-card').first().isVisible());
+ }
+ await page.setViewportSize({width:1280,height:900});
  assert.equal(await page.locator('#billing').isVisible(),true);
  assert.equal(await page.locator('#operations').isVisible(),false);
  assert.equal(await page.locator('#privacy-controls').isVisible(),true);
@@ -53,10 +63,13 @@ withBrowser(async(page,url,assert)=>{
  await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Fixture sign in'}).waitFor();
  assert.equal(await page.locator('#workspace').isVisible(),false);
  assert.equal(await page.locator('#products article').count(),0);
+ assert.equal(await page.locator('#overview-stats').isVisible(),false);
  assert.equal(await page.locator('#decision-register').isVisible(),false);
  paid=true;operator=true;await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.locator('#decision-register').waitFor({state:'visible'});
  await page.getByText(/Assurance Professional · .*149.*Payment verified/).waitFor();
+ await page.getByText('Access granted',{exact:true}).waitFor();
+ assert.equal(await page.locator('#access-count').textContent(),'1 / 5');
  await page.locator('#operations').waitFor({state:'visible'});
  await page.getByRole('button',{name:'Manage test billing'}).click();await page.getByText('Invalid billing destination.',{exact:true}).waitFor();
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
