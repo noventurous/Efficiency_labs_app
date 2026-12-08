@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
 let clerk=null,accounts=[],sessionId=null,generation=0;
 function status(text){$('status').textContent=text}
-function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
+function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
 function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 async function api(path,method='GET',body){
  const active=clerk?.session;if(!active)throw Error('Sign in again.');
@@ -15,7 +15,7 @@ async function api(path,method='GET',body){
 }
 async function productAccess(){
  const run=++generation,account=$('account').value;clearOverview();clearPrivacy();clearBilling();clearSnapshots();$('products').replaceChildren();$('role').textContent='';
- if(!account)return;
+ syncNavigation();if(!account)return;
  $('role').textContent='Role: '+(accounts.find(a=>a.id===account)?.role||'unknown');
  const list=await Promise.all(catalog.map(async([sku,name])=>{
   try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku);return {sku,name,allowed:r.allowed===true,label:r.allowed===true?'Access granted':'Not activated'}}
@@ -24,7 +24,7 @@ async function productAccess(){
  if(run!==generation||$('account').value!==account||!clerk?.session)return;
  if(list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'))){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
  if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
- if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));
+ if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));syncNavigation();
 }
 async function loadAccounts(){
  const run=++generation;const r=await api('/api/accounts');if(run!==generation)return;
@@ -63,7 +63,7 @@ function drawProduct(p){
  art.className='product-art';index.className='product-index';index.textContent=visual[0];art.append(index);
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 80 72');svg.setAttribute('aria-hidden','true');
  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',visual[3]);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2.2');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);art.append(svg);
- body.className='product-content';h.textContent=p.name;description.className='product-description';description.textContent=visual[2];state.className='product-status';state.textContent=p.label;body.append(h,description,state);card.append(art,body);return card;
+ body.className='product-content';h.textContent=p.name;description.className='product-description';description.textContent=visual[2];state.className='product-status';state.textContent=p.label;const name=document.createElement('div'),category=document.createElement('span');name.className='product-name';name.append(h,description);category.className='product-category';category.textContent=visual[1]==='audit'?'Audit operations':'AI assurance';body.append(name,category,state);card.append(art,body);return card;
 }
 function clearOverview(){
  $('overview-stats').hidden=true;$('access-count').textContent='—';$('access-meter').replaceChildren();$('access-summary').textContent='Checking access…';$('billing-overview').textContent='—';$('role-overview').textContent='—';
@@ -76,6 +76,21 @@ function drawOverview(list,account){
  $('role-overview').textContent=accounts.find(a=>a.id===account)?.role==='owner'?'Owner':accounts.find(a=>a.id===account)?.role==='member'?'Member':'Unknown';
  $('overview-stats').hidden=false;
 }
+
+
+function syncNavigation(){
+ const shown=!$('workspace').hidden;
+ $('workspace-nav').hidden=!shown;$('app-layout').classList.toggle('has-workspace',shown);
+ const buttons=[...$('workspace-nav').querySelectorAll('[data-target]')];
+ for(const b of buttons){const target=$(b.dataset.target);b.hidden=!shown||!target||target.hidden||(target.id==='catalog-section'&&$('account').value==='');if(b.hidden)b.removeAttribute('aria-current')}
+ if(!buttons.some(b=>!b.hidden&&b.getAttribute('aria-current')==='true')&&shown)buttons[0].setAttribute('aria-current','true');
+}
+$('workspace-nav').addEventListener('click',event=>{
+ const b=event.target.closest('[data-target]');if(!b||b.hidden)return;
+ const target=$(b.dataset.target);if(!target||target.hidden)return;
+ for(const item of $('workspace-nav').querySelectorAll('[data-target]'))item.removeAttribute('aria-current');
+ b.setAttribute('aria-current','true');target.scrollIntoView({block:'start'});
+});
 
 const controlNames=[['A01','Identity and access'],['A02','Input safety and privacy'],['A03','Retrieval and source quality'],['A04','Agent permissions and recovery'],['A05','Inference performance'],['A06','Evaluation and observability'],['O01','Ownership and success criteria'],['O02','Process and escalation'],['O03','Adoption and training'],['O04','Costs and benefits']];
 function clearSnapshots(){
@@ -168,14 +183,14 @@ $('portal-start').onclick=async()=>{
 };
 
 
-function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren()}
+function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
 async function loadOperations(){
  const active=clerk?.session?.id;
  try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active||r.mode!=='staging')return;
  const names={active_accounts:'Active workspaces',test_orders:'Test orders',fulfilled_orders:'Fulfilled test orders',payment_holds:'Payment holds',deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
  $('operations-metrics').replaceChildren();
  for(const [key,label] of Object.entries(names)){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable';card.append(h,p);$('operations-metrics').append(card)}
- $('operations').hidden=false;
+ $('operations').hidden=false;syncNavigation();
  }catch{if(clerk?.session?.id===active)clearOperations()}
 }
 $('operations-refresh').onclick=()=>loadOperations();

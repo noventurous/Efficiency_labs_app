@@ -35,6 +35,12 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#products .product-card svg').count(),5);
  assert.equal(await page.locator('#billing-overview').textContent(),'Sandbox off');
  assert.equal(await page.locator('#role-overview').textContent(),'Owner');
+ assert.equal(await page.locator('#workspace-nav').isVisible(),true);
+ assert.equal(await page.locator('#workspace-nav [data-target="operations"]').isVisible(),false);
+ assert.equal(await page.locator('#workspace-nav [data-target="decision-register"]').isVisible(),false);
+ await page.locator('#workspace-nav [data-target="billing"]').click();
+ assert.equal(await page.locator('#workspace-nav [data-target="billing"]').getAttribute('aria-current'),'true');
+ assert.equal(await page.locator('#products .product-category').count(),5);
  for(const width of [1280,768,390,320]){
   await page.setViewportSize({width,height:900});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Horizontal overflow at '+width);
@@ -64,6 +70,7 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#workspace').isVisible(),false);
  assert.equal(await page.locator('#products article').count(),0);
  assert.equal(await page.locator('#overview-stats').isVisible(),false);
+ assert.equal(await page.locator('#workspace-nav').isVisible(),false);
  assert.equal(await page.locator('#decision-register').isVisible(),false);
  paid=true;operator=true;await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.locator('#decision-register').waitFor({state:'visible'});
@@ -71,6 +78,8 @@ withBrowser(async(page,url,assert)=>{
  await page.getByText('Access granted',{exact:true}).waitFor();
  assert.equal(await page.locator('#access-count').textContent(),'1 / 5');
  await page.locator('#operations').waitFor({state:'visible'});
+ assert.equal(await page.locator('#workspace-nav [data-target="operations"]').isVisible(),true);
+ assert.equal(await page.locator('#workspace-nav [data-target="decision-register"]').isVisible(),true);
  await page.getByRole('button',{name:'Manage test billing'}).click();await page.getByText('Invalid billing destination.',{exact:true}).waitFor();
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  await page.locator('#project-code').fill('AI-PILOT-01');await page.locator('#control-A01').selectOption('documented');
