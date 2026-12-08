@@ -99,8 +99,8 @@ export async function fulfillTestCheckout(store,request,env,fetcher=fetch){
  try{
   await store.db.batch([
    store.statement("INSERT INTO payment_events(event_id,event_type,stripe_created_at,processed_at,outcome) VALUES (?,?,?,?,'applied')",event.id,event.type,event.created,t),
-   store.statement("UPDATE test_checkout_orders SET payment_intent_id=?,fulfilled_at=COALESCE(fulfilled_at,?) WHERE id=? AND (payment_intent_id IS NULL OR payment_intent_id=?)",pi.id,t,order.id,pi.id),
-   store.statement("INSERT INTO entitlements(account_id,sku,source_kind,source_id,state,valid_from,valid_until,updated_at) SELECT account_id,sku,'payment',payment_intent_id,'active',?,NULL,? FROM test_checkout_orders WHERE id=? AND payment_intent_id=? ON CONFLICT(source_kind,source_id,sku) DO NOTHING",t,t,order.id,pi.id)
+   store.statement("UPDATE test_checkout_orders SET payment_intent_id=?,fulfilled_at=COALESCE(fulfilled_at,?) WHERE id=?",pi.id,t,order.id),
+   store.statement("INSERT INTO entitlements(account_id,sku,source_kind,source_id,state,valid_from,valid_until,updated_at) SELECT account_id,sku,'payment',payment_intent_id,'active',?,NULL,? FROM test_checkout_orders WHERE id=? AND payment_intent_id=? ON CONFLICT(source_kind,source_id,sku) DO UPDATE SET account_id=CASE WHEN entitlements.account_id=excluded.account_id THEN entitlements.account_id ELSE NULL END",t,t,order.id,pi.id)
   ]);
  }catch(e){if(await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first())return {received:true,duplicate:true};throw e}
  const entitlement=await store.statement("SELECT account_id,state FROM entitlements WHERE source_kind='payment' AND source_id=? AND sku=?",pi.id,SKU).first();

@@ -15,3 +15,14 @@ CREATE TABLE test_checkout_orders (
  UNIQUE(account_id,sku),
  FOREIGN KEY(id,account_id,sku) REFERENCES checkout_requests(id,account_id,sku)
 );
+
+CREATE TRIGGER test_checkout_binding_immutable
+BEFORE UPDATE ON test_checkout_orders
+WHEN (OLD.stripe_customer_id IS NOT NULL AND NEW.stripe_customer_id IS NOT OLD.stripe_customer_id)
+ OR (OLD.stripe_session_id IS NOT NULL AND NEW.stripe_session_id IS NOT OLD.stripe_session_id)
+ OR (OLD.payment_intent_id IS NOT NULL AND NEW.payment_intent_id IS NOT OLD.payment_intent_id)
+ OR NEW.account_id IS NOT OLD.account_id OR NEW.price_id IS NOT OLD.price_id
+ OR NEW.sku IS NOT OLD.sku OR NEW.amount IS NOT OLD.amount OR NEW.currency IS NOT OLD.currency
+BEGIN
+ SELECT RAISE(ABORT,'immutable_order_binding');
+END;

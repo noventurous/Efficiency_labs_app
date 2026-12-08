@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {generateKeyPair,SignJWT} from 'jose';
@@ -113,3 +114,65 @@ assert.equal((await request('/api/unknown',{jwt:a})).status,404);
 assert.equal((await request('/api/accounts',{jwt:a,environment:{...env,DB:null}})).status,503);
 assert.equal((await request('/api/accounts',{jwt:b})).headers.get('cache-control'),'no-store');
 console.log('JWT signature, issuer, audience, origin, expiration, provisioning, cross-account isolation, entitlement and fail-closed API tests passed (local SQLite adapter; not a real Clerk or D1 test).');
+
+
+db.exec(readFileSync(new URL('./migrations/0003_test_checkout.sql',import.meta.url),'utf8'));
+const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
+let mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
+const stripeMock=async(url,options)=>{
+ const u=new URL(url);assert.equal(u.origin,'https://api.stripe.com');assert.equal(options.headers.Authorization,'Bearer sk_test_fixture_only');
+ const path=u.pathname,body=options.body;
+ if(path==='/v1/prices/price_fixture')return Response.json({id:'price_fixture',livemode:false,active:true,type:'one_time',currency:'cad',unit_amount:14900});
+ if(path==='/v1/customers'&&options.method==='POST'){
+  customerCreates++;assert.match(options.headers['Idempotency-Key'],/^el-test-customer-/);
+  return Response.json({id:'cus_fixture',livemode:false,metadata:{el_account:body.get('metadata[el_account]')}});
+ }
+ if(path==='/v1/customers/cus_fixture')return Response.json({id:'cus_fixture',livemode:false,metadata:{el_account:bb[0].id}});
+ if(path==='/v1/checkout/sessions'&&options.method==='POST'){
+  sessionCreates++;assert.match(options.headers['Idempotency-Key'],/^el-test-checkout-/);assert.equal(body.get('line_items[0][price]'),'price_fixture');assert.equal(body.get('customer'),'cus_fixture');
+  assert.equal(body.get('success_url'),env.APP_ORIGIN+'/customer.html');
+  createdSession={id:'cs_test_fixture',livemode:false,customer:'cus_fixture',client_reference_id:body.get('client_reference_id'),metadata:{el_order:body.get('metadata[el_order]')},mode:'payment',currency:'cad',amount_total:14900,status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/c/pay/cs_test_fixture'};
+  if(failOnce){failOnce=false;return new Response('',{status:500})}
+  return Response.json(createdSession);
+ }
+ if(path==='/v1/checkout/sessions/cs_test_fixture')return Response.json({...createdSession,customer:wrongCustomer?'cus_other':'cus_fixture',amount_total:wrongAmount?100:14900,status:mockPaid?'complete':'open',payment_status:mockPaid?'paid':'unpaid',payment_intent:mockPaid?'pi_fixture':null});
+ if(path==='/v1/checkout/sessions/cs_test_fixture/line_items')return Response.json({has_more:false,data:[{price:{id:wrongPrice?'price_other':'price_fixture'},quantity:1,amount_total:14900}]});
+ if(path==='/v1/payment_intents/pi_fixture')return Response.json({id:'pi_fixture',livemode:false,status:'succeeded',customer:'cus_fixture',currency:'cad',amount_received:14900,metadata:{el_order:createdSession.client_reference_id},latest_charge:{paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_fixture'}});
+ throw Error('Unexpected Stripe path '+path);
+};
+const paymentApp=createWorker({keyResolver:publicKey,stripeFetch:stripeMock});
+const paypath='/api/accounts/'+bb[0].id+'/test-checkout';
+const pay=async(jwt=b,environment=checkoutEnv,origin=env.APP_ORIGIN)=>paymentApp.fetch(new Request(env.APP_ORIGIN+paypath,{method:'POST',headers:{authorization:'Bearer '+jwt,origin}}),environment);
+assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_ENABLED:'false'})).status,503);
+assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_SECRET_KEY:'sk_live_fixture'})).status,503);
+assert.equal((await pay(a)).status,403);
+assert.equal((await pay(b,checkoutEnv,'https://wrong.test')).status,403);
+// Existing API fixture enabled the Professional SKU but only account A has it.
+assert.equal((await pay()).status,200);
+const retry=await pay();assert.equal(retry.status,200);assert.equal((await retry.json()).url,'https://checkout.stripe.com/c/pay/cs_test_fixture');
+assert.equal(customerCreates,1);assert.equal(sessionCreates,1);
+assert.equal(db.prepare('SELECT count(*) AS n FROM test_checkout_orders').get().n,1);
+const notification=async(id,over={},secret=checkoutEnv.STRIPE_TEST_WEBHOOK_SECRET)=>{
+ const time=Math.floor(Date.now()/1000);
+ const body=JSON.stringify({id,object:'event',type:'checkout.session.completed',created:time,livemode:false,data:{object:{id:'cs_test_fixture'}},...over});
+ const sig=createHmac('sha256',secret).update(time+'.'+body).digest('hex');
+ return paymentApp.fetch(new Request(env.APP_ORIGIN+'/api/stripe/test-webhook',{method:'POST',headers:{'stripe-signature':'t='+time+',v1='+sig},body}),checkoutEnv);
+};
+const grants=()=>db.prepare("SELECT count(*) AS n FROM entitlements WHERE source_id='pi_fixture'").get().n;
+assert.equal((await notification('evt_wrong_sig',{},'whsec_wrong_fixture')).status,400);
+assert.equal((await notification('evt_unpaid')).status,409);assert.equal(grants(),0);
+mockPaid=true;wrongCustomer=true;assert.equal((await notification('evt_wrong_customer')).status,409);wrongCustomer=false;
+wrongAmount=true;assert.equal((await notification('evt_wrong_amount')).status,409);wrongAmount=false;
+wrongPrice=true;assert.equal((await notification('evt_wrong_price')).status,409);wrongPrice=false;
+refunded=true;assert.equal((await notification('evt_refunded')).status,409);refunded=false;
+assert.equal(grants(),0);
+assert.equal((await notification('evt_good')).status,200);assert.equal(grants(),1);
+assert.equal(db.prepare("SELECT account_id FROM entitlements WHERE source_id='pi_fixture'").get().account_id,bb[0].id);
+assert.equal((await (await notification('evt_good')).json()).duplicate,true);
+assert.equal((await notification('evt_repeat_different_id')).status,200);assert.equal(grants(),1);
+db.exec("UPDATE entitlements SET state='revoked' WHERE source_id='pi_fixture'");
+assert.equal((await notification('evt_late')).status,200);
+assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
+assert.throws(()=>db.exec("UPDATE test_checkout_orders SET payment_intent_id='pi_other'"));
+assert.equal(db.prepare("SELECT count(*) AS n FROM payment_events WHERE event_id='evt_good'").get().n,1);
+console.log('Test checkout and fulfillment: disabled mode, owner isolation, fixed price, retries, signed payment verification, event deduplication and non-reactivation passed.');
