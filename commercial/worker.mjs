@@ -1,4 +1,5 @@
-import {createTestCheckout,fulfillTestCheckout,testBillingStatus} from './test-checkout.mjs';
+import {exportWorkspace,requestDeletion,operationsSummary} from './privacy.mjs';
+import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal} from './test-checkout.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
@@ -36,6 +37,13 @@ export function createWorker({keyResolver,stripeFetch=fetch}={}){
    const store=new CustomerStore(env.DB);
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
+   if(path==='/api/operations/summary'&&request.method==='GET')return reply(await operationsSummary(store,principal,env));
+   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal)$/.exec(path);
+   if(privacy){
+    if(privacy[2]==='workspace-export'&&request.method==='GET')return reply(await exportWorkspace(store,principal,privacy[1]));
+    if(privacy[2]==='deletion-request'&&request.method==='POST')return reply({request:await requestDeletion(store,principal,privacy[1],request)},202);
+    if(privacy[2]==='test-portal'&&request.method==='POST')return reply(await createTestPortal(store,principal,privacy[1],env,stripeFetch));
+   }
    const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/test-checkout$/.exec(path);
    if(checkout&&request.method==='GET')return reply(await testBillingStatus(store,principal,checkout[1],env));
    if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch));

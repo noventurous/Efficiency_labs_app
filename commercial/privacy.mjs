@@ -1,0 +1,35 @@
+import {HttpError} from './identity.mjs';
+const owner="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
+const now=()=>Math.floor(Date.now()/1000);
+export async function exportWorkspace(store,principal,account){
+ await store.requireOwner(principal,account);
+ const auth=[account,principal.issuer,principal.subject];
+ const [snapshots,entitlements,purchases,requests]=await Promise.all([
+  store.statement("SELECT id,project_code,methodology,controls_json,score,gaps,critical_gaps,recommendation,created_at FROM assurance_snapshots WHERE account_id=? AND "+owner+" ORDER BY created_at,id LIMIT 100",account,...auth).all(),
+  store.statement("SELECT sku,state,valid_from,valid_until FROM entitlements WHERE account_id=? AND "+owner+" ORDER BY sku,valid_from LIMIT 1000",account,...auth).all(),
+  store.statement("SELECT sku,amount,currency,created_at,fulfilled_at FROM test_checkout_orders WHERE account_id=? AND "+owner,account,...auth).all(),
+  store.statement("SELECT id,kind,state,created_at FROM privacy_requests WHERE account_id=? AND "+owner,account,...auth).all()
+ ]);
+ await store.requireOwner(principal,account);
+ return {schema:'efficiency-labs-workspace-export-v1',exportedAt:now(),workspace:account,snapshots:(snapshots.results||[]).map(({controls_json,...r})=>({...r,controls:JSON.parse(controls_json)})),entitlements:entitlements.results||[],testPurchases:purchases.results||[],privacyRequests:requests.results||[],limitations:'Workspace data only. Identity-provider records, Stripe records, local browser data and other members’ identity details are not included. Entitlements are capped at 1000 records.'};
+}
+export async function requestDeletion(store,principal,account,request){
+ await store.requireOwner(principal,account);
+ // A request is NOT deletion. Preserve records until billing, ownership and retention review.
+ if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))throw new HttpError(415,'json_required');
+ const reader=request.body?.getReader();if(!reader)throw new HttpError(400,'confirmation_required');
+ let body='',n=0;const decoder=new TextDecoder();
+ while(true){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>128){await reader.cancel();throw new HttpError(413,'request_too_large')}body+=decoder.decode(value,{stream:true})}
+ body+=decoder.decode();let value;try{value=JSON.parse(body)}catch{throw new HttpError(400,'confirmation_required')}
+ if(!value||Object.keys(value).join(',')!=='confirm'||value.confirm!=='REQUEST DELETION')throw new HttpError(400,'confirmation_required');
+ await store.statement("INSERT INTO privacy_requests(id,account_id,kind,created_at) SELECT ?,?,'deletion',? WHERE "+owner+" ON CONFLICT(account_id,kind) DO NOTHING RETURNING id",crypto.randomUUID(),account,now(),account,principal.issuer,principal.subject).first();
+ const row=await store.statement("SELECT id,kind,state,created_at FROM privacy_requests WHERE account_id=? AND "+owner,account,account,principal.issuer,principal.subject).first();
+ if(!row)throw new HttpError(403,'owner_required');
+ return row;
+}
+export async function operationsSummary(store,principal,env){
+ // Deny by default; platform operator is distinct from a customer account owner.
+ if(env.OPERATIONS_ENABLED!=='true'||typeof env.OPERATOR_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.OPERATOR_SUBJECT)||principal.subject!==env.OPERATOR_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'operator_required');
+ const row=await store.statement("SELECT (SELECT count(*) FROM accounts WHERE status='active') AS active_accounts,(SELECT count(*) FROM test_checkout_orders) AS test_orders,(SELECT count(*) FROM test_checkout_orders WHERE fulfilled_at IS NOT NULL) AS fulfilled_orders,(SELECT count(*) FROM test_payment_holds) AS payment_holds,(SELECT count(*) FROM privacy_requests WHERE state='requested') AS deletion_requests,(SELECT count(*) FROM assurance_snapshots) AS snapshots").first();
+ return {mode:'staging',summary:row};
+}

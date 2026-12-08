@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
 let clerk=null,accounts=[],sessionId=null,generation=0;
 function status(text){$('status').textContent=text}
-function clearWorkspace(){clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
+function clearWorkspace(){clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true}
 function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 async function api(path,method='GET',body){
  const active=clerk?.session;if(!active)throw Error('Sign in again.');
@@ -14,7 +14,7 @@ async function api(path,method='GET',body){
  return value;
 }
 async function productAccess(){
- const run=++generation,account=$('account').value;clearBilling();clearSnapshots();$('products').replaceChildren();$('role').textContent='';
+ const run=++generation,account=$('account').value;clearPrivacy();clearBilling();clearSnapshots();$('products').replaceChildren();$('role').textContent='';
  if(!account)return;
  $('role').textContent='Role: '+(accounts.find(a=>a.id===account)?.role||'unknown');
  const list=await Promise.all(catalog.map(async([sku,name])=>{
@@ -23,7 +23,7 @@ async function productAccess(){
  }));
  if(run!==generation||$('account').value!==account||!clerk?.session)return;
  if(list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'))){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
- if(accounts.find(a=>a.id===account)?.role==='owner'){try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
+ if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
  for(const p of list){if(run!==generation)return;const card=document.createElement('article'),h=document.createElement('h3'),t=document.createElement('p');h.textContent=p.name;t.textContent=p.label;card.append(h,t);$('products').append(card)}
 }
 async function loadAccounts(){
@@ -85,12 +85,12 @@ $('snapshot-form').onsubmit=async e=>{
 
 
 function clearBilling(){
- $('billing').hidden=true;$('checkout-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
+ $('billing').hidden=true;$('checkout-start').hidden=true;$('portal-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
 }
 async function loadBilling(account,run){
  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-checkout');
  if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!=='test')return;
- $('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;
+ $('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;$('portal-start').hidden=r.canPortal!==true;
  const labels={not_started:'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
  $('billing-status').textContent=(r.enabled?'Sandbox available. ':'Sandbox disabled. ')+(labels[r.status]||'Status unavailable');
  $('purchase-history').replaceChildren();
@@ -106,6 +106,36 @@ $('checkout-start').onclick=async()=>{
   location.assign(u.href);
  }catch(e){if(run===generation)$('billing-status').textContent=e.message}
  finally{if(run===generation)b.disabled=false}
+};
+
+
+function clearPrivacy(){
+ $('privacy-controls').hidden=true;$('deletion-confirm').value='';$('privacy-status').textContent='';
+}
+$('workspace-export').onclick=async()=>{
+ const account=$('account').value,run=generation;
+ try{const value=await api('/api/accounts/'+encodeURIComponent(account)+'/workspace-export');
+  if(run!==generation||!clerk?.session)return;
+  const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download='efficiency-labs-workspace.json';a.click();URL.revokeObjectURL(u);
+  $('privacy-status').textContent='Workspace export prepared.';
+ }catch(e){if(run===generation)$('privacy-status').textContent=e.message}
+};
+$('deletion-send').onclick=async()=>{
+ const account=$('account').value,run=generation,b=$('deletion-send');
+ if($('deletion-confirm').value!=='REQUEST DELETION'){$('privacy-status').textContent='Enter the exact confirmation phrase.';return}
+ b.disabled=true;
+ try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/deletion-request','POST',{confirm:'REQUEST DELETION'});
+  if(run!==generation)return;$('privacy-status').textContent='Deletion request '+r.request.state+'. Reference: '+r.request.id+'. No records have been erased by this request.';$('deletion-confirm').value='';
+ }catch(e){if(run===generation)$('privacy-status').textContent=e.message}finally{b.disabled=false}
+};
+$('portal-start').onclick=async()=>{
+ const account=$('account').value,run=generation,b=$('portal-start');b.disabled=true;
+ try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-portal','POST');
+  if(run!==generation||!clerk?.session)return;
+  const u=new URL(r.url);if(r.mode!=='test'||u.origin!=='https://billing.stripe.com'||u.username||u.password||u.pathname!=='/p/session')throw Error('Invalid billing destination.');
+  location.assign(u.href);
+ }catch(e){if(run===generation)$('billing-status').textContent=e.message}finally{if(run===generation)b.disabled=false}
 };
 
 $('account').onchange=()=>productAccess().catch(()=>status('Unable to verify product access.'));

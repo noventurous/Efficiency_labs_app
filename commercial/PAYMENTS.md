@@ -6,3 +6,6 @@ Increment: test-only Assurance Professional, proposed CA$149, one order per acco
 
 
 Refund/dispute increment: explicit STRIPE_TEST_PRODUCT_PROFESSIONAL and price association, pinned API version 2025-09-30.clover. charge.refunded and charge.dispute.created events create a monotonic hold and revoke the mapped entitlement atomically. Partial refund also triggers review; no automatic reactivation, including after dispute closure. Policy is conservative for staging, not a final commercial policy. Owner-only purchase history and test checkout UI added; sandbox disabled by default. Subscription and portal implementation not yet complete. No credentials or real identifiers committed.
+
+
+Customer Portal: explicitly configure a sandbox billing portal (bpc_ ID), enable invoice history, disable subscription cancellation/update and public login. Owner-only, server-created short-lived portal sessions, no arbitrary customer/return URL. Portal does not guarantee one-time Checkout receipts appear as invoices; in-app purchase history remains separate. Privacy: account-owner export includes capped workspace records, not Clerk/Stripe/local browser records. Deletion requests queue a review, not erasure. Operator summary disabled by default; requires explicit subject allowlist, returns aggregate counts only. Actual sandbox validation and retention review pending.

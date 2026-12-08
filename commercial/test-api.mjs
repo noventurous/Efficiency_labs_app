@@ -118,11 +118,14 @@ console.log('JWT signature, issuer, audience, origin, expiration, provisioning, 
 
 db.exec(readFileSync(new URL('./migrations/0003_test_checkout.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0004_test_payment_holds.sql',import.meta.url),'utf8'));
-const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
+db.exec(readFileSync(new URL('./migrations/0005_privacy_requests.sql',import.meta.url),'utf8'));
+const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_fixture',STRIPE_TEST_PORTAL_CONFIGURATION:'bpc_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
 let mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
 const stripeMock=async(url,options)=>{
  const u=new URL(url);assert.equal(u.origin,'https://api.stripe.com');assert.equal(options.headers.Authorization,'Bearer sk_test_fixture_only');
  const path=u.pathname,body=options.body;
+ if(path==='/v1/billing_portal/configurations/bpc_fixture')return Response.json({id:'bpc_fixture',livemode:false,active:true,login_page:{enabled:false},features:{invoice_history:{enabled:true},subscription_update:{enabled:false},subscription_cancel:{enabled:false}}});
+ if(path==='/v1/billing_portal/sessions')return Response.json({id:'bps_fixture',livemode:false,customer:body.get('customer'),configuration:body.get('configuration'),return_url:body.get('return_url'),url:'https://billing.stripe.com/p/session?secret=test_fixture'});
  if(path==='/v1/prices/price_fixture')return Response.json({id:'price_fixture',product:'prod_fixture',livemode:false,active:true,type:'one_time',currency:'cad',unit_amount:14900});
  if(path==='/v1/products/prod_fixture')return Response.json({id:'prod_fixture',livemode:false,active:true});
  if(path==='/v1/customers'&&options.method==='POST'){
@@ -207,3 +210,23 @@ assert.equal((await notification('evt_completion_after_hold')).status,200);
 assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
 assert.equal((await (await billing(b,{...checkoutEnv,STRIPE_TEST_ENABLED:'false'})).json()).canCheckout,false);
 console.log('Refund/dispute holds, late completion safety and owner-only purchase history passed.');
+
+const base='/api/accounts/'+bb[0].id;
+const portalRequest=async(jwt=b,environment=checkoutEnv)=>paymentApp.fetch(new Request(env.APP_ORIGIN+base+'/test-portal',{method:'POST',headers:{authorization:'Bearer '+jwt,origin:env.APP_ORIGIN}}),environment);
+assert.equal((await portalRequest(a)).status,403);
+assert.equal((await portalRequest(b,{...checkoutEnv,STRIPE_TEST_PORTAL_CONFIGURATION:undefined})).status,503);
+const portalResponse=await portalRequest();assert.equal(portalResponse.status,200);assert.equal(new URL((await portalResponse.json()).url).origin,'https://billing.stripe.com');
+const exportResponse=await request(base+'/workspace-export',{jwt:b});assert.equal(exportResponse.status,200);
+const exported=await exportResponse.json();assert.equal(exported.workspace,bb[0].id);assert.equal(exported.testPurchases.length,1);assert.equal(exported.snapshots.length,0);assert.ok(!JSON.stringify(exported).includes('cus_fixture'));
+assert.equal((await request(base+'/workspace-export',{jwt:a})).status,403);
+assert.equal((await request(base+'/deletion-request',{jwt:b,method:'POST',body:{confirm:'wrong'}})).status,400);
+assert.equal((await request(base+'/deletion-request',{jwt:a,method:'POST',body:{confirm:'REQUEST DELETION'}})).status,403);
+const deletion=async()=>request(base+'/deletion-request',{jwt:b,method:'POST',body:{confirm:'REQUEST DELETION'}});
+const d1=await deletion();assert.equal(d1.status,202);const d2=await deletion();assert.equal(d2.status,202);assert.equal((await d1.json()).request.id,(await d2.json()).request.id);
+assert.equal(db.prepare('SELECT count(*) AS n FROM privacy_requests').get().n,1);
+assert.equal(db.prepare('SELECT status FROM accounts WHERE id=?').get(bb[0].id).status,'active');
+assert.equal((await request('/api/operations/summary',{jwt:b})).status,403);
+assert.equal((await request('/api/operations/summary',{jwt:b,environment:{...env,OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_alpha'}})).status,403);
+const op=await request('/api/operations/summary',{jwt:a,environment:{...env,OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_alpha'}});
+assert.equal(op.status,200);assert.equal((await op.json()).summary.deletion_requests,1);
+console.log('Test billing portal, account export, idempotent deletion requests and deny-by-default aggregate operator controls passed.');

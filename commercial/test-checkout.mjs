@@ -143,5 +143,24 @@ export async function testBillingStatus(store,principal,account,env){
  let configured=false;try{configuration(env);configured=true}catch{}
  const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
  const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
- return {mode:'test',enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+ return {mode:'test',enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(env.STRIPE_TEST_PORTAL_CONFIGURATION,'bpc_'),canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+}
+
+export async function createTestPortal(store,principal,account,env,fetcher=fetch){
+ const cfg=configuration(env);await store.requireOwner(principal,account);
+ const configId=env.STRIPE_TEST_PORTAL_CONFIGURATION;
+ if(!identifier(configId,'bpc_'))throw new HttpError(503,'portal_not_configured');
+ const binding=await store.statement('SELECT stripe_customer_id FROM billing_customers WHERE account_id=?',account).first();
+ if(!binding||!identifier(binding.stripe_customer_id,'cus_'))throw new HttpError(404,'billing_customer_not_found');
+ const cus=binding.stripe_customer_id,customer=await stripe(cfg,fetcher,'customers/'+cus);
+ if(customer.id!==cus||customer.livemode!==false||customer.deleted===true||customer.metadata?.el_account!==account)throw new HttpError(403,'customer_mismatch');
+ const config=await stripe(cfg,fetcher,'billing_portal/configurations/'+configId);
+ if(config.id!==configId||config.livemode!==false||config.active!==true||config.features?.invoice_history?.enabled!==true||config.features?.subscription_update?.enabled!==false||config.features?.subscription_cancel?.enabled!==false||config.login_page?.enabled!==false)throw new HttpError(503,'portal_configuration_unsafe');
+ await store.requireOwner(principal,account);
+ const session=await stripe(cfg,fetcher,'billing_portal/sessions',{customer:cus,configuration:configId,return_url:cfg.origin+'/customer.html'},'el-test-portal-'+crypto.randomUUID());
+ if(!identifier(session.id,'bps_')||session.livemode!==false||session.customer!==cus||session.configuration!==configId||session.return_url!==cfg.origin+'/customer.html')throw new HttpError(503,'portal_session_mismatch');
+ let u;try{u=new URL(session.url)}catch{throw new HttpError(503,'portal_url_invalid')}
+ if(u.origin!=='https://billing.stripe.com'||u.username||u.password||u.pathname!=='/p/session')throw new HttpError(503,'portal_url_invalid');
+ await store.requireOwner(principal,account);
+ return {mode:'test',url:u.href};
 }
