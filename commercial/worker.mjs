@@ -1,9 +1,10 @@
+import {createTestCheckout,fulfillTestCheckout} from './test-checkout.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const fail=(status,code)=>reply({error:code},status);
-export function createWorker({keyResolver}={}){
+export function createWorker({keyResolver,stripeFetch=fetch}={}){
  return {async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
   if(path!=='/api'&&!path.startsWith('/api/')){
@@ -22,6 +23,10 @@ export function createWorker({keyResolver}={}){
   }
   try{
    if(env.ACCOUNTS_ENABLED!=='true')return fail(503,'accounts_disabled');
+   if(path==='/api/stripe/test-webhook'){
+    if(request.method!=='POST'||url.origin!==authConfig(env).origin)return fail(403,'webhook_denied');
+    return reply(await fulfillTestCheckout(new CustomerStore(env.DB),request,env,stripeFetch));
+   }
    const cfg=authConfig(env);
    if(url.origin!==cfg.origin|| (request.headers.has('origin')&&request.headers.get('origin')!==cfg.origin))
     return fail(403,'origin_denied');
@@ -31,6 +36,8 @@ export function createWorker({keyResolver}={}){
    const store=new CustomerStore(env.DB);
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
+   const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/test-checkout$/.exec(path);
+   if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch));
    const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);
    if(snapshots&&request.method==='GET')return reply({snapshots:await listSnapshots(store,principal,snapshots[1])});
    if(snapshots&&request.method==='POST')return reply({snapshot:await saveSnapshot(store,principal,snapshots[1],request)},201);
