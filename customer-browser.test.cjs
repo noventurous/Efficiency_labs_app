@@ -9,7 +9,7 @@ withBrowser(async(page,url,assert)=>{
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key}}));
  await page.route(issuer+'/**',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:r.request().url().includes('/ui@')?'window.__internal_ClerkUICtor=function(){};':"window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};"}));
  let provisioned=false,paid=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
- await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
+ await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
   const path=new URL(r.request().url()).pathname;
   if(path.endsWith('/provision'))provisioned=true;
@@ -19,6 +19,11 @@ withBrowser(async(page,url,assert)=>{
   if(path.endsWith('/test-checkout')){
    if(r.request().method()==='POST'){billingRequests++;return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/c/pay/test'}})}
    return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,status:paid?'paid':'not_started',purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
+  }
+  if(path.endsWith('/assurance-actions')){
+   if(!paid)return r.fulfill({status:403,json:{error:'entitlement_required'}});
+   if(r.request().method()==='POST'){const b=r.request().postDataJSON(),old=actions.find(x=>x.control_id===b.controlId);assert.equal(b.revision,old?.revision||0);const a={project_code:history[0].project_code,control_id:b.controlId,snapshot_id:b.snapshotId,state:b.state,owner_role:b.ownerRole,due_date:b.dueDate,evidence_ref:b.evidenceRef,revision:b.revision+1,updated_at:1765000000};if(old)actions.splice(actions.indexOf(old),1);actions.push(a);return r.fulfill({json:{action:a}})}
+   return r.fulfill({json:{actions}});
   }
   if(path.endsWith('/assurance-snapshots')){
    if(!paid)return r.fulfill({status:403,json:{error:'entitlement_required'}});
@@ -97,10 +102,23 @@ withBrowser(async(page,url,assert)=>{
  await page.getByText('Change from preceding snapshot: +38 percentage points',{exact:true}).waitFor();
  assert.equal(await page.locator('#project-names option').count(),1);
  assert.equal(await page.locator('#snapshot-history article').count(),2);
+ await page.locator('#improvement-plan').waitFor({state:'visible'});
+ const task=page.locator('.improve-task[data-control="A02"]');await task.getByRole('button',{name:'Edit task'}).click();
+ await page.locator('#improve-owner').fill('Privacy lead');await page.locator('#improve-due').fill('2027-01-15');await page.locator('#improve-state').selectOption('done');
+ await page.getByRole('button',{name:'Save task',exact:true}).click();await page.getByText('Add an owner and an evidence reference before marking work done.',{exact:true}).waitFor();assert.equal(actions.length,0);
+ await page.locator('#improve-ref').fill('Review 02');await page.getByRole('button',{name:'Save task',exact:true}).click();await page.getByText('Task saved. Your assessment score has not changed.',{exact:true}).waitFor();
+ assert.equal(await page.locator('.improve-lane[data-state="done"] .improve-task').count(),1);
+ assert.ok(await page.locator('#improve-evidence').getByText('Review 02',{exact:true}).isVisible());
+ assert.equal(await page.locator('#improve-trend .trend-column').count(),2);
+ const progress=page.waitForEvent('download');await page.getByRole('button',{name:'Download progress report'}).click();const pdfSource=await progress;assert.equal(pdfSource.suggestedFilename(),'efficiency-labs-progress-report.html');assert.ok(require('node:fs').readFileSync(await pdfSource.path(),'utf8').includes('Review 02'));
+ for(const width of [1280,390,320]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Improvement plan overflow '+width)}
+ await page.setViewportSize({width:1280,height:900});
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Fixture sign in'}).click();await page.locator('.improve-lane[data-state="done"] .improve-task').waitFor();assert.equal(await page.locator('#improve-evidence').getByText('Review 02',{exact:true}).count(),1);
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await page.getByRole('button',{name:'Fixture sign in'}).waitFor();
  assert.equal(await page.locator('#decision-register').isVisible(),false);
  assert.equal(await page.locator('#snapshot-history article').count(),0);
+ assert.equal(await page.locator('#improvement-plan').isVisible(),false);assert.equal(await page.locator('.improve-task').count(),0);
  assert.equal(await page.locator('#billing').isVisible(),false);
  assert.equal(await page.locator('#purchase-history').textContent(),'');
  assert.equal(await page.locator('#operations').isVisible(),false);

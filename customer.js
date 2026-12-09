@@ -14,6 +14,8 @@ async function api(path,method='GET',body){
   let code;try{code=(await response.json()).error}catch{}
   const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response|redirect)$/.exec(code);
   if(match&&path.endsWith('/test-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
+  const actionErrors={invalid_action:'Check the task details and target date.',action_evidence_required:'Add an owner and an evidence reference before marking work done.',action_refresh_required:'This task or assessment changed in another window. Refresh the page before editing again.'};
+  if(path.endsWith('/assurance-actions')&&Object.hasOwn(actionErrors,code))throw Error(actionErrors[code]);
   const checkoutErrors={checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing test order requires reconciliation; do not create another purchase.'};
   if(path.endsWith('/test-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
@@ -122,10 +124,10 @@ function decisionReport(r,previous){
  const gaps=controls.filter(c=>c.status!=='documented'),unknown=controls.filter(c=>c.status==='unknown').length;
  const ranking={unknown:0,absent:1,planned:2,implemented:3,documented:4};
  gaps.sort((a,b)=>Number(b.critical)-Number(a.critical)||ranking[a.status]-ranking[b.status]||b.weight-a.weight||a.id.localeCompare(b.id));
- const gate=r.recommendation==='HOLD'?'Hold deployment. Resolve critical evidence gaps, assess unknown controls and address the readiness threshold before another decision.':r.recommendation==='CONDITIONAL REVIEW'?'Proceed to conditional review only. Assign remaining actions and obtain accountable approval before deployment.':'Ready for evidence review, not deployment approval. Independently validate reported evidence and obtain accountable sign-off.';
+ const gate=r.recommendation==='HOLD'?'Not ready to launch. Fix important gaps and check anything not yet assessed before making a new decision.':r.recommendation==='CONDITIONAL REVIEW'?'Some work remains. Assign the remaining tasks and get approval from the person responsible before launch.':'Ready for an evidence review, not approval to launch. Ask a responsible reviewer to check the evidence and confirm the decision.';
  container.append(reportNode('h4','Decision rationale'),reportNode('p',gate,'decision-rationale'));
  const metrics=reportNode('div',undefined,'decision-metrics');
- for(const [label,value] of [['Weighted readiness',r.score+'%'],['Critical gaps',r.critical_gaps+' / 6'],['Documented controls',(10-r.gaps)+' / 10'],['Not assessed',String(unknown)]]){
+ for(const [label,value] of [['Readiness score',r.score+'%'],['Critical gaps',r.critical_gaps+' / 6'],['Documented controls',(10-r.gaps)+' / 10'],['Not assessed',String(unknown)]]){
   const m=reportNode('div',undefined,'decision-metric');m.append(reportNode('span',label),reportNode('strong',value));metrics.append(m)
  }
  container.append(metrics);
@@ -137,9 +139,9 @@ function decisionReport(r,previous){
  if(!gaps.length)container.append(reportNode('p','No outstanding reported documentation gaps. Independently verify all ten controls before approval.'));
  for(const c of gaps){
   const row=reportNode('div',undefined,'remediation-row');
-  const action=c.status==='unknown'?'Assess current state first. '+c.action:c.status==='implemented'?'Collect and review implementation evidence. '+c.evidence:c.status==='planned'?'Complete planned implementation. '+c.action:c.action;
+  const simple=plainControls[c.id][1];const action=c.status==='unknown'?'Check what is already in place. '+simple:c.status==='implemented'?'Gather and review evidence that the work is complete.':c.status==='planned'?'Finish the planned work. '+simple:simple;
   const learning=reportNode('a','Open '+c.id+' implementation cheat sheet','remediation-learn');learning.href=new URL('learn-cheatsheets.html#guide-'+c.id.toLowerCase(),location.href).href;learning.target='_blank';learning.rel='noopener noreferrer';
-  row.append(reportNode('strong',(c.critical?'P1 · Decision blocker':'P2 · Improvement')+' — '+c.name),reportNode('p','Reported status: '+statusLabels[c.status]),reportNode('p',action),reportNode('p','Evidence to request: '+c.evidence,'evidence-line'),learning);container.append(row)
+  row.append(reportNode('strong',(c.critical?'Important — address before launch':'Improvement opportunity')+' — '+plainControls[c.id][0]),reportNode('p','Reported status: '+statusLabels[c.status]),reportNode('p',action),reportNode('p','Evidence to request: '+c.evidence,'evidence-line'),learning);container.append(row)
  }
  const library=reportNode('a','Browse all ten implementation cheat sheets','remediation-learn');library.href=new URL('learn-cheatsheets.html',location.href).href;library.target='_blank';library.rel='noopener noreferrer';container.append(library);
  container.append(reportNode('h4','Changes since preceding review'));
@@ -152,20 +154,164 @@ function decisionReport(r,previous){
  container.append(reportNode('p','Methodology '+r.methodology+' · Weighted self-reported control maturity (0–3); unknown and absent score zero. A documented status is not independently verified. Recommendations are rules-based guidance, not certification, regulatory compliance or a guarantee of deployment safety.','fine-print'));
  return container;
 }
-function downloadDecision(r,body){
+function downloadDecision(r,body,filename='efficiency-labs-decision-brief.html',label='Assurance decision brief'){
  // Serialize DOM built exclusively with textContent. No external resources or scripts.
- const title=reportNode('h1',r.project_code+' — assurance decision brief');
+ const title=reportNode('h1',r.project_code+' — '+label);
  const summary=reportNode('p',r.recommendation+' · '+r.score+'% reported readiness · '+new Date(r.created_at*1000).toISOString()+' · Record '+r.id);
- const page='<!doctype html><html lang="en"><meta charset="utf-8"><title>Assurance decision brief</title><style>body{font:15px/1.55 system-ui;color:#18352a;max-width:850px;margin:36px auto;padding:0 22px}h1,h4{color:#18352a}h4{border-bottom:1px solid #ccd7ce;padding-bottom:5px}.decision-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.decision-metric{border:1px solid #ccd7ce;padding:12px}.decision-metric strong{display:block;font-size:24px}.remediation-row{border-bottom:1px solid #dce3dd;padding:10px 0;break-inside:avoid}.coverage-row{display:grid;grid-template-columns:140px 1fr 60px;gap:10px}.coverage-track,.decision-meter{background:#e4e9e4;height:10px;margin:6px 0}.coverage-track span,.decision-meter span{display:block;background:#47765d;height:100%}.fine-print{font-size:12px} @media print{body{margin:0;max-width:none}}</style>'+title.outerHTML+summary.outerHTML+body.outerHTML+'</html>';
- const u=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='efficiency-labs-decision-brief.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ const page='<!doctype html><html lang="en"><meta charset="utf-8"><title>'+label+'</title><style>body{font:15px/1.55 system-ui;color:#18352a;max-width:850px;margin:36px auto;padding:0 22px}h1,h4{color:#18352a}h4{border-bottom:1px solid #ccd7ce;padding-bottom:5px}.decision-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.decision-metric{border:1px solid #ccd7ce;padding:12px}.decision-metric strong{display:block;font-size:24px}.remediation-row{border-bottom:1px solid #dce3dd;padding:10px 0;break-inside:avoid}.coverage-row{display:grid;grid-template-columns:140px 1fr 60px;gap:10px}.coverage-track,.decision-meter{background:#e4e9e4;height:10px;margin:6px 0}.coverage-track span,.decision-meter span{display:block;background:#47765d;height:100%}.fine-print{font-size:12px} .trend-bars{display:flex;gap:8px;align-items:end}.trend-column{flex:1;text-align:center;min-width:20px}.trend-track{height:96px;background:#e4e9e4;display:flex;align-items:end}.trend-track span{width:100%;background:#47765d;display:block}.trend-column small{display:block}.improve-evidence-row{border-bottom:1px solid #dce3dd;padding:8px 0;overflow-wrap:anywhere} @media print{body{margin:0;max-width:none}}</style>'+title.outerHTML+summary.outerHTML+body.outerHTML+'</html>';
+ const u=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;if(filename)a.download=filename;else{a.target='_blank';a.rel='noopener noreferrer'}a.click();setTimeout(()=>URL.revokeObjectURL(u),filename?1000:60000);
 }
 
 const controlNames=[['A01','Identity and access'],['A02','Input safety and privacy'],['A03','Retrieval and source quality'],['A04','Agent permissions and recovery'],['A05','Inference performance'],['A06','Evaluation and observability'],['O01','Ownership and success criteria'],['O02','Process and escalation'],['O03','Adoption and training'],['O04','Costs and benefits']];
+
+const plainControls={
+ A01:['Keep access secure','Make sure people and systems can only access what they are allowed to.'],
+ A02:['Protect sensitive information','Identify sensitive information and check how the system handles unsafe or unexpected inputs.'],
+ A03:['Use trustworthy information','Check that answers use the right, up-to-date sources and identify unsupported claims.'],
+ A04:['Keep automated actions under control','Limit what automation can do, approve important changes and test how to recover.'],
+ A05:['Make the system fast and reliable','Test speed, capacity, reliability and costs under realistic workloads.'],
+ A06:['Spot problems early','Define checks for quality and safety, monitor results and test the response to failures.'],
+ O01:['Agree on goals and responsibilities','Choose a decision owner and define what success looks like.'],
+ O02:['Prepare for problems and handoffs','Map the workflow, name the people responsible for exceptions and test a fallback.'],
+ O03:['Help people adopt the change','Prepare training, support, feedback and checks that people can use the new process safely.'],
+ O04:['Understand costs and benefits','Compare expected and actual costs and benefits using a clear baseline.']
+};
+const actionStates={todo:'To do',doing:'In progress',blocked:'Needs help',done:'Marked done'};
+let improvement=null,improvementSeq=0;
+function clearImprovements(){
+ improvement=null;improvementSeq++;
+ $('improvement-plan').hidden=true;$('improve-project').replaceChildren();$('improve-metrics').replaceChildren();$('improve-board').replaceChildren();$('improve-trend').replaceChildren();$('improve-evidence').replaceChildren();$('improve-comparison').replaceChildren();$('improve-status').textContent='';$('improve-edit').reset();$('improve-edit').hidden=true;
+}
+function improvementPath(account){return '/api/accounts/'+encodeURIComponent(account)+'/assurance-actions'}
+function latestProjects(rows){const map=new Map();for(const row of rows)if(!map.has(row.project_code))map.set(row.project_code,row);return map}
+function latestForProject(){return improvement?.projects.get($('improve-project').value)}
+function taskList(snapshot){
+ if(!snapshot)return [];
+ return Object.entries(plainControls).filter(([id])=>snapshot.controls[id]!=='documented').map(([id,content])=>{
+  const prior=improvement.actions.find(a=>a.project_code===snapshot.project_code&&a.control_id===id);
+  return {id,title:content[0],description:content[1],critical:controlGuidance[id][2],prior,state:prior?.state||'todo'}
+ }).sort((a,b)=>Number(b.critical)-Number(a.critical)||a.id.localeCompare(b.id));
+}
+function taskLink(id){const a=reportNode('a','How to fix this','remediation-learn');a.href=new URL('learn-cheatsheets.html#guide-'+id.toLowerCase(),location.href).href;a.target='_blank';a.rel='noopener noreferrer';return a}
+function overdue(task){return !!task.prior?.due_date&&task.prior.due_date<new Date().toISOString().slice(0,10)&&task.state!=='done'}
+function improvementMetrics(snapshot,tasks){
+ const m=reportNode('div',undefined,'decision-metrics');
+ for(const [label,value] of [['Latest readiness',snapshot.score+'%'],['Important gaps',snapshot.critical_gaps],['Tasks marked done',tasks.filter(t=>t.state==='done').length+' / '+tasks.length],['Past due (UTC)',tasks.filter(overdue).length]]){
+  const d=reportNode('div',undefined,'decision-metric');d.append(reportNode('span',label),reportNode('strong',String(value)));m.append(d);
+ }
+ return m;
+}
+function trendGraphic(rows){
+ const wrapper=reportNode('div',undefined,'improve-trend-graphic');
+ if(!rows.length)return wrapper;
+ const chronological=[...rows].reverse(),last=chronological.slice(-12),first=chronological[0],latest=chronological[chronological.length-1];
+ const change=latest.score-first.score;
+ wrapper.append(reportNode('p',rows.length===1?'First assessment — save another review to see change.':'Since first assessment: '+(change>=0?'+':'')+change+' percentage points across '+rows.length+' reviews.'));
+ const chart=reportNode('div',undefined,'trend-bars');chart.setAttribute('aria-label','Last '+last.length+' recorded readiness scores');
+ last.forEach((r,i)=>{const col=reportNode('div',undefined,'trend-column'),track=reportNode('div',undefined,'trend-track'),bar=reportNode('span');bar.style.height=Math.max(0,Math.min(100,r.score))+'%';track.append(bar);col.append(reportNode('strong',r.score+'%'),track,reportNode('small',String(chronological.length-last.length+i+1)));col.title=new Date(r.created_at*1000).toISOString()+' · '+r.score+'%';chart.append(col)});
+ wrapper.append(chart,reportNode('p','Review number (oldest to newest). Scores come only from saved assessments, not completed tasks.','fine-print'));
+ return wrapper;
+}
+function evidenceList(snapshot){
+ const wrap=reportNode('div',undefined,'improve-evidence-list');
+ const list=improvement.actions.filter(a=>a.project_code===snapshot.project_code&&a.evidence_ref);
+ if(!list.length){wrap.append(reportNode('p','No evidence references saved yet. Add a document or test reference when editing a task.'));return wrap}
+ for(const a of list){
+  const line=reportNode('div',undefined,'improve-evidence-row');
+  line.append(reportNode('strong',plainControls[a.control_id][0]),reportNode('p',a.evidence_ref),reportNode('small',(a.owner_role||'No owner recorded')+' · '+actionStates[a.state]+(snapshot.controls[a.control_id]==='documented'?' · Not flagged in latest review':' · Still flagged in latest review')));
+  wrap.append(line)
+ }
+ wrap.append(reportNode('p','References only: no documents are uploaded or independently checked.','fine-print'));return wrap;
+}
+function comparisonGraphic(){
+ const wrap=reportNode('div',undefined,'improve-comparison-list');
+ if(!improvement.projects.size){wrap.append(reportNode('p','Save an assessment to compare projects.'));return wrap}
+ for(const [name,r] of improvement.projects){
+  const row=reportNode('div',undefined,'improve-comparison-row'),track=reportNode('div',undefined,'coverage-track'),bar=reportNode('span');
+  bar.style.width=r.score+'%';track.append(bar);
+  const title=reportNode('button',name,'secondary');title.type='button';title.onclick=()=>{$('improve-project').value=name;renderImprovements()};
+  row.append(title,track,reportNode('strong',r.score+'%'),reportNode('small',r.critical_gaps+' important gaps'));wrap.append(row);
+ }
+ wrap.append(reportNode('p','Compare the latest saved reviews. Projects may have different scope and risk; scores are not a ranking of business value.','fine-print'));return wrap;
+}
+function startTaskEdit(t,snapshot){
+ const form=$('improve-edit');form.hidden=false;form.dataset.control=t.id;form.dataset.snapshot=snapshot.id;form.dataset.revision=String(t.prior?.revision||0);
+ $('improve-edit-title').textContent=t.title;$('improve-owner').value=t.prior?.owner_role||'';$('improve-due').value=t.prior?.due_date||'';$('improve-state').value=t.state;$('improve-ref').value=t.prior?.evidence_ref||'';
+ $('improve-status').textContent='';form.scrollIntoView({block:'nearest'});$('improve-owner').focus();
+}
+function renderImprovements(){
+ if(!improvement)return;
+ const snapshot=latestForProject();$('improve-edit').hidden=true;
+ for(const id of ['improve-metrics','improve-board','improve-trend','improve-evidence','improve-comparison'])$(id).replaceChildren();
+ $('improve-comparison').append(comparisonGraphic());
+ $('improve-report').disabled=!snapshot;$('improve-print').disabled=!snapshot;
+ if(!snapshot){$('improve-board').append(reportNode('p','Save your first assessment below to create your improvement plan.'));return}
+ const tasks=taskList(snapshot),rows=improvement.rows.filter(r=>r.project_code===snapshot.project_code);
+ $('improve-metrics').append(improvementMetrics(snapshot,tasks));$('improve-trend').append(trendGraphic(rows));$('improve-evidence').append(evidenceList(snapshot));
+ if(!tasks.length)$('improve-board').append(reportNode('p','No outstanding gaps in the latest reported review. Confirm the supporting evidence before approving deployment.'));
+ else for(const [state,label] of Object.entries(actionStates)){
+  const lane=reportNode('section',undefined,'improve-lane');lane.dataset.state=state;
+  const entries=tasks.filter(t=>t.state===state);
+  lane.append(reportNode('h4',label+' · '+entries.length));
+  if(!entries.length)lane.append(reportNode('p','No tasks here','fine-print'));
+  for(const t of entries){
+   const card=reportNode('div',undefined,'improve-task');card.dataset.control=t.id;
+   card.append(reportNode('small',t.critical?'Important — address before launch':'Improvement opportunity'),reportNode('h4',t.title),reportNode('p',t.description));
+   card.append(reportNode('p',(t.prior?.owner_role||'No owner yet')+' · '+(t.prior?.due_date||'No target date'),overdue(t)?'improve-overdue':'fine-print'));
+   if(t.state==='done')card.append(reportNode('p','Marked done; still needs reassessment.','fine-print'));
+   if(t.prior&&t.prior.snapshot_id!==snapshot.id)card.append(reportNode('p','Carried forward from a previous review.','fine-print'));
+   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.onclick=()=>startTaskEdit(t,snapshot);card.append(btn,taskLink(t.id));lane.append(card);
+  }
+  $('improve-board').append(lane);
+ }
+}
+async function loadImprovements(rows,account,run){
+ const seq=++improvementSeq,selected=$('improve-project').value;
+ try{
+  const r=await api(improvementPath(account));if(run!==generation||seq!==improvementSeq||$('account').value!==account||!clerk?.session)return;
+  if(!Array.isArray(r.actions))throw Error('Invalid improvement response');
+  improvement={rows,actions:r.actions,projects:latestProjects(rows),account,run};
+  $('improve-project').replaceChildren(...[...improvement.projects.keys()].map(name=>{const o=reportNode('option',name);o.value=name;return o}));
+  if(improvement.projects.has(selected))$('improve-project').value=selected;
+  $('improve-status').textContent='';$('improvement-plan').hidden=false;renderImprovements();syncNavigation();
+ }catch{
+  if(run!==generation||seq!==improvementSeq)return;
+  clearImprovements();$('improvement-plan').hidden=false;$('improve-status').textContent='Your improvement plan could not be loaded. Refresh the page to try again.';syncNavigation();
+ }
+}
+$('improve-project').onchange=()=>{if(improvement){$('improve-status').textContent='';renderImprovements()}};
+$('improve-cancel').onclick=()=>{$('improve-edit').hidden=true;$('improve-status').textContent=''};
+$('improve-edit').onsubmit=async e=>{
+ e.preventDefault();const ctx=improvement,form=$('improve-edit'),save=$('improve-save');if(!ctx||form.hidden)return;
+ const x={snapshotId:form.dataset.snapshot,controlId:form.dataset.control,revision:Number(form.dataset.revision),ownerRole:$('improve-owner').value,dueDate:$('improve-due').value,state:$('improve-state').value,evidenceRef:$('improve-ref').value};
+ if(x.state==='done'&&(!x.ownerRole.trim()||!x.evidenceRef.trim())){$('improve-status').textContent='Add an owner and an evidence reference before marking work done.';return}
+ save.disabled=true;
+ try{
+  const r=await api(improvementPath(ctx.account),'POST',x);
+  if(improvement!==ctx||ctx.run!==generation||!clerk?.session)return;
+  const a=r.action;ctx.actions=ctx.actions.filter(old=>old.project_code!==a.project_code||old.control_id!==a.control_id);ctx.actions.push(a);renderImprovements();$('improve-status').textContent='Task saved. Your assessment score has not changed.';
+ }catch(err){if(improvement===ctx&&ctx.run===generation)$('improve-status').textContent=err.message}
+ finally{save.disabled=false}
+};
+function managementReport(){
+ const snapshot=latestForProject();if(!snapshot)return null;
+ const rows=improvement.rows.filter(r=>r.project_code===snapshot.project_code),tasks=taskList(snapshot);
+ const report=reportNode('div',undefined,'decision-report');
+ report.append(reportNode('h2','Project progress and next steps'),improvementMetrics(snapshot,tasks),reportNode('h2','Readiness over time'),trendGraphic(rows),reportNode('h2','Open improvements and completed work'));
+ if(!tasks.length)report.append(reportNode('p','No remaining reported gaps in this assessment.'));
+ for(const t of tasks){const row=reportNode('div',undefined,'remediation-row');row.append(reportNode('strong',t.title+' — '+actionStates[t.state]),reportNode('p',t.description),reportNode('p','Owner: '+(t.prior?.owner_role||'Not assigned')+' · Target: '+(t.prior?.due_date||'Not set')),taskLink(t.id));report.append(row)}
+ report.append(reportNode('h2','Evidence references'),evidenceList(snapshot),reportNode('h2','Assessment and next review'),decisionReport(snapshot,rows[1]));
+ return {snapshot,report};
+}
+$('improve-report').onclick=()=>{const x=managementReport();if(x)downloadDecision(x.snapshot,x.report,'efficiency-labs-progress-report.html','Project progress report')};
+$('improve-print').onclick=()=>{const x=managementReport();if(x)downloadDecision(x.snapshot,x.report,null,'Project progress report')};
+
 function clearSnapshots(){
+ clearImprovements();
  $('decision-register').hidden=true;$('snapshot-history').replaceChildren();$('snapshot-status').textContent='';$('snapshot-form').reset();$('project-names').replaceChildren();
 }
 for(const [id,name] of controlNames){
- const label=document.createElement('label'),select=document.createElement('select');label.textContent=id+' · '+name;select.id='control-'+id;
+ const label=document.createElement('label'),select=document.createElement('select');label.textContent=plainControls[id][0];label.title=name;select.id='control-'+id;
  for(const value of ['unknown','absent','planned','implemented','documented']){const opt=document.createElement('option');opt.value=value;opt.textContent=statusLabels[value];select.append(opt)}
  label.append(select);$('snapshot-controls').append(label);
 }
@@ -187,6 +333,7 @@ async function loadSnapshots(account,run){
  }
  if(!rows.length){const p=document.createElement('p');p.textContent='No snapshots saved yet.';container.append(p)}
  $('snapshot-save').disabled=rows.length>=100;
+ await loadImprovements(rows,account,run);
 }
 $('snapshot-form').onsubmit=async e=>{
  e.preventDefault();const account=$('account').value,run=generation,b=$('snapshot-save');b.disabled=true;
