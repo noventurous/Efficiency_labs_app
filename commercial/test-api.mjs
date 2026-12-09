@@ -123,7 +123,7 @@ const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SUBJECT:'user_b
 let mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
 const stripeMock=async(url,options)=>{
  const u=new URL(url);assert.equal(u.origin,'https://api.stripe.com');assert.equal(options.headers.Authorization,'Bearer sk_test_fixture_only');
- const path=u.pathname,body=options.body;
+ const path=u.pathname,body=new URLSearchParams(options.body);
  if(path==='/v1/billing_portal/configurations/bpc_fixture')return Response.json({id:'bpc_fixture',livemode:false,active:true,login_page:{enabled:false},features:{invoice_history:{enabled:true},subscription_update:{enabled:false},subscription_cancel:{enabled:false}}});
  if(path==='/v1/billing_portal/sessions')return Response.json({id:'bps_fixture',livemode:false,customer:body.get('customer'),configuration:body.get('configuration'),return_url:body.get('return_url'),url:'https://billing.stripe.com/p/session?secret=test_fixture'});
  if(path==='/v1/prices/price_fixture')return Response.json({id:'price_fixture',product:'prod_fixture',livemode:false,active:true,type:'one_time',currency:'cad',unit_amount:14900});
@@ -156,6 +156,20 @@ assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_SUBJECT:'user_alpha'})).st
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_wrong'})).status,503);
 assert.equal((await pay(b,{...checkoutEnv,STRIPE_TEST_PRODUCT_PROFESSIONAL:undefined})).status,503);
 assert.equal((await pay(b,checkoutEnv,'https://wrong.test')).status,403);
+
+// Failure classification must not disclose upstream response contents or write orders.
+for(const [status,kind] of [[400,'bad_request'],[401,'authentication'],[403,'permission'],[404,'not_found'],[429,'rate_limit'],[500,'upstream']]){
+ const failureApp=createWorker({keyResolver:publicKey,stripeFetch:async()=>new Response('private fixture diagnostic',{status})});
+ const r=await failureApp.fetch(new Request(env.APP_ORIGIN+paypath,{method:'POST',headers:{authorization:'Bearer '+b,origin:env.APP_ORIGIN}}),checkoutEnv);
+ assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'stripe_price_'+kind});
+}
+for(const [error,kind] of [[new TypeError('private fixture'),'network'],[new DOMException('private fixture','TimeoutError'),'timeout']]){
+ const failureApp=createWorker({keyResolver:publicKey,stripeFetch:async()=>{throw error}});
+ const r=await failureApp.fetch(new Request(env.APP_ORIGIN+paypath,{method:'POST',headers:{authorization:'Bearer '+b,origin:env.APP_ORIGIN}}),checkoutEnv);
+ assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'stripe_price_'+kind});
+}
+assert.equal(db.prepare('SELECT count(*) AS n FROM test_checkout_orders').get().n,0);
+
 // Existing API fixture enabled the Professional SKU but only account A has it.
 assert.equal((await pay()).status,200);
 const retry=await pay();assert.equal(retry.status,200);assert.equal((await retry.json()).url,'https://checkout.stripe.com/c/pay/cs_test_fixture');

@@ -5,7 +5,7 @@ import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const fail=(status,code)=>reply({error:code},status);
-export function createWorker({keyResolver,stripeFetch=fetch}={}){
+export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.fetch(input,init)}={}){
  return {async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
   if(path!=='/api'&&!path.startsWith('/api/')){

@@ -11,10 +11,19 @@ function configuration(env){
 async function stripe(cfg,fetcher,path,fields,key){
  const headers={Authorization:'Bearer '+cfg.key,'Stripe-Version':'2025-09-30.clover'};
  if(fields){headers['Content-Type']='application/x-www-form-urlencoded';headers['Idempotency-Key']=key}
+ // Fixed operation names only; never emit URLs, credentials, raw Stripe errors or resource IDs.
+ const stage=path.startsWith('prices/')?'price':path.startsWith('products/')?'product':path.startsWith('customers')?'customer':path.startsWith('checkout/sessions')?'checkout':path.startsWith('payment_intents/')?'payment':path.startsWith('billing_portal/')?'portal':'other';
  let res;
- try{res=await fetcher('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers,body:fields?new URLSearchParams(fields):undefined,redirect:'error',signal:AbortSignal.timeout(10000)})}catch{throw new HttpError(503,'stripe_unavailable')}
- if(!res.ok)throw new HttpError(503,'stripe_unavailable');
- const value=await res.json();
+ try{res=await fetcher('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers,body:fields?new URLSearchParams(fields).toString():undefined,redirect:'error',signal:AbortSignal.timeout(10000)})}catch(e){
+  const kind=e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network';
+  throw new HttpError(503,'stripe_'+stage+'_'+kind)
+ }
+ if(!res.ok){
+  const kind=res.status===401?'authentication':res.status===403?'permission':res.status===404?'not_found':res.status===400?'bad_request':res.status===429?'rate_limit':res.status>=500?'upstream':'rejected';
+  throw new HttpError(503,'stripe_'+stage+'_'+kind);
+ }
+ let value;try{value=await res.json()}catch{throw new HttpError(503,'stripe_'+stage+'_invalid_response')}
+ if(!value||typeof value!=='object'||Array.isArray(value))throw new HttpError(503,'stripe_'+stage+'_invalid_response');
  if(value.livemode===true)throw new HttpError(503,'stripe_mode_mismatch');
  return value;
 }
