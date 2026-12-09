@@ -28,7 +28,9 @@ const request=async(path,{jwt,method='GET',origin=env.APP_ORIGIN,environment=env
  return app.fetch(new Request(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),environment);
 };
 const a=await token(),b=await token('user_beta');
-assert.equal((await request('/api/health',{environment:{}})).status,200);
+const health=await request('/api/health',{environment:{}});assert.equal(health.status,200);
+assert.equal(health.headers.get('cache-control'),'no-store');assert.equal(health.headers.get('x-frame-options'),'DENY');assert.match(health.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+const unauth=await request('/api/accounts');assert.equal(unauth.status,401);assert.equal(unauth.headers.get('cache-control'),'no-store');assert.equal(unauth.headers.get('access-control-allow-origin'),null);
 assert.deepEqual(await (await request('/api/config',{environment:{}})).json(),{enabled:false});
 assert.equal((await request('/api/config',{environment:env})).status,503);
 const publishable='pk_test_'+btoa('identity.example.test$');

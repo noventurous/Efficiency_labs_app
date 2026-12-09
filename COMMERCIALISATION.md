@@ -35,8 +35,8 @@ Foundation evidence: [four successful CI jobs](https://github.com/noventurous/Ef
 - [ ] C07 Confirm real price IDs, tax setup, receipts, refunds and payout reconciliation; OWNER configures live secrets only after staging sign-off.
 
 ## D — Trust, risk and service operations (P0/P1)
-- [ ] D01 Data inventory, purpose, processing locations and vendor assessment; maintain local-first receipt handling and no financial documents in logs.
-- [ ] D02 Threat model, dependency/license review, vulnerability remediation, security headers, rate limits, input validation and penetration-oriented negative tests.
+- [ ] D01 BUILD — staging data inventory and corrected privacy notice implemented; distinguishes local tools, D1 workspace, Clerk and Stripe and external resource downloads. Vendor regions, agreements, retention, legal review and actual network audit remain outstanding.
+- [ ] D02 BUILD — source-level security review in commercial/SECURITY_REVIEW.md; static asset and API baseline headers, no-store account shell, paid access recheck on focus/visibility and denied protected requests, manual access refresh, local header/private-path and browser revocation regression tests. Full CSP, dependency/license/CVE review, rate limits, remote negative tests and production penetration review remain open. CI and remote acceptance pending.
 - [ ] D03 Draft privacy notice, terms/licence, refund/cancellation and product limitation disclosures; OWNER/professional reviews jurisdiction and approves final text.
 - [ ] D04 Business registration, tax/GST/HST applicability and accounting setup; OWNER/professional decision, not assumed complete.
 - [ ] D05 Backup/restore, deletion and incident-response runbooks; perform recovery drill and record evidence.

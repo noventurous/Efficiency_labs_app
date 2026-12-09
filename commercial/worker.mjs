@@ -4,7 +4,7 @@ import {listActions,saveAction} from './assurance-actions.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
-const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
+const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'}});
 const fail=(status,code)=>reply({error:code},status);
 export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.fetch(input,init)}={}){
  return {async fetch(request,env){

@@ -28,6 +28,16 @@ assert status == 200 and json.loads(body) == {"enabled": False}
 assert get("/api/accounts")[0] == 503
 status, body = get("/customer.html")
 assert status == 200 and b"Your Efficiency Labs account" in body
-for path in ("/commercial/worker.mjs", "/commercial/migrations/0001_foundation.sql", "/wrangler.local.json", "/.gitignore", "/customer-browser.test.cjs"):
+# Check actual Wrangler asset responses, not just header source.
+with urlopen(ORIGIN+"/customer.html",timeout=3) as response:
+    assert response.headers.get("X-Content-Type-Options")=="nosniff"
+    assert response.headers.get("X-Frame-Options")=="DENY"
+    assert "frame-ancestors 'none'" in response.headers.get("Content-Security-Policy","")
+    assert "no-store" in response.headers.get("Cache-Control","")
+    assert "noindex" in response.headers.get("X-Robots-Tag","")
+with urlopen(ORIGIN+"/api/health",timeout=3) as response:
+    assert response.headers.get("Cache-Control")=="no-store"
+    assert response.headers.get("X-Frame-Options")=="DENY"
+for path in ("/_headers", "/commercial/worker.mjs", "/commercial/migrations/0001_foundation.sql", "/wrangler.local.json", "/.gitignore", "/customer-browser.test.cjs"):
     assert get(path)[0] == 404, path
 print("Local Worker routing, disabled commercial access and private-file exclusion passed.")

@@ -38,3 +38,9 @@ for control in ["a01","a02","a03","a04","a05","a06","o01","o02","o03","o04"]:
     assert len(rows)==3 and len(rows[0])>=7 and all(len(r)==len(rows[0]) for r in rows)
 assert "learn-cheatsheets.html" in (root/"field-guide.html").read_text()
 assert "learn-cheatsheets.html" in (root/"field-guide-full.html").read_text()
+
+headers=(root/"_headers").read_text()
+for h in ("X-Content-Type-Options: nosniff","X-Frame-Options: DENY","frame-ancestors 'none'","Cache-Control: no-store","X-Robots-Tag: noindex"):
+    assert h in headers,h
+assert "Cloudflare D1" in (root/"methodology.html").read_text()
+assert "No accounts or payment enforcement in this preview" not in (root/"methodology.html").read_text()

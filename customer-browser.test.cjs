@@ -118,6 +118,13 @@ withBrowser(async(page,url,assert)=>{
  for(const width of [1280,390,320]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Improvement plan overflow '+width)}
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Fixture sign in'}).click();await page.locator('.improve-lane[data-state="done"] .improve-task').waitFor();assert.equal(await page.locator('#improve-evidence').getByText('Review 02',{exact:true}).count(),1);
+ // Simulated refund while the workspace is open: focus revalidation removes paid views.
+ paid=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await page.locator('#decision-register').waitFor({state:'hidden'});await page.locator('#improvement-plan').waitFor({state:'hidden'});
+ await page.getByText('Not activated',{exact:true}).first().waitFor();
+ assert.equal(await page.locator('#snapshot-history article').count(),0);assert.equal(await page.locator('.improve-task').count(),0);
+ assert.equal(history.length,2);assert.equal(actions.length,1);
+ assert.equal(await page.locator('#workspace').isVisible(),true);
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await page.getByRole('button',{name:'Fixture sign in'}).waitFor();
  assert.equal(await page.locator('#decision-register').isVisible(),false);

@@ -5,11 +5,12 @@ function status(text){$('status').textContent=text}
 function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
 function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 async function api(path,method='GET',body){
- const active=clerk?.session;if(!active)throw Error('Sign in again.');
+ const active=clerk?.session,requestGeneration=generation;if(!active)throw Error('Sign in again.');
  const token=await active.getToken();
  if(!token||clerk.session?.id!==active.id)throw Error('Session changed. Sign in again.');
  const response=await fetch(path,{method,headers:{authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error'});
  if(!response.ok){
+  if([401,403].includes(response.status)&&requestGeneration===generation&&clerk?.session?.id===active.id&&path.startsWith('/api/accounts/'+encodeURIComponent($('account').value)+'/assurance-')){clearSnapshots();syncNavigation();status('Paid access could not be verified. Refresh product access to check again.');}
   if(response.status===401)throw Error('Session could not be verified. Sign out and sign in again.');
   let code;try{code=(await response.json()).error}catch{}
   const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response|redirect)$/.exec(code);
@@ -411,6 +412,24 @@ async function loadOperations(){
 }
 $('operations-refresh').onclick=()=>loadOperations();
 
+// Recheck on return to an open paid workspace without overwriting an unsaved form.
+let accessCheckRunning=false;
+async function recheckPaidAccess(){
+ if(accessCheckRunning||!clerk?.session||$('decision-register').hidden||document.visibilityState!=='visible')return;
+ const run=generation,account=$('account').value,session=clerk.session.id;
+ accessCheckRunning=true;
+ let allowed=false;
+ try{
+  const results=await Promise.all(['assurance-professional','assurance-transformation'].map(sku=>api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku)));
+  allowed=results.some(r=>r.allowed===true);
+ }catch{}
+ finally{accessCheckRunning=false}
+ if(run!==generation||clerk?.session?.id!==session||$('account').value!==account)return;
+ if(!allowed){clearSnapshots();syncNavigation();status('Paid access is no longer available or could not be verified.');await productAccess().catch(()=>status('Unable to verify product access.'));}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void recheckPaidAccess()});
+window.addEventListener('focus',()=>{void recheckPaidAccess()});
+$('refresh-access').onclick=()=>productAccess().catch(()=>status('Unable to verify product access.'));
 $('account').onchange=()=>productAccess().catch(()=>status('Unable to verify product access.'));
 $('provision').onclick=async()=>{const b=$('provision');b.disabled=true;try{await api('/api/accounts/provision','POST');await loadAccounts()}catch(e){status(e.message)}finally{b.disabled=false}};
 $('retry').onclick=()=>loadAccounts().catch(e=>status(e.message));
