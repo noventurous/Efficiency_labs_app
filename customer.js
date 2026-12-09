@@ -12,7 +12,7 @@ async function api(path,method='GET',body){
  if(!response.ok){
   if(response.status===401)throw Error('Session could not be verified. Sign out and sign in again.');
   let code;try{code=(await response.json()).error}catch{}
-  const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response)$/.exec(code);
+  const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response|redirect)$/.exec(code);
   if(match&&path.endsWith('/test-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
  }

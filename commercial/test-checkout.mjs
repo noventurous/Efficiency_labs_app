@@ -14,10 +14,12 @@ async function stripe(cfg,fetcher,path,fields,key){
  // Fixed operation names only; never emit URLs, credentials, raw Stripe errors or resource IDs.
  const stage=path.startsWith('prices/')?'price':path.startsWith('products/')?'product':path.startsWith('customers')?'customer':path.startsWith('checkout/sessions')?'checkout':path.startsWith('payment_intents/')?'payment':path.startsWith('billing_portal/')?'portal':'other';
  let res;
- try{res=await fetcher('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers,body:fields?new URLSearchParams(fields).toString():undefined,redirect:'error',signal:AbortSignal.timeout(10000)})}catch(e){
+ try{res=await fetcher('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers,body:fields?new URLSearchParams(fields).toString():undefined,redirect:'manual',signal:AbortSignal.timeout(10000)})}catch(e){
   const kind=e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network';
   throw new HttpError(503,'stripe_'+stage+'_'+kind)
  }
+ // Never follow a redirect or forward the Stripe authorization header to another origin.
+ if(res.status>=300&&res.status<400)throw new HttpError(503,'stripe_'+stage+'_redirect');
  if(!res.ok){
   const kind=res.status===401?'authentication':res.status===403?'permission':res.status===404?'not_found':res.status===400?'bad_request':res.status===429?'rate_limit':res.status>=500?'upstream':'rejected';
   throw new HttpError(503,'stripe_'+stage+'_'+kind);
