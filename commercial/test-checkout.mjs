@@ -38,6 +38,14 @@ export function requireSandboxOperator(principal,env){
  if(typeof env.STRIPE_TEST_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.STRIPE_TEST_SUBJECT)||principal.subject!==env.STRIPE_TEST_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'test_operator_required');
 }
 
+// Only Stripe's authenticated API supplies this value. Never accept a browser-supplied destination.
+export function hostedCheckoutURL(value){
+ if(typeof value!=='string'||!value.trim())throw new HttpError(503,'checkout_url_missing');
+ let u;try{u=new URL(value)}catch{throw new HttpError(503,'checkout_url_invalid')}
+ if(u.origin!=='https://checkout.stripe.com'||u.username||u.password)throw new HttpError(503,'checkout_url_origin');
+ return u.href;
+}
+
 export async function createTestCheckout(store,principal,account,env,fetcher=fetch){
  const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
  const product=await store.statement("SELECT enabled,billing_mode FROM products WHERE sku=?",SKU).first();
@@ -86,8 +94,7 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
   expires_at:String(order.created_at+3600)
  },'el-test-checkout-'+order.id);
  if(!identifier(session.id,'cs_test_')||session.livemode!==false||session.customer!==cus||session.client_reference_id!==order.id||session.metadata?.el_order!==order.id||session.mode!=='payment'||session.currency!==CURRENCY||session.amount_total!==AMOUNT||session.status!=='open'||session.payment_status!=='unpaid')throw new HttpError(409,'order_requires_review');
- let u;try{u=new URL(session.url)}catch{throw new HttpError(503,'checkout_url_invalid')}
- if(u.origin!=='https://checkout.stripe.com'||u.username||u.password||!u.pathname.startsWith('/c/pay/'))throw new HttpError(503,'checkout_url_invalid');
+ // Persist the fully validated session even if its hosted URL cannot be used.
  await store.requireOwner(principal,account);
  await store.db.batch([
   store.statement("UPDATE test_checkout_orders SET stripe_session_id=? WHERE id=? AND (stripe_session_id IS NULL OR stripe_session_id=?) AND "+ownerSql,session.id,order.id,session.id,account,principal.issuer,principal.subject),
@@ -96,7 +103,7 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
  const saved=await store.statement("SELECT stripe_session_id FROM test_checkout_orders WHERE id=?",order.id).first();
  if(saved?.stripe_session_id!==session.id)throw new HttpError(409,'order_requires_review');
  await store.requireOwner(principal,account);
- return {mode:'test',sku:SKU,amount:AMOUNT,currency:CURRENCY,url:u.href};
+ return {mode:'test',sku:SKU,amount:AMOUNT,currency:CURRENCY,url:hostedCheckoutURL(session.url)};
 }
 export async function fulfillTestCheckout(store,request,env,fetcher=fetch){
  const cfg=configuration(env);

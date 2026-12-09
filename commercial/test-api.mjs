@@ -119,8 +119,14 @@ console.log('JWT signature, issuer, audience, origin, expiration, provisioning, 
 db.exec(readFileSync(new URL('./migrations/0003_test_checkout.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0004_test_payment_holds.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0005_privacy_requests.sql',import.meta.url),'utf8'));
+const {hostedCheckoutURL}=await import('./test-checkout.mjs');
+assert.equal(hostedCheckoutURL('https://checkout.stripe.com/pay/cs_test_fixture#opaque'),'https://checkout.stripe.com/pay/cs_test_fixture#opaque');
+assert.equal(hostedCheckoutURL('https://checkout.stripe.com/c/pay/cs_test_fixture'),'https://checkout.stripe.com/c/pay/cs_test_fixture');
+for(const value of ['https://checkout.stripe.com.evil.invalid/pay','https://evil.invalid/','http://checkout.stripe.com/pay','https://evil@checkout.stripe.com/pay','https://checkout.stripe.com:444/pay'])assert.throws(()=>hostedCheckoutURL(value),e=>e.code==='checkout_url_origin');
+assert.throws(()=>hostedCheckoutURL(null),e=>e.code==='checkout_url_missing');
+assert.throws(()=>hostedCheckoutURL('not a URL'),e=>e.code==='checkout_url_invalid');
 const checkoutEnv={...env,STRIPE_TEST_ENABLED:'true',STRIPE_TEST_SUBJECT:'user_beta',STRIPE_TEST_SECRET_KEY:'sk_test_fixture_only',STRIPE_TEST_PRICE_PROFESSIONAL:'price_fixture',STRIPE_TEST_PRODUCT_PROFESSIONAL:'prod_fixture',STRIPE_TEST_PORTAL_CONFIGURATION:'bpc_fixture',STRIPE_TEST_WEBHOOK_SECRET:'whsec_fixture_not_real'};
-let mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
+let invalidHostedOrigin=false,mockPaid=false,wrongCustomer=false,wrongAmount=false,wrongPrice=false,refunded=false,failOnce=false,createdSession=null,customerCreates=0,sessionCreates=0;
 const stripeMock=async(url,options)=>{
  const u=new URL(url);assert.equal(u.origin,'https://api.stripe.com');assert.equal(options.headers.Authorization,'Bearer sk_test_fixture_only');assert.equal(options.redirect,'manual');
  const path=u.pathname,body=new URLSearchParams(options.body);
@@ -136,11 +142,11 @@ const stripeMock=async(url,options)=>{
  if(path==='/v1/checkout/sessions'&&options.method==='POST'){
   sessionCreates++;assert.match(options.headers['Idempotency-Key'],/^el-test-checkout-/);assert.equal(body.get('line_items[0][price]'),'price_fixture');assert.equal(body.get('customer'),'cus_fixture');
   assert.equal(body.get('success_url'),env.APP_ORIGIN+'/customer.html');
-  createdSession={id:'cs_test_fixture',livemode:false,customer:'cus_fixture',client_reference_id:body.get('client_reference_id'),metadata:{el_order:body.get('metadata[el_order]')},mode:'payment',currency:'cad',amount_total:14900,status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/c/pay/cs_test_fixture'};
+  createdSession={id:'cs_test_fixture',livemode:false,customer:'cus_fixture',client_reference_id:body.get('client_reference_id'),metadata:{el_order:body.get('metadata[el_order]')},mode:'payment',currency:'cad',amount_total:14900,status:'open',payment_status:'unpaid',url:invalidHostedOrigin?'https://untrusted.invalid/pay':'https://checkout.stripe.com/pay/cs_test_fixture'};
   if(failOnce){failOnce=false;return new Response('',{status:500})}
   return Response.json(createdSession);
  }
- if(path==='/v1/checkout/sessions/cs_test_fixture')return Response.json({...createdSession,customer:wrongCustomer?'cus_other':'cus_fixture',amount_total:wrongAmount?100:14900,status:mockPaid?'complete':'open',payment_status:mockPaid?'paid':'unpaid',payment_intent:mockPaid?'pi_fixture':null});
+ if(path==='/v1/checkout/sessions/cs_test_fixture')return Response.json({...createdSession,url:invalidHostedOrigin?'https://untrusted.invalid/pay':'https://checkout.stripe.com/pay/cs_test_fixture',customer:wrongCustomer?'cus_other':'cus_fixture',amount_total:wrongAmount?100:14900,status:mockPaid?'complete':'open',payment_status:mockPaid?'paid':'unpaid',payment_intent:mockPaid?'pi_fixture':null});
  if(path==='/v1/checkout/sessions/cs_test_fixture/line_items')return Response.json({has_more:false,data:[{price:{id:wrongPrice?'price_other':'price_fixture'},quantity:1,amount_total:14900}]});
  if(path==='/v1/payment_intents/pi_fixture')return Response.json({id:'pi_fixture',livemode:false,status:'succeeded',customer:'cus_fixture',currency:'cad',amount_received:14900,metadata:{el_order:createdSession.client_reference_id},latest_charge:{id:'ch_fixture',paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_fixture'}});
  throw Error('Unexpected Stripe path '+path);
@@ -172,8 +178,12 @@ for(const [error,kind] of [[new TypeError('private fixture'),'network'],[new DOM
 assert.equal(db.prepare('SELECT count(*) AS n FROM test_checkout_orders').get().n,0);
 
 // Existing API fixture enabled the Professional SKU but only account A has it.
+invalidHostedOrigin=true;
+const rejectedURL=await pay();assert.equal(rejectedURL.status,503);assert.deepEqual(await rejectedURL.json(),{error:'checkout_url_origin'});
+assert.equal(db.prepare("SELECT stripe_session_id FROM test_checkout_orders").get().stripe_session_id,'cs_test_fixture');
+invalidHostedOrigin=false;
 assert.equal((await pay()).status,200);
-const retry=await pay();assert.equal(retry.status,200);assert.equal((await retry.json()).url,'https://checkout.stripe.com/c/pay/cs_test_fixture');
+const retry=await pay();assert.equal(retry.status,200);assert.equal((await retry.json()).url,'https://checkout.stripe.com/pay/cs_test_fixture');
 assert.equal(customerCreates,1);assert.equal(sessionCreates,1);
 assert.equal(db.prepare('SELECT count(*) AS n FROM test_checkout_orders').get().n,1);
 const notification=async(id,over={},secret=checkoutEnv.STRIPE_TEST_WEBHOOK_SECRET)=>{

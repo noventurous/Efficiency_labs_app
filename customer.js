@@ -14,6 +14,8 @@ async function api(path,method='GET',body){
   let code;try{code=(await response.json()).error}catch{}
   const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response|redirect)$/.exec(code);
   if(match&&path.endsWith('/test-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
+  const checkoutErrors={checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing test order requires reconciliation; do not create another purchase.'};
+  if(path.endsWith('/test-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
  }
  const value=await response.json();if(clerk.session?.id!==active.id)throw Error('Session changed.');
@@ -152,7 +154,7 @@ $('checkout-start').onclick=async()=>{
  try{
   const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-checkout','POST');
   if(run!==generation||!clerk?.session)return;
-  const u=new URL(r.url);if(r.mode!=='test'||u.origin!=='https://checkout.stripe.com'||u.username||u.password||!u.pathname.startsWith('/c/pay/'))throw Error('Invalid checkout destination.');
+  const u=new URL(r.url);if(r.mode!=='test'||u.origin!=='https://checkout.stripe.com'||u.username||u.password)throw Error('Invalid checkout destination.');
   location.assign(u.href);
  }catch(e){if(run===generation)$('billing-status').textContent=e.message}
  finally{if(run===generation)b.disabled=false}
