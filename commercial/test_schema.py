@@ -59,3 +59,10 @@ db.execute("INSERT INTO assurance_snapshots VALUES ('new','a','Customer service 
 rejects("INSERT INTO assurance_snapshots VALUES ('too-long','a',?,'EL-TRACK-1','{}',24,8,6,'HOLD',1)",("X"*81,))
 assert db.execute("PRAGMA foreign_key_check").fetchall()==[]
 print("Project name migration preserved legacy records and accepted natural names.")
+
+# Additive action migration leaves prior rows untouched.
+before=db.execute("SELECT * FROM assurance_snapshots ORDER BY id").fetchall()
+db.executescript(Path("commercial/migrations/0007_assurance_actions.sql").read_text())
+assert db.execute("SELECT * FROM assurance_snapshots ORDER BY id").fetchall()==before
+rejects("INSERT INTO assurance_actions VALUES ('a','AI-TEST-01','A01','legacy','done','','','','1',1)")
+assert db.execute("PRAGMA foreign_key_check").fetchall()==[]

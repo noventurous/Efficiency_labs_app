@@ -7,6 +7,7 @@ import {createWorker} from './worker.mjs';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(readFileSync(new URL('./migrations/0001_foundation.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0002_assurance_snapshots.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0006_project_names.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL('./migrations/0007_assurance_actions.sql',import.meta.url),'utf8'));
 class Statement{
  constructor(sql,args=[]){this.sql=sql;this.args=args}
  bind(...args){return new Statement(this.sql,args)}
@@ -76,12 +77,31 @@ assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projec
 assert.equal((await request(snapshots,{jwt:b,method:'POST',body:input})).status,403);
 const first=await request(snapshots,{jwt:a,method:'POST',body:{...input,controls:{...controls,A01:'unknown'}}});
 assert.equal(first.status,201);const f=(await first.json()).snapshot;assert.equal(f.project_code,input.projectCode);assert.equal(f.recommendation,'HOLD');assert.equal(f.critical_gaps,1);assert.equal(f.score,88);
+
+const actionPath='/api/accounts/'+aa[0].id+'/assurance-actions';
+const actionBody={snapshotId:f.id,controlId:'A01',state:'doing',ownerRole:'Security lead',dueDate:'2027-01-15',evidenceRef:'',revision:0};
+const act=async(body,jwt=a,path=actionPath)=>request(path,{jwt,method:'POST',body});
+assert.equal((await request(actionPath,{jwt:b})).status,403);
+assert.equal((await act(actionBody,b)).status,403);
+assert.equal((await act({...actionBody,state:'done'})).status,400);
+assert.equal((await act({...actionBody,dueDate:'2027-02-30'})).status,400);
+assert.equal((await act({...actionBody,ownerRole:'X'.repeat(81)})).status,400);
+assert.equal((await act({...actionBody,controlId:'A02'})).status,409);
+const added=await act(actionBody);assert.equal(added.status,200);const action=(await added.json()).action;assert.equal(action.revision,1);
+assert.equal((await act(actionBody)).status,409);
+const updated=await act({...actionBody,revision:1,state:'done',evidenceRef:'TEST-ACCESS-01'});assert.equal(updated.status,200);assert.equal((await updated.json()).action.revision,2);
+assert.equal((await act({...actionBody,revision:1})).status,409);
+assert.equal((await (await request(actionPath,{jwt:a})).json()).actions[0].evidence_ref,'TEST-ACCESS-01');
+assert.equal(db.prepare('SELECT score FROM assurance_snapshots WHERE id=?').get(f.id).score,88);
+
 const second=await request(snapshots,{jwt:a,method:'POST',body:input});assert.equal(second.status,201);
 const history=(await (await request(snapshots,{jwt:a})).json()).snapshots;assert.equal(history.length,2);assert.equal(history[0].score,100);assert.equal(history[0].recommendation,'READY FOR EVIDENCE REVIEW');assert.equal(history[1].id,f.id);
+assert.equal((await act({...actionBody,revision:2})).status,409);
 assert.equal((await request(snapshots,{jwt:b})).status,403);
 db.exec("UPDATE entitlements SET state='revoked' WHERE source_id='pi_assurance'");
 assert.equal((await request(snapshots,{jwt:a})).status,403);
 assert.equal((await request(snapshots,{jwt:a,method:'POST',body:input})).status,403);
+assert.equal((await request(actionPath,{jwt:a})).status,403);assert.equal((await act({...actionBody,revision:2})).status,403);
 db.exec("UPDATE entitlements SET state='active' WHERE source_id='pi_assurance'");
 console.log('Protected decision snapshot tests passed: fail closed, validation, server calculation, history, account isolation and revocation.');
 
@@ -247,7 +267,7 @@ assert.equal((await portalRequest(a)).status,403);
 assert.equal((await portalRequest(b,{...checkoutEnv,STRIPE_TEST_PORTAL_CONFIGURATION:undefined})).status,503);
 const portalResponse=await portalRequest();assert.equal(portalResponse.status,200);assert.equal(new URL((await portalResponse.json()).url).origin,'https://billing.stripe.com');
 const exportResponse=await request(base+'/workspace-export',{jwt:b});assert.equal(exportResponse.status,200);
-const exported=await exportResponse.json();assert.equal(exported.workspace,bb[0].id);assert.equal(exported.testPurchases.length,1);assert.equal(exported.snapshots.length,0);assert.ok(!JSON.stringify(exported).includes('cus_fixture'));
+const exported=await exportResponse.json();assert.equal(exported.workspace,bb[0].id);assert.equal(exported.testPurchases.length,1);assert.equal(exported.snapshots.length,0);assert.deepEqual(exported.improvementActions,[]);assert.ok(!JSON.stringify(exported).includes('cus_fixture'));
 assert.equal((await request(base+'/workspace-export',{jwt:a})).status,403);
 assert.equal((await request(base+'/deletion-request',{jwt:b,method:'POST',body:{confirm:'wrong'}})).status,400);
 assert.equal((await request(base+'/deletion-request',{jwt:a,method:'POST',body:{confirm:'REQUEST DELETION'}})).status,403);

@@ -1,5 +1,6 @@
 import {exportWorkspace,requestDeletion,operationsSummary} from './privacy.mjs';
 import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal} from './test-checkout.mjs';
+import {listActions,saveAction} from './assurance-actions.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
@@ -50,6 +51,9 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);
    if(snapshots&&request.method==='GET')return reply({snapshots:await listSnapshots(store,principal,snapshots[1])});
    if(snapshots&&request.method==='POST')return reply({snapshot:await saveSnapshot(store,principal,snapshots[1],request)},201);
+   const actions=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-actions$/.exec(path);
+   if(actions&&request.method==='GET')return reply({actions:await listActions(store,principal,actions[1])});
+   if(actions&&request.method==='POST')return reply({action:await saveAction(store,principal,actions[1],request)});
    const members=/^\/api\/accounts\/([0-9a-f-]{36})\/members$/.exec(path);
    if(members&&request.method==='GET')return reply({members:await store.listMembers(principal,members[1])});
    const revoke=/^\/api\/accounts\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})\/revoke$/.exec(path);
