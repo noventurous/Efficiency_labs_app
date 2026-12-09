@@ -8,5 +8,5 @@ export const CONFIG = Object.freeze({
   SITE_URL: '',
   SUPPORT_EMAIL: 'elefficiencylabs@gmail.com',
   OCR_MODULE: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js',
-  PDF_MODULE: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm'
+  PDF_MODULE: 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm'
 });

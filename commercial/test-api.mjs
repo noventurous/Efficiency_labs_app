@@ -282,3 +282,7 @@ assert.equal((await request('/api/operations/summary',{jwt:b,environment:{...env
 const op=await request('/api/operations/summary',{jwt:a,environment:{...env,OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_alpha'}});
 assert.equal(op.status,200);assert.equal((await op.json()).summary.deletion_requests,1);
 console.log('Test billing portal, account export, idempotent deletion requests and deny-by-default aggregate operator controls passed.');
+
+// Exercise recovery only against the populated synthetic in-memory fixture.
+const {recoveryExercise}=await import('./recovery-exercise.mjs');
+await recoveryExercise(db);

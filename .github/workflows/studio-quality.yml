@@ -55,6 +55,10 @@ jobs:
           node-version: '22'
       - run: npm install --prefix commercial --no-package-lock --ignore-scripts
       - run: node --check customer.js && node --check commercial/worker.mjs && node --check commercial/test-api.mjs
+      - name: Scan server dependencies against npm advisories
+        run: |
+          npm install --prefix commercial --package-lock-only --ignore-scripts
+          npm audit --prefix commercial --omit=dev --audit-level=high
       - run: npm test --prefix commercial
       - run: node commercial/test-stripe-signature.mjs
       - run: node commercial/test-subscription-policy.mjs
