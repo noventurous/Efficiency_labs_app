@@ -28,6 +28,25 @@ const request=async(path,{jwt,method='GET',origin=env.APP_ORIGIN,environment=env
  return app.fetch(new Request(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),environment);
 };
 const a=await token(),b=await token('user_beta');
+// Authenticated rate limits use distinct read/write buckets and stable verified identities.
+const buckets=()=>{const counts=new Map();return {counts,async limit({key}){assert.match(key,/^[0-9a-f]{64}$/);const n=(counts.get(key)||0)+1;counts.set(key,n);return {success:n<=2}}}};
+const reads=buckets(),writes=buckets();
+const limited={...env,ACCOUNT_RATE_LIMIT_MODE:'required',ACCOUNT_READ_LIMIT:reads,ACCOUNT_WRITE_LIMIT:writes};
+assert.equal((await request('/api/accounts',{environment:limited})).status,401);
+assert.equal(reads.counts.size,0);
+assert.equal((await request('/api/accounts',{jwt:a,environment:limited})).status,200);
+assert.equal((await request('/api/unknown',{jwt:await token('user_alpha',{sid:'sess_rotated'}),environment:limited})).status,404);
+const throttled=await request('/api/accounts',{jwt:a,environment:limited});
+assert.equal(throttled.status,429);assert.equal(throttled.headers.get('retry-after'),'60');assert.equal(throttled.headers.get('cache-control'),'no-store');
+assert.deepEqual(await throttled.json(),{error:'rate_limited'});
+assert.equal((await request('/api/accounts',{jwt:b,environment:limited})).status,200);
+for(let i=0;i<2;i++)assert.equal((await request('/api/unknown',{jwt:a,method:'POST',environment:limited})).status,404);
+assert.equal((await request('/api/accounts/provision',{jwt:a,method:'POST',environment:limited})).status,429);
+assert.equal(db.prepare('SELECT count(*) AS n FROM accounts').get().n,0);
+for(const environment of [{...limited,ACCOUNT_READ_LIMIT:undefined},{...limited,ACCOUNT_RATE_LIMIT_MODE:'typo'},{...limited,ACCOUNT_READ_LIMIT:{async limit(){throw Error('fixture failure')}}},{...limited,ACCOUNT_READ_LIMIT:{async limit(){return {}}}}]){
+ assert.equal((await request('/api/accounts',{jwt:a,environment})).status,503);
+}
+assert.equal((await request('/api/health',{environment:limited})).status,200);
 const health=await request('/api/health',{environment:{}});assert.equal(health.status,200);
 assert.equal(health.headers.get('cache-control'),'no-store');assert.equal(health.headers.get('x-frame-options'),'DENY');assert.match(health.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 const unauth=await request('/api/accounts');assert.equal(unauth.status,401);assert.equal(unauth.headers.get('cache-control'),'no-store');assert.equal(unauth.headers.get('access-control-allow-origin'),null);

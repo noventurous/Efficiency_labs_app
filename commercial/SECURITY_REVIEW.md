@@ -28,3 +28,16 @@ Acceptance: local Wrangler must apply asset headers and deny private paths; API 
 AuditPilot config pinned jsPDF 2.5.2. GitHub advisory GHSA-wfv2-pwc8-crg5 (CVE-2026-31938) covers versions through 4.2.0 for specific browser new-window output methods; the application uses save, not those overloads. Upgraded to 4.2.1, which upstream identifies as patched, and retained real synthetic PDF/OCR regression. No evidence of exploitation. Other historical fixes are included in the upgrade; not a blanket CVE clearance. Source: https://github.com/advisories/GHSA-wfv2-pwc8-crg5 and https://github.com/parallax/jsPDF/releases. Added high/critical npm audit gate for server package; this does not cover CDN packages. Remaining: pin/review browser dependencies and Clerk runtime, full dependency/license inventory, registry result review.
 
 Recovery test uses only synthetic populated SQLite fixtures, takes an isolated backup, restores fresh database and checks full schema/rows, referential integrity and revoked entitlement. Actual D1 export/restore acceptance remains separate. Cloudflare D1 Time Travel restores in place and is destructive; never exercise it on the current staging or production database. Current documentation: https://developers.cloudflare.com/d1/reference/time-travel/ and https://developers.cloudflare.com/d1/best-practices/import-export-data/. No live restore permitted. Before actual recovery, isolate access, preserve current backup and reconcile payment events newer than the recovery point with Stripe; do not restore old paid access blindly. Owner approves retention and recovery targets before launch.
+
+## Authenticated API resource limits (development increment)
+Added provider-backed authenticated account limits, separate shared read/write buckets keyed by hashed verified issuer/subject (not URL, token, session or client-supplied account). Explicit `ACCOUNT_RATE_LIMIT_MODE=required` fails closed if binding unavailable or malformed. Existing unconfigured staging retains prior behavior until both bindings are deployed. Proposed staging configuration (not active):
+```json
+{
+  "vars": {"ACCOUNT_RATE_LIMIT_MODE": "required"},
+  "ratelimits": [
+    {"name":"ACCOUNT_READ_LIMIT","namespace_id":"1001","simple":{"limit":120,"period":60}},
+    {"name":"ACCOUNT_WRITE_LIMIT","namespace_id":"1002","simple":{"limit":30,"period":60}}
+  ]
+}
+```
+Merge into existing configuration; never replace other vars/bindings. Verify unused numeric namespace IDs for the account; thresholds are proposed, not owner-approved. No new dependency or database migration. 429 includes Retry-After: 60; configured failures produce 503. Stripe webhook and public health/config endpoints intentionally bypass customer buckets; protect public/unauthenticated traffic separately at the edge, without interfering with Stripe delivery. Provider limits are approximate per location; do not treat them as strict billing or global quotas. Verify availability/cost in current plan before enabling. Docs: https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/. Synthetic tests cover token/session rotation, path changes, separate user and method buckets, denied mutations, missing/broken bindings and auth ordering; CI pending. Remote binding, threshold/load acceptance and public abuse controls outstanding.
