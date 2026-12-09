@@ -22,7 +22,7 @@ withBrowser(async(page,url,assert)=>{
   }
   if(path.endsWith('/assurance-snapshots')){
    if(!paid)return r.fulfill({status:403,json:{error:'entitlement_required'}});
-   if(r.request().method()==='POST'){const body=r.request().postDataJSON();assert.equal(body.projectCode,'AI-PILOT-01');assert.equal(body.controls.A01,'documented');assert.equal(Object.keys(body.controls).length,10);history.unshift({id:'fixture-'+history.length,project_code:body.projectCode,methodology:'EL-TRACK-1',controls:body.controls,score:history.length?50:12,gaps:9,critical_gaps:5,recommendation:'HOLD',created_at:1765000000+history.length});return r.fulfill({status:201,json:{snapshot:history[0]}})}
+   if(r.request().method()==='POST'){const body=r.request().postDataJSON();assert.equal(body.projectCode,'Customer service AI pilot – phase 1');assert.equal(body.controls.A01,'documented');assert.equal(Object.keys(body.controls).length,10);history.unshift({id:'fixture-'+history.length,project_code:body.projectCode,methodology:'EL-TRACK-1',controls:body.controls,score:history.length?50:12,gaps:9,critical_gaps:5,recommendation:'HOLD',created_at:1765000000+history.length});return r.fulfill({status:201,json:{snapshot:history[0]}})}
    return r.fulfill({json:{snapshots:history}});
   }
   return r.fulfill({json:path.includes('/access/')?{allowed:paid&&path.endsWith('/assurance-professional')}:{accounts:provisioned?[{id:'a0000000-0000-4000-8000-000000000001',role:'owner'}]:[]}});
@@ -82,11 +82,16 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#workspace-nav [data-target="decision-register"]').isVisible(),true);
  await page.getByRole('button',{name:'Manage test billing'}).click();await page.getByText('Invalid billing destination.',{exact:true}).waitFor();
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
- await page.locator('#project-code').fill('AI-PILOT-01');await page.locator('#control-A01').selectOption('documented');
+ await page.locator('#project-code').fill('Customer service AI pilot – phase 1');await page.locator('#control-A01').selectOption('documented');
  await page.getByRole('button',{name:'Save decision snapshot'}).click();
  await page.getByText('Initial recorded snapshot',{exact:true}).waitFor();
+ await page.getByText('Prioritized remediation plan',{exact:true}).waitFor();
+ assert.equal(await page.locator('.remediation-row').count(),9);
+ assert.ok(await page.getByText(/Evidence to request: Data inventory/).isVisible());
+ const brief=page.waitForEvent('download');await page.getByRole('button',{name:'Download decision brief'}).click();assert.equal((await brief).suggestedFilename(),'efficiency-labs-decision-brief.html');
  await page.getByRole('button',{name:'Save decision snapshot'}).click();
  await page.getByText('Change from preceding snapshot: +38 percentage points',{exact:true}).waitFor();
+ assert.equal(await page.locator('#project-names option').count(),1);
  assert.equal(await page.locator('#snapshot-history article').count(),2);
  await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await page.getByRole('button',{name:'Fixture sign in'}).waitFor();

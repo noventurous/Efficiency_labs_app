@@ -6,6 +6,7 @@ import {generateKeyPair,SignJWT} from 'jose';
 import {createWorker} from './worker.mjs';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');db.exec(readFileSync(new URL('./migrations/0001_foundation.sql',import.meta.url),'utf8'));
 db.exec(readFileSync(new URL('./migrations/0002_assurance_snapshots.sql',import.meta.url),'utf8'));
+db.exec(readFileSync(new URL('./migrations/0006_project_names.sql',import.meta.url),'utf8'));
 class Statement{
  constructor(sql,args=[]){this.sql=sql;this.args=args}
  bind(...args){return new Statement(this.sql,args)}
@@ -59,7 +60,7 @@ assert.equal((await (await request(path,{jwt:a})).json()).allowed,true);
 
 const snapshots='/api/accounts/'+aa[0].id+'/assurance-snapshots';
 const controls=Object.fromEntries(['A01','A02','A03','A04','A05','A06','O01','O02','O03','O04'].map(id=>[id,'documented']));
-const input={projectCode:'AI-PILOT-01',controls};
+const input={projectCode:'Customer service AI pilot – phase 1',controls};
 assert.equal((await request(snapshots,{jwt:a})).status,403);
 assert.equal((await request(snapshots,{jwt:b})).status,403);
 db.prepare("INSERT INTO entitlements VALUES (?,'assurance-professional','payment','pi_assurance','active',?,NULL,?)").run(aa[0].id,t-5,t);
@@ -67,12 +68,14 @@ assert.equal((await request(snapshots,{jwt:a})).status,403);
 db.exec("UPDATE products SET enabled=1 WHERE sku='assurance-professional'");
 assert.deepEqual(await (await request(snapshots,{jwt:a})).json(),{snapshots:[]});
 assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,score:100}})).status,400);
-assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'private customer name'}})).status,400);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'   '}})).status,400);
 assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,controls:{...controls,A01:'certified'}}})).status,400);
 assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'X'.repeat(5000)}})).status,413);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'X'.repeat(81)}})).status,400);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:{...input,projectCode:'test\nname'}})).status,400);
 assert.equal((await request(snapshots,{jwt:b,method:'POST',body:input})).status,403);
 const first=await request(snapshots,{jwt:a,method:'POST',body:{...input,controls:{...controls,A01:'unknown'}}});
-assert.equal(first.status,201);const f=(await first.json()).snapshot;assert.equal(f.recommendation,'HOLD');assert.equal(f.critical_gaps,1);assert.equal(f.score,88);
+assert.equal(first.status,201);const f=(await first.json()).snapshot;assert.equal(f.project_code,input.projectCode);assert.equal(f.recommendation,'HOLD');assert.equal(f.critical_gaps,1);assert.equal(f.score,88);
 const second=await request(snapshots,{jwt:a,method:'POST',body:input});assert.equal(second.status,201);
 const history=(await (await request(snapshots,{jwt:a})).json()).snapshots;assert.equal(history.length,2);assert.equal(history[0].score,100);assert.equal(history[0].recommendation,'READY FOR EVIDENCE REVIEW');assert.equal(history[1].id,f.id);
 assert.equal((await request(snapshots,{jwt:b})).status,403);

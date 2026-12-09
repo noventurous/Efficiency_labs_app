@@ -100,13 +100,71 @@ $('workspace-nav').addEventListener('click',event=>{
  b.setAttribute('aria-current','true');target.scrollIntoView({block:'start'});
 });
 
+
+// EL-TRACK-1 guidance: control-specific suggestions, not evidence of actual deficiencies.
+const controlGuidance={
+ A01:['Identity and access',3,true,'Define accountable access roles, enforce least privilege and test privileged access boundaries.','Access matrix, role approval and negative authorization test results.'],
+ A02:['Input safety and privacy',3,true,'Classify inputs, minimize personal data and test sensitive-data handling and unsafe input scenarios.','Data inventory, retention rules, privacy assessment and redacted safety test results.'],
+ A03:['Retrieval and source quality',2,true,'Define approved sources, test retrieval relevance and check unsupported or stale answers.','Source register, retrieval evaluation set and documented accuracy exceptions.'],
+ A04:['Agent permissions and recovery',3,true,'Restrict tool permissions, require approval for consequential actions and exercise recovery.','Tool permission matrix, approval workflow and rollback or recovery test record.'],
+ A05:['Inference performance',2,false,'Benchmark representative workloads against defined latency, throughput and reliability thresholds.','Load-test results, latency percentiles and capacity assumptions.'],
+ A06:['Evaluation and observability',3,true,'Establish evaluation criteria, monitoring, escalation thresholds and regression tests.','Evaluation baseline, monitoring dashboard, alert routing and regression evidence.'],
+ O01:['Ownership and success criteria',3,true,'Assign a decision owner, agree measurable acceptance criteria and document risk ownership.','Accountability matrix, approved success measures and decision authority.'],
+ O02:['Process and escalation',2,false,'Map operating handoffs, incident escalation and exception resolution.','Process map, escalation matrix and exercised incident procedure.'],
+ O03:['Adoption and training',2,false,'Prepare affected users, training, support and feedback channels.','Training plan, completion evidence and user acceptance feedback.'],
+ O04:['Costs and benefits',2,false,'Baseline operating costs, quantify expected benefits and define variance review.','Cost model, benefits assumptions and measurement plan.']
+};
+const statusLabels={unknown:'Not assessed',absent:'Not in place',planned:'Planned',implemented:'Implemented',documented:'Documented'};
+function reportNode(tag,content,cls){const el=document.createElement(tag);if(content!==undefined)el.textContent=content;if(cls)el.className=cls;return el}
+function decisionReport(r,previous){
+ const container=reportNode('div',undefined,'decision-report');
+ const controls=Object.entries(controlGuidance).map(([id,g])=>({id,name:g[0],weight:g[1],critical:g[2],action:g[3],evidence:g[4],status:r.controls[id]}));
+ const gaps=controls.filter(c=>c.status!=='documented'),unknown=controls.filter(c=>c.status==='unknown').length;
+ const ranking={unknown:0,absent:1,planned:2,implemented:3,documented:4};
+ gaps.sort((a,b)=>Number(b.critical)-Number(a.critical)||ranking[a.status]-ranking[b.status]||b.weight-a.weight||a.id.localeCompare(b.id));
+ const gate=r.recommendation==='HOLD'?'Hold deployment. Resolve critical evidence gaps, assess unknown controls and address the readiness threshold before another decision.':r.recommendation==='CONDITIONAL REVIEW'?'Proceed to conditional review only. Assign remaining actions and obtain accountable approval before deployment.':'Ready for evidence review, not deployment approval. Independently validate reported evidence and obtain accountable sign-off.';
+ container.append(reportNode('h4','Decision rationale'),reportNode('p',gate,'decision-rationale'));
+ const metrics=reportNode('div',undefined,'decision-metrics');
+ for(const [label,value] of [['Weighted readiness',r.score+'%'],['Critical gaps',r.critical_gaps+' / 6'],['Documented controls',(10-r.gaps)+' / 10'],['Not assessed',String(unknown)]]){
+  const m=reportNode('div',undefined,'decision-metric');m.append(reportNode('span',label),reportNode('strong',value));metrics.append(m)
+ }
+ container.append(metrics);
+ const meter=reportNode('div',undefined,'decision-meter');meter.setAttribute('role','img');meter.setAttribute('aria-label','Weighted reported readiness '+r.score+' percent');const fill=reportNode('span');fill.style.width=Math.max(0,Math.min(100,r.score))+'%';meter.append(fill);container.append(meter);
+ container.append(reportNode('h4','Control coverage'));
+ const coverage=reportNode('div',undefined,'control-coverage');
+ for(const state of Object.keys(statusLabels)){const count=controls.filter(c=>c.status===state).length;const row=reportNode('div',undefined,'coverage-row'),track=reportNode('div',undefined,'coverage-track'),bar=reportNode('span');bar.dataset.status=state;bar.style.width=count*10+'%';track.append(bar);row.append(reportNode('span',statusLabels[state]),track,reportNode('strong',count+' / 10'));coverage.append(row)}
+ container.append(coverage,reportNode('h4','Prioritized remediation plan'));
+ if(!gaps.length)container.append(reportNode('p','No outstanding reported documentation gaps. Independently verify all ten controls before approval.'));
+ for(const c of gaps){
+  const row=reportNode('div',undefined,'remediation-row');
+  const action=c.status==='unknown'?'Assess current state first. '+c.action:c.status==='implemented'?'Collect and review implementation evidence. '+c.evidence:c.status==='planned'?'Complete planned implementation. '+c.action:c.action;
+  row.append(reportNode('strong',(c.critical?'P1 · Decision blocker':'P2 · Improvement')+' — '+c.name),reportNode('p','Reported status: '+statusLabels[c.status]),reportNode('p',action),reportNode('p','Evidence to request: '+c.evidence,'evidence-line'));container.append(row)
+ }
+ container.append(reportNode('h4','Changes since preceding review'));
+ if(previous){
+  const changed=controls.filter(c=>previous.controls[c.id]!==c.status);
+  container.append(reportNode('p',changed.length?changed.length+' control status changes; '+(r.critical_gaps-previous.critical_gaps)+' net change in critical gaps.':'No reported control status changes.'));
+  for(const c of changed)container.append(reportNode('p',c.name+': '+statusLabels[previous.controls[c.id]]+' → '+statusLabels[c.status]))
+ }else container.append(reportNode('p','Baseline recorded. Repeat the assessment after remediation using the same project name.'));
+ container.append(reportNode('h4','Review and acceptance criteria'),reportNode('p','Reassess after action owners complete remediation and an accountable reviewer verifies the suggested evidence. Resolve all unknown and critical documentation gaps and reach the applicable readiness threshold. Obtain explicit approval outside this tool.'));
+ container.append(reportNode('p','Methodology '+r.methodology+' · Weighted self-reported control maturity (0–3); unknown and absent score zero. A documented status is not independently verified. Recommendations are rules-based guidance, not certification, regulatory compliance or a guarantee of deployment safety.','fine-print'));
+ return container;
+}
+function downloadDecision(r,body){
+ // Serialize DOM built exclusively with textContent. No external resources or scripts.
+ const title=reportNode('h1',r.project_code+' — assurance decision brief');
+ const summary=reportNode('p',r.recommendation+' · '+r.score+'% reported readiness · '+new Date(r.created_at*1000).toISOString()+' · Record '+r.id);
+ const page='<!doctype html><html lang="en"><meta charset="utf-8"><title>Assurance decision brief</title><style>body{font:15px/1.55 system-ui;color:#18352a;max-width:850px;margin:36px auto;padding:0 22px}h1,h4{color:#18352a}h4{border-bottom:1px solid #ccd7ce;padding-bottom:5px}.decision-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.decision-metric{border:1px solid #ccd7ce;padding:12px}.decision-metric strong{display:block;font-size:24px}.remediation-row{border-bottom:1px solid #dce3dd;padding:10px 0;break-inside:avoid}.coverage-row{display:grid;grid-template-columns:140px 1fr 60px;gap:10px}.coverage-track,.decision-meter{background:#e4e9e4;height:10px;margin:6px 0}.coverage-track span,.decision-meter span{display:block;background:#47765d;height:100%}.fine-print{font-size:12px} @media print{body{margin:0;max-width:none}}</style>'+title.outerHTML+summary.outerHTML+body.outerHTML+'</html>';
+ const u=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='efficiency-labs-decision-brief.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
 const controlNames=[['A01','Identity and access'],['A02','Input safety and privacy'],['A03','Retrieval and source quality'],['A04','Agent permissions and recovery'],['A05','Inference performance'],['A06','Evaluation and observability'],['O01','Ownership and success criteria'],['O02','Process and escalation'],['O03','Adoption and training'],['O04','Costs and benefits']];
 function clearSnapshots(){
- $('decision-register').hidden=true;$('snapshot-history').replaceChildren();$('snapshot-status').textContent='';$('snapshot-form').reset();
+ $('decision-register').hidden=true;$('snapshot-history').replaceChildren();$('snapshot-status').textContent='';$('snapshot-form').reset();$('project-names').replaceChildren();
 }
 for(const [id,name] of controlNames){
  const label=document.createElement('label'),select=document.createElement('select');label.textContent=id+' · '+name;select.id='control-'+id;
- for(const value of ['unknown','absent','planned','implemented','documented']){const opt=document.createElement('option');opt.value=value;opt.textContent=value;select.append(opt)}
+ for(const value of ['unknown','absent','planned','implemented','documented']){const opt=document.createElement('option');opt.value=value;opt.textContent=statusLabels[value];select.append(opt)}
  label.append(select);$('snapshot-controls').append(label);
 }
 async function loadSnapshots(account,run){
@@ -114,6 +172,7 @@ async function loadSnapshots(account,run){
  if(run!==generation||$('account').value!==account||!clerk?.session)return;
  const rows=Array.isArray(r.snapshots)?r.snapshots:[];const container=$('snapshot-history');container.replaceChildren();
  const heading=document.createElement('h3');heading.textContent='Server-recorded history ('+rows.length+'/100)';container.append(heading);
+ $('project-names').replaceChildren(...[...new Set(rows.map(r=>r.project_code))].map(name=>{const o=document.createElement('option');o.value=name;return o}));
  const priorByProject=new Map();
  // Server returns newest first. Compare each entry with its next older entry.
  for(let i=rows.length-1;i>=0;i--){const r=rows[i],previous=priorByProject.get(r.project_code);priorByProject.set(r.project_code,r);const card=document.createElement('article');card.className='metric';
@@ -122,7 +181,7 @@ async function loadSnapshots(account,run){
   const delta=document.createElement('p');delta.textContent=previous?'Change from preceding snapshot: '+(r.score-previous.score>=0?'+':'')+(r.score-previous.score)+' percentage points':'Initial recorded snapshot';
   const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Control status and record reference';detail.append(summary);
   const body=document.createElement('p');body.textContent=controlNames.map(([id])=>id+': '+r.controls[id]).join(' · ')+' | '+r.methodology+' | '+r.id;detail.append(body);
-  card.append(h,p,delta,detail);container.insertBefore(card,heading.nextSibling);
+  const brief=decisionReport(r,previous);const expanded=reportNode('details',undefined,'decision-details');expanded.open=i===0;expanded.append(reportNode('summary','Decision brief & action plan'),brief);const exportButton=reportNode('button','Download decision brief','secondary');exportButton.type='button';exportButton.onclick=()=>downloadDecision(r,brief);card.append(h,p,delta,expanded,exportButton,detail);container.insertBefore(card,heading.nextSibling);
  }
  if(!rows.length){const p=document.createElement('p');p.textContent='No snapshots saved yet.';container.append(p)}
  $('snapshot-save').disabled=rows.length>=100;
@@ -131,7 +190,7 @@ $('snapshot-form').onsubmit=async e=>{
  e.preventDefault();const account=$('account').value,run=generation,b=$('snapshot-save');b.disabled=true;
  try{const controls=Object.fromEntries(controlNames.map(([id])=>[id,$('control-'+id).value]));
   await api('/api/accounts/'+encodeURIComponent(account)+'/assurance-snapshots','POST',{projectCode:$('project-code').value,controls});
-  if(run!==generation)return;$('snapshot-status').textContent='Snapshot recorded. Self-reported status; not certification.';await loadSnapshots(account,run);
+  if(run!==generation)return;$('snapshot-status').textContent='Snapshot recorded. Your decision brief and remediation plan are available below.';await loadSnapshots(account,run);
  }catch(e){if(run===generation){$('snapshot-status').textContent=e.message;b.disabled=false}}
 };
 

@@ -48,3 +48,14 @@ db.execute("INSERT INTO payment_events VALUES ('evt1','test',1,2,'applied')")
 rejects("INSERT INTO payment_events VALUES ('evt1','test',1,2,'applied')")
 assert db.execute("PRAGMA foreign_key_check").fetchall()==[]
 print("Foundation schema: catalog disabled by default, identity uniqueness, account isolation, entitlement expiry/revocation, and event deduplication constraints passed (SQLite).")
+
+# Upgrade with an existing historical row, preserving its ID, values and rowid.
+db.executescript(Path("commercial/migrations/0002_assurance_snapshots.sql").read_text())
+db.execute("INSERT INTO assurance_snapshots VALUES ('legacy','a','AI-TEST-01','EL-TRACK-1','{}',24,8,6,'HOLD',1)")
+old=db.execute("SELECT rowid,* FROM assurance_snapshots").fetchall()
+db.executescript(Path("commercial/migrations/0006_project_names.sql").read_text())
+assert db.execute("SELECT rowid,* FROM assurance_snapshots").fetchall()==old
+db.execute("INSERT INTO assurance_snapshots VALUES ('new','a','Customer service AI pilot – phase 1','EL-TRACK-1','{}',24,8,6,'HOLD',1)")
+rejects("INSERT INTO assurance_snapshots VALUES ('too-long','a',?,'EL-TRACK-1','{}',24,8,6,'HOLD',1)",("X"*81,))
+assert db.execute("PRAGMA foreign_key_check").fetchall()==[]
+print("Project name migration preserved legacy records and accepted natural names.")

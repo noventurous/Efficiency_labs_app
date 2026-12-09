@@ -4,8 +4,9 @@ const allowed=new Set(['unknown','absent','planned','implemented','documented'])
 const weights={unknown:0,absent:0,planned:1,implemented:2,documented:3};
 export function scoreSnapshot(input){
  if(!input||Array.isArray(input)||typeof input!=='object'||Object.keys(input).sort().join(',')!=='controls,projectCode')throw new HttpError(400,'invalid_snapshot');
- const {projectCode,controls}=input;
- if(typeof projectCode!=='string'||!/^[A-Z0-9][A-Z0-9_-]{0,23}$/.test(projectCode)||!controls||Array.isArray(controls)||typeof controls!=='object'||Object.keys(controls).length!==defs.length)throw new HttpError(400,'invalid_snapshot');
+ const {projectCode:rawName,controls}=input;
+ const projectCode=typeof rawName==='string'?rawName.normalize('NFC').trim():'';
+ if(!projectCode||[...projectCode].length>80||/[\p{C}\p{Zl}\p{Zp}]/u.test(projectCode)||!/[\p{L}\p{N}]/u.test(projectCode)||!controls||Array.isArray(controls)||typeof controls!=='object'||Object.keys(controls).length!==defs.length)throw new HttpError(400,'invalid_snapshot');
  const clean={};let numerator=0,denominator=0,gaps=0,criticalGaps=0,unknown=0;
  for(const [id,weight,critical] of defs){
   const value=controls[id];if(!Object.hasOwn(controls,id)||!allowed.has(value))throw new HttpError(400,'invalid_control');
