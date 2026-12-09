@@ -3,7 +3,7 @@ import shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 PUBLIC=(
- "index.html","customer.html","customer.js","customer.css","site-navigation.css","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
+ "index.html","customer.html","customer.js","customer.css","gap-risks.js","site-navigation.css","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
  "field-guide-full.html","learn-cheatsheets.html","learn-cheatsheets.css","learn-cheatsheets.js",
  "learning-templates/a01.csv","learning-templates/a02.csv","learning-templates/a03.csv","learning-templates/a04.csv","learning-templates/a05.csv","learning-templates/a06.csv","learning-templates/o01.csv","learning-templates/o02.csv","learning-templates/o03.csv","learning-templates/o04.csv",
  "methodology.html","portfolio.html","readiness.html",
