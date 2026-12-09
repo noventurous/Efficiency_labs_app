@@ -1,0 +1,37 @@
+name: Browser dependency review
+on:
+  pull_request:
+  push:
+    branches: [unified-studio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-advisories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/check_browser_dependencies.py
+      - name: Resolve exact direct browser package versions without executing package scripts
+        working-directory: commercial/browser-audit
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Record registry license and integrity metadata
+        run: node commercial/browser-audit/inventory.mjs
+      - name: Gate known high and critical vulnerabilities
+        working-directory: commercial/browser-audit
+        run: npm audit --omit=dev --audit-level=high --json > npm-audit.json
+      - name: Retain dependency review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-dependency-evidence
+          path: |
+            commercial/browser-audit/package-lock.json
+            commercial/browser-audit/license-inventory.json
+            commercial/browser-audit/npm-audit.json
+          retention-days: 14
+          if-no-files-found: warn

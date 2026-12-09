@@ -1,0 +1,14 @@
+{
+  "name": "efficiency-labs-browser-audit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Audit-only npm resolution of exact top-level CDN package versions; not a deployed build.",
+  "dependencies": {
+    "@babel/standalone": "7.26.10",
+    "jspdf": "4.2.1",
+    "lucide": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tesseract.js": "5.1.1"
+  }
+}
