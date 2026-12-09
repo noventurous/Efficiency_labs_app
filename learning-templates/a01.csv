@@ -1,0 +1,3 @@
+"Role","Resource","Action","Tenant scope","Expected decision","Test result","Evidence reference","Reviewer"
+"Support analyst","Ticket","Read","Different tenant","Deny","Not tested","",""
+"","","","","","","",""

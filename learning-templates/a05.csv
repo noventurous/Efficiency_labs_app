@@ -1,0 +1,3 @@
+"Run ID","Model and version","Hardware","Concurrency","Input tokens typical","Output tokens typical","P95 TTFT ms","P99 end-to-end ms","Tokens/sec","Error rate","Cost CAD","Quality result","Evidence"
+"Baseline-01","Example model","Example hardware","32","","","","","","","","Not tested",""
+"","","","","","","","","","","","",""

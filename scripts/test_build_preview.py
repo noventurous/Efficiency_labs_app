@@ -19,7 +19,7 @@ class Navigation(HTMLParser):
         if tag=="a" and self.inside: self.links.append(attrs.get("href"))
     def handle_endtag(self,tag):
         if tag=="nav": self.inside=False
-for name in ("index.html","portfolio.html","assurance.html","field-guide.html","field-guide-full.html","methodology.html","customer.html","readiness.html","auditpilot/index.html"):
+for name in ("index.html","portfolio.html","assurance.html","field-guide.html","field-guide-full.html","methodology.html","customer.html","readiness.html","auditpilot/index.html","learn-cheatsheets.html"):
     p=Navigation(); p.feed((root/name).read_text())
     prefix="../" if name.startswith("auditpilot/") else ""
     assert p.links==[prefix+x for x in ("field-guide.html","assurance.html","portfolio.html","methodology.html","index.html#products","customer.html")], (name,p.links)
@@ -27,3 +27,14 @@ for name in ("index.html","portfolio.html","assurance.html","field-guide.html","
         assert ((root/name).parent/href.split("#")[0]).is_file(), (name,href)
 assert (root/"site-navigation.css").is_file()
 print("Static preview allowlist and disabled-checkout configuration checks passed.")
+
+import csv
+for control in ["a01","a02","a03","a04","a05","a06","o01","o02","o03","o04"]:
+    guide=(root/"learn-cheatsheets.html").read_text()
+    assert 'id="guide-'+control+'"' in guide
+    assert 'href="learning-templates/'+control+'.csv"' in guide
+    with (root/"learning-templates"/(control+".csv")).open(newline="") as f:
+        rows=list(csv.reader(f))
+    assert len(rows)==3 and len(rows[0])>=7 and all(len(r)==len(rows[0]) for r in rows)
+assert "learn-cheatsheets.html" in (root/"field-guide.html").read_text()
+assert "learn-cheatsheets.html" in (root/"field-guide-full.html").read_text()

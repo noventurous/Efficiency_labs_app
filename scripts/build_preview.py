@@ -4,7 +4,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 PUBLIC=(
  "index.html","customer.html","customer.js","customer.css","site-navigation.css","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
- "field-guide-full.html","methodology.html","portfolio.html","readiness.html",
+ "field-guide-full.html","learn-cheatsheets.html","learn-cheatsheets.css","learn-cheatsheets.js",
+ "learning-templates/a01.csv","learning-templates/a02.csv","learning-templates/a03.csv","learning-templates/a04.csv","learning-templates/a05.csv","learning-templates/a06.csv","learning-templates/o01.csv","learning-templates/o02.csv","learning-templates/o03.csv","learning-templates/o04.csv",
+ "methodology.html","portfolio.html","readiness.html",
  "dailyspark.html","demo.html","sample-report.html","success.html","tier-1.html",
  "tier-2.html","tier-3.html","auditpilot/index.html","auditpilot/app.js",
  "auditpilot/demo.js","auditpilot/config.js","auditpilot/style.css",

@@ -1,0 +1,3 @@
+"Tool","Action","Resource scope","Approval required","Idempotency mechanism","Recovery procedure","Expected outcome","Test result","Evidence"
+"Example configuration tool","Update","Staging only","Yes","Request key","Restore prior version","No duplicate change","Not tested",""
+"","","","","","","","",""

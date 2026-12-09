@@ -138,8 +138,10 @@ function decisionReport(r,previous){
  for(const c of gaps){
   const row=reportNode('div',undefined,'remediation-row');
   const action=c.status==='unknown'?'Assess current state first. '+c.action:c.status==='implemented'?'Collect and review implementation evidence. '+c.evidence:c.status==='planned'?'Complete planned implementation. '+c.action:c.action;
-  row.append(reportNode('strong',(c.critical?'P1 · Decision blocker':'P2 · Improvement')+' — '+c.name),reportNode('p','Reported status: '+statusLabels[c.status]),reportNode('p',action),reportNode('p','Evidence to request: '+c.evidence,'evidence-line'));container.append(row)
+  const learning=reportNode('a','Open '+c.id+' implementation cheat sheet','remediation-learn');learning.href=new URL('learn-cheatsheets.html#guide-'+c.id.toLowerCase(),location.href).href;learning.target='_blank';learning.rel='noopener noreferrer';
+  row.append(reportNode('strong',(c.critical?'P1 · Decision blocker':'P2 · Improvement')+' — '+c.name),reportNode('p','Reported status: '+statusLabels[c.status]),reportNode('p',action),reportNode('p','Evidence to request: '+c.evidence,'evidence-line'),learning);container.append(row)
  }
+ const library=reportNode('a','Browse all ten implementation cheat sheets','remediation-learn');library.href=new URL('learn-cheatsheets.html',location.href).href;library.target='_blank';library.rel='noopener noreferrer';container.append(library);
  container.append(reportNode('h4','Changes since preceding review'));
  if(previous){
   const changed=controls.filter(c=>previous.controls[c.id]!==c.status);

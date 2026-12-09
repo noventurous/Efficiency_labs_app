@@ -88,7 +88,11 @@ withBrowser(async(page,url,assert)=>{
  await page.getByText('Prioritized remediation plan',{exact:true}).waitFor();
  assert.equal(await page.locator('.remediation-row').count(),9);
  assert.ok(await page.getByText(/Evidence to request: Data inventory/).isVisible());
- const brief=page.waitForEvent('download');await page.getByRole('button',{name:'Download decision brief'}).click();assert.equal((await brief).suggestedFilename(),'efficiency-labs-decision-brief.html');
+ const links=await page.locator('.remediation-row .remediation-learn').evaluateAll(items=>items.map(a=>({hash:new URL(a.href).hash,origin:new URL(a.href).origin,path:new URL(a.href).pathname,rel:a.rel})));
+ assert.deepEqual(links.map(x=>x.hash).sort(),['#guide-a02','#guide-a03','#guide-a04','#guide-a05','#guide-a06','#guide-o01','#guide-o02','#guide-o03','#guide-o04']);
+ assert.ok(links.every(x=>x.origin===new URL(url).origin&&x.path.endsWith('/learn-cheatsheets.html')&&x.rel==='noopener noreferrer'));
+ const popupPromise=page.waitForEvent('popup');await page.getByRole('link',{name:'Open A02 implementation cheat sheet'}).click();const popup=await popupPromise;await popup.locator('#guide-a02').waitFor();assert.ok(popup.url().endsWith('#guide-a02'));await popup.close();
+ const brief=page.waitForEvent('download');await page.getByRole('button',{name:'Download decision brief'}).click();const report=await brief;assert.equal(report.suggestedFilename(),'efficiency-labs-decision-brief.html');const exported=require('node:fs').readFileSync(await report.path(),'utf8');assert.ok(exported.includes(url+'learn-cheatsheets.html#guide-a02'));
  await page.getByRole('button',{name:'Save decision snapshot'}).click();
  await page.getByText('Change from preceding snapshot: +38 percentage points',{exact:true}).waitFor();
  assert.equal(await page.locator('#project-names option').count(),1);

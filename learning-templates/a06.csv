@@ -1,0 +1,3 @@
+"Test or metric","Version","Threshold","Observed value","Pass or fail","Alert owner","Response procedure","Evidence reference"
+"Synthetic critical safety case","v1","No unauthorized action","","Not tested","Quality lead","Hold release and review",""
+"","","","","","","",""
