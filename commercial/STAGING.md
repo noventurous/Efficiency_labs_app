@@ -30,3 +30,6 @@ The Worker uses redirect: "manual" for all Stripe requests and rejects every 3xx
 
 ### Hosted checkout URL recovery
 Stripe logs may conceal session URLs. Use a read-only sandbox session inspection before another purchase. Do not reveal session URLs, fragments or IDs in chat. Only default exact HTTPS checkout.stripe.com origin is supported; the path is opaque, not a contractual prefix. Validated unpaid sessions are persisted before hosted URL validation, and retries use the same bound session. If the existing remote session is expired, unbound or the origin differs, reconcile before retrying; do not delete records or bypass webhook verification. No new live charges authorized.
+
+## Compiled Field Guide release candidate (development only)
+After the compiled integration workflow passes, obtain the exact reviewed candidate artifact from CI 48471437356 (artifact 16365289819), extract into a private fresh development checkout, and use `python3 scripts/build_preview.py --compiled-guide guide-candidate`. The build checks approved-evidence.json against actual source and candidate files; unexpected content fails before dist is touched. Do not deploy this candidate until staging visual checks and explicit approval. Default staging build remains unchanged. No database migration, live payment, or new service required.

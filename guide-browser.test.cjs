@@ -28,4 +28,4 @@ withBrowser(async(page,url,assert)=>{
  const bytes=await fs.readFile(await png.path());assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(bytes.length>10000);
  if(candidate)assert.deepEqual(external,[],'Unexpected network dependency');
  console.log('All six full Field Guide modules rendered; SVG and PNG downloads passed.');
-},candidate?{root:require('node:path').join(__dirname,'guide-candidate')}:{}).catch(e=>{console.error(e);process.exitCode=1});
+},candidate?{root:require('node:path').join(__dirname,process.env.GUIDE_TEST_ROOT||'guide-candidate')}:{}).catch(e=>{console.error(e);process.exitCode=1});

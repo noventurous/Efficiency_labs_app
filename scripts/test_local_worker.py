@@ -41,3 +41,13 @@ with urlopen(ORIGIN+"/api/health",timeout=3) as response:
 for path in ("/_headers", "/commercial/worker.mjs", "/commercial/migrations/0001_foundation.sql", "/wrangler.local.json", "/.gitignore", "/customer-browser.test.cjs"):
     assert get(path)[0] == 404, path
 print("Local Worker routing, disabled commercial access and private-file exclusion passed.")
+
+import os
+if os.environ.get("COMPILED_GUIDE_DIR"):
+    status,body=get("/field-guide-full.html")
+    assert status==200 and b'src="field-guide.js"' in body and b'type="text/babel"' not in body
+    for path in ("/field-guide.js","/field-guide.css","/vendor/lucide.js","/vendor/react.production.min.js","/vendor/react-dom.production.min.js","/vendor/lucide-LICENSE"):
+        assert get(path)[0]==200,path
+    for path in ("/build-evidence.json","/commercial/guide-build/package-lock.json","/commercial/guide-build/approved-evidence.json","/guide-candidate/field-guide.js"):
+        assert get(path)[0]==404,path
+    print("Compiled guide actual local Worker asset boundary passed.")

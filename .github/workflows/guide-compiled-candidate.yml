@@ -9,7 +9,7 @@ permissions:
 jobs:
   compile-and-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run six-module and export regression with external requests blocked
         run: GUIDE_CANDIDATE=1 node guide-browser.test.cjs
+      - name: Verify approved compiled release assets and tamper rejection
+        run: COMPILED_GUIDE_DIR=guide-candidate python3 scripts/test_build_preview.py
+      - name: Test compiled release directory with network blocked
+        run: GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist node guide-browser.test.cjs
+      - run: npm install --prefix commercial --no-package-lock --ignore-scripts
+      - name: Verify compiled asset boundary on local Worker
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          COMPILED_GUIDE_DIR: guide-candidate
+        run: |
+          npx --yes wrangler@4.171.0 dev --local --config wrangler.local.json --ip 127.0.0.1 --port 8787 > /tmp/worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/worker.log' EXIT
+          python3 scripts/test_local_worker.py
       - name: Store candidate and build evidence (not deployed)
         if: always()
         uses: actions/upload-artifact@v4

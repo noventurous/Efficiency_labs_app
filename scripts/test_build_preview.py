@@ -1,10 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import build,PUBLIC
-root=build()
+from build_preview import build,PUBLIC,COMPILED_EXTRA
+import os
+candidate=os.environ.get('COMPILED_GUIDE_DIR')
+root=build(candidate)
 files={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
-assert files==set(PUBLIC)|{".nojekyll"}
+assert files==set(PUBLIC)|{".nojekyll"}|(set(COMPILED_EXTRA) if candidate else set())
 assert not any(n.startswith(("commercial/",".github/","scripts/")) or n.endswith((".cjs",".mjs",".sql",".md")) for n in files)
 assert (root/"auditpilot/config.js").read_text().count("STRIPE_")==4
 assert "buy.stripe.com/" not in (root/"auditpilot/config.js").read_text()
@@ -44,3 +46,19 @@ for h in ("X-Content-Type-Options: nosniff","X-Frame-Options: DENY","frame-ances
     assert h in headers,h
 assert "Cloudflare D1" in (root/"methodology.html").read_text()
 assert "No accounts or payment enforcement in this preview" not in (root/"methodology.html").read_text()
+
+if candidate:
+    import tempfile,shutil
+    shell=(root/"field-guide-full.html").read_text()
+    assert 'type="text/babel"' not in shell and 'https://cdn.tailwindcss.com' not in shell and 'https://unpkg.com/' not in shell
+    assert 'src="field-guide.js"' in shell and 'href="field-guide.css"' in shell
+    assert not (root/"build-evidence.json").exists()
+    with tempfile.TemporaryDirectory() as tmp:
+        altered=Path(tmp)/"candidate"
+        shutil.copytree(candidate,altered)
+        with (altered/"field-guide.js").open("a") as f: f.write("\n// tampered")
+        try: build(altered)
+        except RuntimeError as exc: assert "hash mismatch" in str(exc)
+        else: raise AssertionError("Accepted altered compiled asset")
+        assert (root/"field-guide-full.html").read_text()==shell
+    print("Approved compiled guide release boundary and tamper rejection passed.")

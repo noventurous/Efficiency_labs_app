@@ -1,0 +1,46 @@
+{
+  "sourceSha256": "7460734c6b959eeb82dd7032174dbed8bedf7abba24d83bc1aa798aade82367e",
+  "lockSha256": "9bddf36a09b58ada0bab9779beefbc9093dfd79ff8f892ee0d1068bf7012fe6e",
+  "files": [
+    {
+      "path": "field-guide-full.html",
+      "sha256": "991d3722510dcffc29496dd356a5fd1b1d8301f98b83f2c296c1c7b0e508620b"
+    },
+    {
+      "path": "field-guide.js",
+      "sha256": "8caf365a420fc5c1bd1bac3063200e42a50b865099f67ae9535a596742b80033"
+    },
+    {
+      "path": "field-guide.css",
+      "sha256": "3aa7106b4639538335d337cbfa4dd0399beaa6036ec7fbdade50c0761b25fea2"
+    },
+    {
+      "path": "site-navigation.css",
+      "sha256": "7c4d3e18feb9e55ed8498341220eb5aa60a7d2fc3cce2db672ee3ede094c2d14"
+    },
+    {
+      "path": "vendor/lucide-LICENSE",
+      "sha256": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc"
+    },
+    {
+      "path": "vendor/lucide.js",
+      "sha256": "3411692820cb8d47543f69496aa25fd603a358f4498046f41c508a5a3342210e"
+    },
+    {
+      "path": "vendor/react-LICENSE",
+      "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+    },
+    {
+      "path": "vendor/react-dom-LICENSE",
+      "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+    },
+    {
+      "path": "vendor/react-dom.production.min.js",
+      "sha256": "35f4f974f4b2bcd44da73963347f8952e341f83909e4498227d4e26b98f66f0d"
+    },
+    {
+      "path": "vendor/react.production.min.js",
+      "sha256": "d949f1c3687aedadcedac85261865f29b17cd273997e7f6b2bfc53b2f9d4c4dd"
+    }
+  ]
+}
