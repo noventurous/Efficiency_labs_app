@@ -1,13 +1,15 @@
 const {withBrowser}=require('./browser-helper.cjs');
 const fs=require('node:fs/promises');
 const candidate=process.env.AUDITPILOT_LOCAL_PDF==='1';
+const offline=process.env.AUDITPILOT_LOCAL_OCR==='1';
+if(offline&&!candidate)throw Error('Local OCR test requires candidate');
 const netlog=process.env.AUDITPILOT_NETLOG;
 withBrowser(async(page,url,assert)=>{
  const externalPDF=[];
  let pdfPhase=true;
  if(candidate)await page.route('**/*',route=>{
   const target=route.request().url();
-  if(pdfPhase&&!target.startsWith(url)&&!target.startsWith('blob:')&&!target.startsWith('data:')){
+  if((pdfPhase||offline)&&!target.startsWith(url)&&!target.startsWith('blob:')&&!target.startsWith('data:')){
    externalPDF.push(target);return route.abort();
   }
   return route.continue();
@@ -30,5 +32,6 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('[data-field=date]').first().inputValue(),'2026-11-02');
  assert.match(await page.locator('[data-field=amount]').first().inputValue(),/600\.00/);
  await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});assert.equal(await page.locator('#items').innerText(),'1');
+ if(offline)assert.deepEqual(externalPDF,[],'Local media attempted external requests');
  console.log('Real OCR library recognized the synthetic receipt; verified vendor, date and total.');
 },{...(candidate?{root:require('node:path').join(__dirname,'dist')}:{}),launchArgs:netlog?['--log-net-log='+require('node:path').resolve(netlog)]:[]}).catch(e=>{console.error(e);process.exitCode=1});

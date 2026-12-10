@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const types={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png'};
+const types={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.wasm':'application/wasm','.gz':'application/octet-stream'};
 async function withBrowser(test,{root=__dirname,guidePolicy=null,launchArgs=[]}={}){
  root=path.resolve(root);
  const server=http.createServer((req,res)=>{

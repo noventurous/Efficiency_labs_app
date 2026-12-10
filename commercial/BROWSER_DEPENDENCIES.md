@@ -36,3 +36,5 @@ Release integration passed 48476515799; baseline and advisory workflows passed 4
 
 ## AuditPilot runtime increment
 Field Guide CSP, baseline and advisory gates passed (48477513662, 48477513609, 48477513596). See commercial/AUDITPILOT_RUNTIME.md for synthetic Chromium network trace and isolated local PDF build. CI pending; OCR resource paths and license provenance still require inspection. No deployment or public source change.
+
+AuditPilot runtime candidate passed (48482372950); actual sanitized trace reviewed, 11 baseline vs four OCR-only external resource combinations after local PDF. Offline OCR candidate and evidence checks added, pending CI. See AUDITPILOT_RUNTIME.md.

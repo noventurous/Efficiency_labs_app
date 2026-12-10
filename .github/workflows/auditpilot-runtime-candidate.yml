@@ -9,7 +9,7 @@ permissions:
 jobs:
   media-provenance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,9 +35,15 @@ jobs:
         run: |
           AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/auditpilot-candidate.json" node auditpilot-media.test.cjs
           python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/auditpilot-candidate.json" candidate-media-network.json --local-pdf
+      - name: Assemble and exercise fully local media candidate
+        run: |
+          python3 scripts/build_preview.py
+          AUDITPILOT_LOCAL_OCR=1 node commercial/auditpilot-build/build.mjs
+          AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/auditpilot-offline.json" node auditpilot-media.test.cjs
+          python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/auditpilot-offline.json" offline-media-network.json --offline-media
       - name: Remove raw network logs (including failure paths)
         if: always()
-        run: rm -f "$RUNNER_TEMP/auditpilot-baseline.json" "$RUNNER_TEMP/auditpilot-candidate.json"
+        run: rm -f "$RUNNER_TEMP/auditpilot-baseline.json" "$RUNNER_TEMP/auditpilot-candidate.json" "$RUNNER_TEMP/auditpilot-offline.json"
       - name: Retain sanitized reports and PDF candidate evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,6 +52,7 @@ jobs:
           path: |
             baseline-media-network.json
             candidate-media-network.json
+            offline-media-network.json
             commercial/auditpilot-build/package-lock.json
             commercial/auditpilot-build/candidate-evidence.json
             dist/auditpilot/config.js
