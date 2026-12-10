@@ -7,3 +7,5 @@ node_modules/
 !.env.example
 
 wrangler.staging.json
+
+guide-candidate/

@@ -24,3 +24,6 @@ Migration sequence:
 Tailwind documentation: https://v3.tailwindcss.com/docs/installation/play-cdn (development only).
 Babel documentation: https://babeljs.io/docs/babel-standalone.html.
 No new production service or cost authorized. This is a separate review gate, not a replacement for the existing five application suites.
+
+## Compiled candidate (2026-12-09)
+Existing application and browser advisory workflows passed for e4d7e99 (48370803444 and 48370804594). The exact audit report and licence metadata still require inspection. New isolated candidate builds original JSX using the same Babel standalone version at build time, compiles Tailwind 3.4.17 CSS, and copies same-version React/ReactDOM and Lucide browser assets plus runtime licence texts from npm packages. It preserves the original source and normal preview/deployment path. The candidate workflow resolves a lockfile, records SHA-256 evidence and tests all six modules, SVG/PNG downloads, representative styles/icons and absence of external requests. First-run CI and visual parity are pending; pin reviewed lockfile and validate asset provenance before release integration. Candidate is not production-ready or deployed. Tailwind 3.4.17 selected provisionally to match the existing v3 utility syntax; no claim of pixel parity. Existing Clerk and AuditPilot external resources are outside this change.

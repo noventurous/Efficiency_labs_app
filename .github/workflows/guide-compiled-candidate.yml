@@ -1,0 +1,38 @@
+name: Field Guide compiled candidate
+on:
+  pull_request:
+  push:
+    branches: [unified-studio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve pinned direct build dependencies
+        working-directory: commercial/guide-build
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-fund
+          npm ci --ignore-scripts --no-fund
+      - name: Compile isolated candidate
+        run: npm run build --prefix commercial/guide-build
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Run six-module and export regression with external requests blocked
+        run: GUIDE_CANDIDATE=1 node guide-browser.test.cjs
+      - name: Store candidate and build evidence (not deployed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-guide-candidate
+          path: |
+            guide-candidate/
+            commercial/guide-build/package-lock.json
+          retention-days: 14
+          if-no-files-found: warn
