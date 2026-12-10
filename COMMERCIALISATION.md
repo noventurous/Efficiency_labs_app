@@ -60,3 +60,5 @@ Enterprise SSO, advanced multi-user hierarchy, server storage of raw receipts, m
 
 ## Production pilot engineering increment
 Production identity and one-time live Stripe paths implemented behind immutable fresh-DB boundary, required rate limits, explicit fixed total/tax approval and restricted pilot cohort. Live webhook switch separate from sales switch so refunds remain processable during sales pause. No live provider calls, deployment or owner approvals. Synthetic tests added; CI pending. See commercial/LAUNCH.md once consolidated handoff is committed. Existing staging behavior and records must remain unchanged.
+
+Consolidated launch candidate workflow, opt-in AuditPilot report-only CSP and local enforcement test, minimal 5xx-only operational logging and single owner acceptance/policy handoff committed. New combined CI pending. See commercial/LAUNCH.md. No production activation, legal approval or actual recovery claimed.

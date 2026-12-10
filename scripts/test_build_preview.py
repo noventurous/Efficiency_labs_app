@@ -70,7 +70,7 @@ if candidate:
     for route in ("/field-guide-full.html","/field-guide-full"):
         assert route+"\n  Content-Security-Policy-Report-Only: "+policy in headers
 else:
-    assert "Content-Security-Policy-Report-Only:" not in headers
+    assert "/field-guide-full.html\n  Content-Security-Policy-Report-Only:" not in headers
 assert "script-src 'self'" in policy and "connect-src 'none'" in policy
 assert "'unsafe-eval'" not in policy
 
@@ -89,3 +89,9 @@ if media:
         else: raise AssertionError("Accepted altered local media")
         assert (root/"auditpilot/config.js").read_text()==config
     print("Approved local media release boundary and tamper rejection passed.")
+
+if media:
+    policy=(Path(__file__).resolve().parent.parent/"commercial/auditpilot-build/csp.txt").read_text().strip()
+    for route in ("/auditpilot/","/auditpilot","/auditpilot/index.html","/auditpilot/vendor/ocr/worker.min.js"):
+        assert route+"\n  Content-Security-Policy-Report-Only: "+policy in headers
+    assert "'unsafe-eval'" not in policy and "'wasm-unsafe-eval'" in policy

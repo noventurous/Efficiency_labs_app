@@ -137,6 +137,13 @@ def build(compiled_guide=None,local_media=None):
         with (dest/"_headers").open("a",encoding="utf-8") as headers:
             for route in ("/field-guide-full.html","/field-guide-full"):
                 headers.write("\n"+route+"\n  Content-Security-Policy-Report-Only: "+policy+"\n")
+    if media:
+        policy=(ROOT/"commercial/auditpilot-build/csp.txt").read_text().strip()
+        if not policy or "\n" in policy or "\r" in policy:
+            raise RuntimeError("Invalid local media policy")
+        with (dest/"_headers").open("a",encoding="utf-8") as headers:
+            for route in ("/auditpilot/","/auditpilot","/auditpilot/index.html","/auditpilot/vendor/ocr/worker.min.js"):
+                headers.write("\n"+route+"\n  Content-Security-Policy-Report-Only: "+policy+"\n")
     (dest/".nojekyll").touch()
     return dest
 if __name__=="__main__":

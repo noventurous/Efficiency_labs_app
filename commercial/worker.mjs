@@ -9,7 +9,7 @@ import {deploymentMode,identityKeyValid,verifyDeployment} from './deployment-bou
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'}});
 const fail=(status,code)=>reply({error:code},status);
 export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.fetch(input,init)}={}){
- return {async fetch(request,env){
+ const route=async(request,env)=>{
   const url=new URL(request.url),path=url.pathname;
   if(path!=='/api'&&!path.startsWith('/api/')){
    if(env.ASSETS)return env.ASSETS.fetch(request);
@@ -76,6 +76,20 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    // Do not include tokens, request bodies, SQL diagnostics or customer identifiers in logs.
    return fail(503,'service_unavailable');
   }
+ };
+ return {async fetch(request,env){
+  const start=Date.now();
+  const response=await route(request,env);
+  if(env.OPS_LOG_ENABLED==='true'&&response.status>=500){
+   const path=new URL(request.url).pathname;
+   // Fixed route categories only; never log URLs, query strings, account IDs,
+   // bodies, credentials, IPs or upstream responses. No third-party collector.
+   if(path==='/api'||path.startsWith('/api/')){
+    const group=path.startsWith('/api/stripe/')?'payment-webhook':path.endsWith('-checkout')?'checkout':path.startsWith('/api/accounts')?'account':path==='/api/config'?'identity-config':'other';
+    console.error(JSON.stringify({event:'el_api_failure',group,status:response.status,durationMs:Math.max(0,Date.now()-start)}));
+   }
+  }
+  return response;
  }};
 }
 export default createWorker();

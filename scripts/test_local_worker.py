@@ -59,7 +59,7 @@ if os.environ.get("COMPILED_GUIDE_DIR"):
         with urlopen(ORIGIN+path,timeout=3) as response:
             assert response.headers.get("Content-Security-Policy-Report-Only")==expected,path
             assert "frame-ancestors 'none'" in response.headers.get("Content-Security-Policy",""),path
-    for path in ("/customer.html","/auditpilot/index.html","/index.html"):
+    for path in ("/customer.html","/index.html")+(() if os.environ.get("LOCAL_MEDIA_DIR") else ("/auditpilot/index.html",)):
         with urlopen(ORIGIN+path,timeout=3) as response:
             assert response.headers.get("Content-Security-Policy-Report-Only") is None,path
     print("Report-only CSP scoped to compiled Field Guide routes; other pages unaffected.")
@@ -75,3 +75,11 @@ if os.environ.get("LOCAL_MEDIA_DIR"):
     for path in ("/commercial/auditpilot-build/approved-evidence.json","/commercial/auditpilot-build/package-lock.json","/commercial/auditpilot-build/build.mjs","/auditpilot/vendor/candidate-evidence.json"):
         assert get(path)[0]==404,path
     print("Local Worker served all 21 exact reviewed media assets; private build files excluded.")
+
+if os.environ.get("LOCAL_MEDIA_DIR"):
+    from pathlib import Path
+    policy=(Path(__file__).resolve().parent.parent/"commercial/auditpilot-build/csp.txt").read_text().strip()
+    for path in ("/auditpilot/","/auditpilot/index.html","/auditpilot/vendor/ocr/worker.min.js"):
+        with urlopen(ORIGIN+path,timeout=5) as response:
+            assert response.headers.get("Content-Security-Policy-Report-Only")==policy,path
+    print("AuditPilot report-only policy present on local Worker page and OCR worker.")

@@ -4,8 +4,12 @@ const candidate=process.env.AUDITPILOT_LOCAL_PDF==='1';
 const offline=process.env.AUDITPILOT_LOCAL_OCR==='1';
 if(offline&&!candidate)throw Error('Local OCR test requires candidate');
 const netlog=process.env.AUDITPILOT_NETLOG;
+const enforce=process.env.AUDITPILOT_CSP_ENFORCE==='1';
+if(enforce&&!offline)throw Error('CSP requires local media');
+const mediaPolicy=enforce?require('node:fs').readFileSync(require('node:path').join(__dirname,'commercial/auditpilot-build/csp.txt'),'utf8').trim():null;
 withBrowser(async(page,url,assert)=>{
  const externalPDF=[];
+ if(enforce)await page.addInitScript(()=>{window.__mediaViolations=[];document.addEventListener('securitypolicyviolation',e=>window.__mediaViolations.push({directive:e.effectiveDirective,blocked:e.blockedURI}));});
  let pdfPhase=true;
  if(candidate)await page.route('**/*',route=>{
   const target=route.request().url();
@@ -33,5 +37,6 @@ withBrowser(async(page,url,assert)=>{
  assert.match(await page.locator('[data-field=amount]').first().inputValue(),/600\.00/);
  await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});assert.equal(await page.locator('#items').innerText(),'1');
  if(offline)assert.deepEqual(externalPDF,[],'Local media attempted external requests');
+ if(enforce)assert.deepEqual(await page.evaluate(()=>window.__mediaViolations),[],'Legitimate media violated CSP');
  console.log('Real OCR library recognized the synthetic receipt; verified vendor, date and total.');
-},{...(candidate?{root:require('node:path').join(__dirname,'dist')}:{}),launchArgs:netlog?['--log-net-log='+require('node:path').resolve(netlog)]:[]}).catch(e=>{console.error(e);process.exitCode=1});
+},{...(candidate?{root:require('node:path').join(__dirname,'dist')}:{}),mediaPolicy,launchArgs:netlog?['--log-net-log='+require('node:path').resolve(netlog)]:[]}).catch(e=>{console.error(e);process.exitCode=1});

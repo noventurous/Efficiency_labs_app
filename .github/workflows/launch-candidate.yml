@@ -1,0 +1,72 @@
+name: Consolidated launch candidate
+on:
+  pull_request:
+  push:
+    branches: [unified-studio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve and compile reviewed assets
+        run: |
+          for dir in guide-build auditpilot-build; do
+            npm install --prefix "commercial/$dir" --package-lock-only --ignore-scripts --no-fund
+            npm ci --prefix "commercial/$dir" --ignore-scripts --no-fund
+            npm audit --prefix "commercial/$dir" --omit=dev --audit-level=high
+          done
+          npm run build --prefix commercial/guide-build
+          python3 scripts/build_preview.py
+          AUDITPILOT_LOCAL_OCR=1 node commercial/auditpilot-build/build.mjs
+          python3 -c 'import json,pathlib,hashlib; p=pathlib.Path("commercial/auditpilot-build"); assert json.loads((p/"candidate-evidence.json").read_text())==json.loads((p/"approved-evidence.json").read_text()); assert hashlib.sha256((p/"package-lock.json").read_bytes()).hexdigest()==json.loads((p/"approved-evidence.json").read_text())["lockSha256"]'
+          mkdir "$RUNNER_TEMP/reviewed-media"
+          cp dist/auditpilot/config.js "$RUNNER_TEMP/reviewed-media/"
+          cp -r dist/auditpilot/vendor "$RUNNER_TEMP/reviewed-media/"
+          COMPILED_GUIDE_DIR=guide-candidate LOCAL_MEDIA_DIR="$RUNNER_TEMP/reviewed-media" python3 scripts/test_build_preview.py
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test assembled guide and local media under candidate CSP
+        run: |
+          GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist GUIDE_CSP_ENFORCE=1 node guide-browser.test.cjs
+          AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_CSP_ENFORCE=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/combined-netlog.json" node auditpilot-media.test.cjs
+          python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/combined-netlog.json" combined-network.json --offline-media
+      - run: npm install --prefix commercial --no-package-lock --ignore-scripts
+      - name: Verify backend and production pilot without contacting providers
+        run: |
+          npm test --prefix commercial
+          node --experimental-sqlite commercial/test-live-pilot.mjs
+          node commercial/test-stripe-signature.mjs
+          npx --yes wrangler@4.171.0 d1 migrations apply DB --local --config wrangler.local.json
+      - name: Verify combined release through local Worker
+        run: |
+          npx --yes wrangler@4.171.0 dev --local --config wrangler.local.json --ip 127.0.0.1 --port 8787 > /tmp/worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/worker.log' EXIT
+          COMPILED_GUIDE_DIR=guide-candidate LOCAL_MEDIA_DIR="$RUNNER_TEMP/reviewed-media" python3 scripts/test_local_worker.py
+      - name: Record release manifest
+        run: |
+          python3 -c 'import pathlib,hashlib,json,os; p=pathlib.Path("dist"); print(json.dumps({"commit":os.environ["GITHUB_SHA"],"files":[{"path":str(f.relative_to(p)),"sha256":hashlib.sha256(f.read_bytes()).hexdigest()} for f in sorted(p.rglob("*")) if f.is_file()]},indent=2))' > release-manifest.json
+      - name: Publish tested staging artifact, not deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-candidate
+          path: |
+            dist/
+            release-manifest.json
+            combined-network.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error
+      - name: Remove temporary network logs
+        if: always()
+        run: rm -f "$RUNNER_TEMP/combined-netlog.json"
