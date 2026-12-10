@@ -62,3 +62,13 @@ if candidate:
         else: raise AssertionError("Accepted altered compiled asset")
         assert (root/"field-guide-full.html").read_text()==shell
     print("Approved compiled guide release boundary and tamper rejection passed.")
+
+policy=(Path(__file__).resolve().parent.parent/"commercial/guide-build/csp.txt").read_text().strip()
+if candidate:
+    assert headers.count("Content-Security-Policy-Report-Only: "+policy)==2
+    for route in ("/field-guide-full.html","/field-guide-full"):
+        assert route+"\n  Content-Security-Policy-Report-Only: "+policy in headers
+else:
+    assert "Content-Security-Policy-Report-Only:" not in headers
+assert "script-src 'self'" in policy and "connect-src 'none'" in policy
+assert "'unsafe-eval'" not in policy

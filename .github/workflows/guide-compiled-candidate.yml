@@ -30,6 +30,8 @@ jobs:
         run: COMPILED_GUIDE_DIR=guide-candidate python3 scripts/test_build_preview.py
       - name: Test compiled release directory with network blocked
         run: GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist node guide-browser.test.cjs
+      - name: Exercise restrictive CSP in browser before remote enforcement
+        run: GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist GUIDE_CSP_ENFORCE=1 node guide-browser.test.cjs
       - run: npm install --prefix commercial --no-package-lock --ignore-scripts
       - name: Verify compiled asset boundary on local Worker
         env:

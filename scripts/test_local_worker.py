@@ -51,3 +51,15 @@ if os.environ.get("COMPILED_GUIDE_DIR"):
     for path in ("/build-evidence.json","/commercial/guide-build/package-lock.json","/commercial/guide-build/approved-evidence.json","/guide-candidate/field-guide.js"):
         assert get(path)[0]==404,path
     print("Compiled guide actual local Worker asset boundary passed.")
+
+if os.environ.get("COMPILED_GUIDE_DIR"):
+    from pathlib import Path
+    expected=(Path(__file__).resolve().parent.parent/"commercial/guide-build/csp.txt").read_text().strip()
+    for path in ("/field-guide-full.html","/field-guide-full"):
+        with urlopen(ORIGIN+path,timeout=3) as response:
+            assert response.headers.get("Content-Security-Policy-Report-Only")==expected,path
+            assert "frame-ancestors 'none'" in response.headers.get("Content-Security-Policy",""),path
+    for path in ("/customer.html","/auditpilot/index.html","/index.html"):
+        with urlopen(ORIGIN+path,timeout=3) as response:
+            assert response.headers.get("Content-Security-Policy-Report-Only") is None,path
+    print("Report-only CSP scoped to compiled Field Guide routes; other pages unaffected.")
