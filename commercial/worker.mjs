@@ -5,6 +5,7 @@ import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
 import {enforceAccountRateLimit} from './rate-limit.mjs';
+import {deploymentMode,identityKeyValid,verifyDeployment} from './deployment-boundary.mjs';
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'}});
 const fail=(status,code)=>reply({error:code},status);
 export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.fetch(input,init)}={}){
@@ -19,14 +20,17 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(env.ACCOUNTS_ENABLED!=='true')return reply({enabled:false});
    try{
     const cfg=authConfig(env),key=env.CLERK_PUBLISHABLE_KEY;
-    if(url.origin!==cfg.origin||typeof key!=='string'||!/^pk_test_[A-Za-z0-9_+=/-]+$/.test(key)||atob(key.slice(8)).replace(/\$$/,'')!==new URL(cfg.issuer).host)
+    if(url.origin!==cfg.origin||!identityKeyValid(env,key,cfg.issuer))
      return fail(503,'identity_not_configured');
-    return reply({enabled:true,issuer:cfg.issuer,publishableKey:key});
+    const mode=await verifyDeployment(env);
+    return reply({enabled:true,issuer:cfg.issuer,publishableKey:key,...(mode==='production'?{mode:'production'}:{})});
    }catch{return fail(503,'identity_not_configured')}
   }
   try{
    if(env.ACCOUNTS_ENABLED!=='true')return fail(503,'accounts_disabled');
-   if(path==='/api/stripe/test-webhook'){
+   const mode=await verifyDeployment(env),billingMode=mode==='production'?'live':'test';
+   if(['/api/stripe/test-webhook','/api/stripe/live-webhook'].includes(path)){
+    if(path!=='/api/stripe/'+billingMode+'-webhook')return fail(404,'not_found');
     if(request.method!=='POST'||url.origin!==authConfig(env).origin)return fail(403,'webhook_denied');
     return reply(await fulfillTestCheckout(new CustomerStore(env.DB),request,env,stripeFetch));
    }
@@ -41,13 +45,14 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
    if(path==='/api/operations/summary'&&request.method==='GET')return reply(await operationsSummary(store,principal,env));
-   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal)$/.exec(path);
+   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal|live-portal)$/.exec(path);
    if(privacy){
-    if(privacy[2]==='workspace-export'&&request.method==='GET')return reply(await exportWorkspace(store,principal,privacy[1]));
+    if(privacy[2]==='workspace-export'&&request.method==='GET')return reply(await exportWorkspace(store,principal,privacy[1],billingMode));
     if(privacy[2]==='deletion-request'&&request.method==='POST')return reply({request:await requestDeletion(store,principal,privacy[1],request)},202);
-    if(privacy[2]==='test-portal'&&request.method==='POST')return reply(await createTestPortal(store,principal,privacy[1],env,stripeFetch));
+    if(privacy[2]===billingMode+'-portal'&&request.method==='POST')return reply(await createTestPortal(store,principal,privacy[1],env,stripeFetch));
    }
-   const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/test-checkout$/.exec(path);
+   const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/(test-checkout|live-checkout)$/.exec(path);
+   if(checkout&&checkout[2]!==billingMode+'-checkout')return fail(404,'not_found');
    if(checkout&&request.method==='GET')return reply(await testBillingStatus(store,principal,checkout[1],env));
    if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch));
    const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);

@@ -1,7 +1,7 @@
 import {HttpError} from './identity.mjs';
 const owner="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
 const now=()=>Math.floor(Date.now()/1000);
-export async function exportWorkspace(store,principal,account){
+export async function exportWorkspace(store,principal,account,mode='test'){
  await store.requireOwner(principal,account);
  const auth=[account,principal.issuer,principal.subject];
  const [snapshots,entitlements,purchases,requests,actions]=await Promise.all([
@@ -12,7 +12,7 @@ export async function exportWorkspace(store,principal,account){
   store.statement("SELECT project_code,control_id,snapshot_id,state,owner_role,due_date,evidence_ref,revision,updated_at FROM assurance_actions WHERE account_id=? AND "+owner+" ORDER BY project_code,control_id LIMIT 1000",account,...auth).all()
  ]);
  await store.requireOwner(principal,account);
- return {schema:'efficiency-labs-workspace-export-v1',exportedAt:now(),workspace:account,snapshots:(snapshots.results||[]).map(({controls_json,...r})=>({...r,controls:JSON.parse(controls_json)})),entitlements:entitlements.results||[],testPurchases:purchases.results||[],privacyRequests:requests.results||[],improvementActions:actions.results||[],limitations:'Workspace data only. Identity-provider records, Stripe records, local browser data and other members’ identity details are not included. Entitlements are capped at 1000 records.'};
+ return {schema:'efficiency-labs-workspace-export-v1',exportedAt:now(),workspace:account,snapshots:(snapshots.results||[]).map(({controls_json,...r})=>({...r,controls:JSON.parse(controls_json)})),entitlements:entitlements.results||[],...(mode==='live'?{purchases:purchases.results||[],mode:'live'}:{testPurchases:purchases.results||[]}),privacyRequests:requests.results||[],improvementActions:actions.results||[],limitations:'Workspace data only. Identity-provider records, Stripe records, local browser data and other members’ identity details are not included. Entitlements are capped at 1000 records.'};
 }
 export async function requestDeletion(store,principal,account,request){
  await store.requireOwner(principal,account);

@@ -1,12 +1,19 @@
 import {HttpError,authConfig} from './identity.mjs';
 import {verifyStripeEvent} from './stripe-signature.mjs';
+import {production} from './deployment-boundary.mjs';
 const SKU='assurance-professional',AMOUNT=14900,CURRENCY='cad';
 const now=()=>Math.floor(Date.now()/1000);
 const identifier=(value,prefix)=>typeof value==='string'&&value.startsWith(prefix)&&/^[A-Za-z0-9_]{5,200}$/.test(value);
-function configuration(env){
- if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
- if(!identifier(env.STRIPE_TEST_SECRET_KEY,'sk_test_')||typeof env.STRIPE_TEST_WEBHOOK_SECRET!=='string'||!env.STRIPE_TEST_WEBHOOK_SECRET.startsWith('whsec_')||!identifier(env.STRIPE_TEST_PRICE_PROFESSIONAL,'price_')||!identifier(env.STRIPE_TEST_PRODUCT_PROFESSIONAL,'prod_'))throw new HttpError(503,'stripe_not_configured');
- return {key:env.STRIPE_TEST_SECRET_KEY,price:env.STRIPE_TEST_PRICE_PROFESSIONAL,product:env.STRIPE_TEST_PRODUCT_PROFESSIONAL,origin:authConfig(env).origin};
+function configuration(env,{webhook=false}={}){
+ const live=production(env),prefix=live?'STRIPE_LIVE_':'STRIPE_TEST_',mode=live?'live':'test';
+ if(live){
+  // Separate webhook switch keeps refunds/disputes deliverable while new sales are paused.
+  if(env.STRIPE_LIVE_WEBHOOKS_ENABLED!=='true'||(!webhook&&env.STRIPE_LIVE_ENABLED!=='true'))throw new HttpError(503,'live_checkout_disabled');
+  if(env.STRIPE_LIVE_APPROVED_AMOUNT!=='14900'||env.STRIPE_LIVE_TAX_POLICY!=='approved_fixed_total')throw new HttpError(503,'live_offer_not_approved');
+ }else if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
+ const key=env[prefix+'SECRET_KEY'],secret=env[prefix+'WEBHOOK_SECRET'],price=env[prefix+'PRICE_PROFESSIONAL'],product=env[prefix+'PRODUCT_PROFESSIONAL'];
+ if(!identifier(key,live?'sk_live_':'sk_test_')||typeof secret!=='string'||!secret.startsWith('whsec_')||secret.length<16||!identifier(price,'price_')||!identifier(product,'prod_'))throw new HttpError(503,'stripe_not_configured');
+ return {key,secret,price,product,origin:authConfig(env).origin,live,mode,sessionPrefix:live?'cs_live_':'cs_test_',portal:env[prefix+'PORTAL_CONFIGURATION']};
 }
 async function stripe(cfg,fetcher,path,fields,key){
  const headers={Authorization:'Bearer '+cfg.key,'Stripe-Version':'2025-09-30.clover'};
@@ -26,12 +33,17 @@ async function stripe(cfg,fetcher,path,fields,key){
  }
  let value;try{value=await res.json()}catch{throw new HttpError(503,'stripe_'+stage+'_invalid_response')}
  if(!value||typeof value!=='object'||Array.isArray(value))throw new HttpError(503,'stripe_'+stage+'_invalid_response');
- if(value.livemode===true)throw new HttpError(503,'stripe_mode_mismatch');
+ if(typeof value.livemode==='boolean'&&value.livemode!==cfg.live)throw new HttpError(503,'stripe_mode_mismatch');
  return value;
 }
 const ownerSql="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
 
 export function requireSandboxOperator(principal,env){
+ if(production(env)){
+  const cohort=typeof env.STRIPE_LIVE_COHORT==='string'?env.STRIPE_LIVE_COHORT.split(','):[];
+  if(cohort.length<1||cohort.length>50||cohort.some(s=>!/^user_[A-Za-z0-9_-]{1,180}$/.test(s))||!cohort.includes(principal.subject)||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'pilot_cohort_required');
+  return;
+ }
  if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
  // Sandbox checkout is restricted to the designated tester even if a public
  // staging account can register. A customer owner is not a platform operator.
@@ -53,9 +65,9 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
  // No client-supplied price, amount, destination, account metadata or return URL.
  const p=await stripe(cfg,fetcher,'prices/'+cfg.price);
- if(p.id!==cfg.price||p.product!==cfg.product||p.livemode!==false||p.active!==true||p.type!=='one_time'||p.currency!==CURRENCY||p.unit_amount!==AMOUNT)throw new HttpError(503,'price_mismatch');
+ if(p.id!==cfg.price||p.product!==cfg.product||p.livemode!==cfg.live||p.active!==true||p.type!=='one_time'||p.currency!==CURRENCY||p.unit_amount!==AMOUNT)throw new HttpError(503,'price_mismatch');
  const configuredProduct=await stripe(cfg,fetcher,'products/'+cfg.product);
- if(configuredProduct.id!==cfg.product||configuredProduct.livemode!==false||configuredProduct.active!==true)throw new HttpError(503,'product_mismatch');
+ if(configuredProduct.id!==cfg.product||configuredProduct.livemode!==cfg.live||configuredProduct.active!==true)throw new HttpError(503,'product_mismatch');
  let order=await store.statement('SELECT * FROM test_checkout_orders WHERE account_id=? AND sku=?',account,SKU).first();
  if(!order){
   const id=crypto.randomUUID(),t=now();
@@ -71,8 +83,8 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
  await store.requireOwner(principal,account);
  let customer=await store.statement('SELECT stripe_customer_id FROM billing_customers WHERE account_id=?',account).first();
  if(!customer){
-  const c=await stripe(cfg,fetcher,'customers',{'metadata[el_account]':account},'el-test-customer-'+order.id);
-  if(!identifier(c.id,'cus_')||c.livemode!==false||c.metadata?.el_account!==account)throw new HttpError(503,'customer_mismatch');
+  const c=await stripe(cfg,fetcher,'customers',{'metadata[el_account]':account},'el-'+cfg.mode+'-customer-'+order.id);
+  if(!identifier(c.id,'cus_')||c.livemode!==cfg.live||c.metadata?.el_account!==account)throw new HttpError(503,'customer_mismatch');
   await store.statement("INSERT INTO billing_customers(account_id,stripe_customer_id) SELECT ?,? WHERE "+ownerSql+" ON CONFLICT(account_id) DO NOTHING RETURNING account_id",account,c.id,account,principal.issuer,principal.subject).first();
   customer=await store.statement('SELECT stripe_customer_id FROM billing_customers WHERE account_id=?',account).first();
  }
@@ -80,7 +92,7 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
  const cus=customer.stripe_customer_id;
  if(order.stripe_customer_id&&order.stripe_customer_id!==cus)throw new HttpError(409,'order_requires_review');
  const checked=await stripe(cfg,fetcher,'customers/'+cus);
- if(checked.id!==cus||checked.livemode!==false||checked.deleted===true||checked.metadata?.el_account!==account)throw new HttpError(503,'customer_mismatch');
+ if(checked.id!==cus||checked.livemode!==cfg.live||checked.deleted===true||checked.metadata?.el_account!==account)throw new HttpError(503,'customer_mismatch');
  // Persist customer association before Stripe creates a session.
  const bound=await store.statement("UPDATE test_checkout_orders SET stripe_customer_id=? WHERE id=? AND (stripe_customer_id IS NULL OR stripe_customer_id=?) AND "+ownerSql+" RETURNING id",cus,order.id,cus,account,principal.issuer,principal.subject).first();
  if(!bound)throw new HttpError(403,'owner_required');
@@ -92,8 +104,8 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
   'metadata[el_order]':order.id,'payment_intent_data[metadata][el_order]':order.id,
   success_url:cfg.origin+'/customer.html',cancel_url:cfg.origin+'/customer.html',
   expires_at:String(order.created_at+3600)
- },'el-test-checkout-'+order.id);
- if(!identifier(session.id,'cs_test_')||session.livemode!==false||session.customer!==cus||session.client_reference_id!==order.id||session.metadata?.el_order!==order.id||session.mode!=='payment'||session.currency!==CURRENCY||session.amount_total!==AMOUNT||session.status!=='open'||session.payment_status!=='unpaid')throw new HttpError(409,'order_requires_review');
+ },'el-'+cfg.mode+'-checkout-'+order.id);
+ if(!identifier(session.id,cfg.sessionPrefix)||session.livemode!==cfg.live||session.customer!==cus||session.client_reference_id!==order.id||session.metadata?.el_order!==order.id||session.mode!=='payment'||session.currency!==CURRENCY||session.amount_total!==AMOUNT||session.status!=='open'||session.payment_status!=='unpaid')throw new HttpError(409,'order_requires_review');
  // Persist the fully validated session even if its hosted URL cannot be used.
  await store.requireOwner(principal,account);
  await store.db.batch([
@@ -103,26 +115,26 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
  const saved=await store.statement("SELECT stripe_session_id FROM test_checkout_orders WHERE id=?",order.id).first();
  if(saved?.stripe_session_id!==session.id)throw new HttpError(409,'order_requires_review');
  await store.requireOwner(principal,account);
- return {mode:'test',sku:SKU,amount:AMOUNT,currency:CURRENCY,url:hostedCheckoutURL(session.url)};
+ return {mode:cfg.mode,sku:SKU,amount:AMOUNT,currency:CURRENCY,url:hostedCheckoutURL(session.url)};
 }
 export async function fulfillTestCheckout(store,request,env,fetcher=fetch){
- const cfg=configuration(env);
- const event=await verifyStripeEvent(request,env.STRIPE_TEST_WEBHOOK_SECRET);
+ const cfg=configuration(env,{webhook:true});
+ const event=await verifyStripeEvent(request,cfg.secret,undefined,cfg.live);
  if(!['checkout.session.completed','charge.refunded','charge.dispute.created'].includes(event.type))return {received:true,ignored:true};
  const duplicate=await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first();
  if(duplicate)return {received:true,duplicate:true};
  if(event.type!=='checkout.session.completed')return applyPaymentHold(store,event,cfg,fetcher);
  const id=event.data.object.id;
- if(!identifier(id,'cs_test_'))throw new HttpError(400,'invalid_test_session');
+ if(!identifier(id,cfg.sessionPrefix))throw new HttpError(400,'invalid_test_session');
  const order=await store.statement("SELECT o.* FROM test_checkout_orders o JOIN checkout_requests r ON r.id=o.id AND r.stripe_session_id=o.stripe_session_id WHERE o.stripe_session_id=?",id).first();
  if(!order)throw new HttpError(409,'order_not_bound');
  const session=await stripe(cfg,fetcher,'checkout/sessions/'+id);
- if(session.id!==id||session.livemode!==false||session.mode!=='payment'||session.status!=='complete'||session.payment_status!=='paid'||session.customer!==order.stripe_customer_id||session.client_reference_id!==order.id||session.metadata?.el_order!==order.id||session.currency!==order.currency||session.amount_total!==order.amount||!identifier(session.payment_intent,'pi_'))throw new HttpError(409,'payment_not_verified');
+ if(session.id!==id||session.livemode!==cfg.live||session.mode!=='payment'||session.status!=='complete'||session.payment_status!=='paid'||session.customer!==order.stripe_customer_id||session.client_reference_id!==order.id||session.metadata?.el_order!==order.id||session.currency!==order.currency||session.amount_total!==order.amount||!identifier(session.payment_intent,'pi_'))throw new HttpError(409,'payment_not_verified');
  const items=await stripe(cfg,fetcher,'checkout/sessions/'+id+'/line_items?limit=2');
  if(items.has_more!==false||items.data?.length!==1||items.data[0].price?.id!==order.price_id||items.data[0].quantity!==1||items.data[0].amount_total!==order.amount)throw new HttpError(409,'price_mismatch');
  const pi=await stripe(cfg,fetcher,'payment_intents/'+session.payment_intent+'?expand%5B%5D=latest_charge');
  const ch=pi.latest_charge;
- if(pi.id!==session.payment_intent||pi.livemode!==false||pi.status!=='succeeded'||pi.customer!==order.stripe_customer_id||pi.currency!==order.currency||pi.amount_received!==order.amount||pi.metadata?.el_order!==order.id||!ch||ch.paid!==true||ch.refunded!==false||ch.disputed!==false||ch.amount_refunded!==0||ch.payment_intent!==pi.id)throw new HttpError(409,'payment_not_verified');
+ if(pi.id!==session.payment_intent||pi.livemode!==cfg.live||pi.status!=='succeeded'||pi.customer!==order.stripe_customer_id||pi.currency!==order.currency||pi.amount_received!==order.amount||pi.metadata?.el_order!==order.id||!ch||ch.paid!==true||ch.refunded!==false||ch.disputed!==false||ch.amount_refunded!==0||ch.payment_intent!==pi.id)throw new HttpError(409,'payment_not_verified');
  const t=now();
  // All three mutations succeed or roll back together. Duplicate IDs cause rollback.
  // A revoked entitlement is never reactivated by a late completion notification.
@@ -143,7 +155,7 @@ async function applyPaymentHold(store,event,cfg,fetcher){
  const piId=source.payment_intent;
  if(!identifier(piId,'pi_'))return {received:true,ignored:true};
  const pi=await stripe(cfg,fetcher,'payment_intents/'+piId+'?expand%5B%5D=latest_charge');
- if(pi.id!==piId||pi.livemode!==false)throw new HttpError(409,'payment_not_verified');
+ if(pi.id!==piId||pi.livemode!==cfg.live)throw new HttpError(409,'payment_not_verified');
  const orderId=pi.metadata?.el_order;
  if(typeof orderId!=='string'||!/^[0-9a-f-]{36}$/.test(orderId))return {received:true,ignored:true};
  const order=await store.statement('SELECT * FROM test_checkout_orders WHERE id=?',orderId).first();
@@ -166,27 +178,27 @@ async function applyPaymentHold(store,event,cfg,fetcher){
 export async function testBillingStatus(store,principal,account,env){
  await store.requireOwner(principal,account);
  const row=await store.statement("SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku AND e.source_kind='payment' AND e.source_id=o.payment_intent_id WHERE o.account_id=? AND "+ownerSql,account,account,principal.issuer,principal.subject).first();
- let configured=false;try{configuration(env);requireSandboxOperator(principal,env);configured=true}catch{}
+ let configured=false;const mode=production(env)?'live':'test';let portal;try{const cfg=configuration(env);requireSandboxOperator(principal,env);configured=true;portal=cfg.portal}catch{}
  const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
  const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
- return {mode:'test',enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(env.STRIPE_TEST_PORTAL_CONFIGURATION,'bpc_'),canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+ return {mode,enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
 }
 
 export async function createTestPortal(store,principal,account,env,fetcher=fetch){
  const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
- const configId=env.STRIPE_TEST_PORTAL_CONFIGURATION;
+ const configId=cfg.portal;
  if(!identifier(configId,'bpc_'))throw new HttpError(503,'portal_not_configured');
  const binding=await store.statement('SELECT stripe_customer_id FROM billing_customers WHERE account_id=?',account).first();
  if(!binding||!identifier(binding.stripe_customer_id,'cus_'))throw new HttpError(404,'billing_customer_not_found');
  const cus=binding.stripe_customer_id,customer=await stripe(cfg,fetcher,'customers/'+cus);
- if(customer.id!==cus||customer.livemode!==false||customer.deleted===true||customer.metadata?.el_account!==account)throw new HttpError(403,'customer_mismatch');
+ if(customer.id!==cus||customer.livemode!==cfg.live||customer.deleted===true||customer.metadata?.el_account!==account)throw new HttpError(403,'customer_mismatch');
  const config=await stripe(cfg,fetcher,'billing_portal/configurations/'+configId);
- if(config.id!==configId||config.livemode!==false||config.active!==true||config.features?.invoice_history?.enabled!==true||config.features?.subscription_update?.enabled!==false||config.features?.subscription_cancel?.enabled!==false||config.login_page?.enabled!==false)throw new HttpError(503,'portal_configuration_unsafe');
+ if(config.id!==configId||config.livemode!==cfg.live||config.active!==true||config.features?.invoice_history?.enabled!==true||config.features?.subscription_update?.enabled!==false||config.features?.subscription_cancel?.enabled!==false||config.login_page?.enabled!==false)throw new HttpError(503,'portal_configuration_unsafe');
  await store.requireOwner(principal,account);
- const session=await stripe(cfg,fetcher,'billing_portal/sessions',{customer:cus,configuration:configId,return_url:cfg.origin+'/customer.html'},'el-test-portal-'+crypto.randomUUID());
- if(!identifier(session.id,'bps_')||session.livemode!==false||session.customer!==cus||session.configuration!==configId||session.return_url!==cfg.origin+'/customer.html')throw new HttpError(503,'portal_session_mismatch');
+ const session=await stripe(cfg,fetcher,'billing_portal/sessions',{customer:cus,configuration:configId,return_url:cfg.origin+'/customer.html'},'el-'+cfg.mode+'-portal-'+crypto.randomUUID());
+ if(!identifier(session.id,'bps_')||session.livemode!==cfg.live||session.customer!==cus||session.configuration!==configId||session.return_url!==cfg.origin+'/customer.html')throw new HttpError(503,'portal_session_mismatch');
  let u;try{u=new URL(session.url)}catch{throw new HttpError(503,'portal_url_invalid')}
  if(u.origin!=='https://billing.stripe.com'||u.username||u.password||u.pathname!=='/p/session')throw new HttpError(503,'portal_url_invalid');
  await store.requireOwner(principal,account);
- return {mode:'test',url:u.href};
+ return {mode:cfg.mode,url:u.href};
 }

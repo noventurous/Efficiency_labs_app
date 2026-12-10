@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
-let clerk=null,accounts=[],sessionId=null,generation=0;
+let clerk=null,accounts=[],sessionId=null,generation=0,billingMode='test';
 function status(text){$('status').textContent=text}
 function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
 function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
@@ -14,11 +14,11 @@ async function api(path,method='GET',body){
   if(response.status===401)throw Error('Session could not be verified. Sign out and sign in again.');
   let code;try{code=(await response.json()).error}catch{}
   const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response|redirect)$/.exec(code);
-  if(match&&path.endsWith('/test-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
+  if(match&&path.endsWith('/'+billingMode+'-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
   const actionErrors={invalid_action:'Check the task details and target date.',action_evidence_required:'Add an owner and an evidence reference before marking work done.',action_refresh_required:'This task or assessment changed in another window. Refresh the page before editing again.'};
   if(path.endsWith('/assurance-actions')&&Object.hasOwn(actionErrors,code))throw Error(actionErrors[code]);
-  const checkoutErrors={checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing test order requires reconciliation; do not create another purchase.'};
-  if(path.endsWith('/test-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
+  const checkoutErrors={checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing order requires reconciliation; do not create another purchase.'};
+  if(path.endsWith('/'+billingMode+'-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
  }
  const value=await response.json();if(clerk.session?.id!==active.id)throw Error('Session changed.');
@@ -349,11 +349,11 @@ function clearBilling(){
  $('billing-overview').textContent='Unavailable';$('billing').hidden=true;$('checkout-start').hidden=true;$('portal-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
 }
 async function loadBilling(account,run){
- const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-checkout');
- if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!=='test')return;
- $('billing-overview').textContent=r.enabled?'Sandbox ready':'Sandbox off';$('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;$('portal-start').hidden=r.canPortal!==true;
- const labels={not_started:'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
- $('billing-status').textContent=(r.enabled?'Sandbox available. ':'Sandbox disabled. ')+(labels[r.status]||'Status unavailable');
+ const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout');
+ if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!==billingMode)return;
+ $('billing-overview').textContent=billingMode==='live'?(r.enabled?'Pilot sales ready':'Sales paused'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;$('portal-start').hidden=r.canPortal!==true;
+ const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
+ $('billing-status').textContent=(billingMode==='live'?(r.enabled?'Pilot checkout available. ':'New sales paused. '):(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
  $('purchase-history').replaceChildren();
  if(r.purchase){const p=document.createElement('p');p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);$('purchase-history').append(p)}
 }
@@ -361,9 +361,9 @@ $('billing-refresh').onclick=()=>productAccess().catch(()=>status('Unable to ref
 $('checkout-start').onclick=async()=>{
  const account=$('account').value,run=generation,b=$('checkout-start');b.disabled=true;
  try{
-  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-checkout','POST');
+  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout','POST');
   if(run!==generation||!clerk?.session)return;
-  const u=new URL(r.url);if(r.mode!=='test'||u.origin!=='https://checkout.stripe.com'||u.username||u.password)throw Error('Invalid checkout destination.');
+  const u=new URL(r.url);if(r.mode!==billingMode||u.origin!=='https://checkout.stripe.com'||u.username||u.password)throw Error('Invalid checkout destination.');
   location.assign(u.href);
  }catch(e){if(run===generation)$('billing-status').textContent=e.message}
  finally{if(run===generation)b.disabled=false}
@@ -392,9 +392,9 @@ $('deletion-send').onclick=async()=>{
 };
 $('portal-start').onclick=async()=>{
  const account=$('account').value,run=generation,b=$('portal-start');b.disabled=true;
- try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/test-portal','POST');
+ try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-portal','POST');
   if(run!==generation||!clerk?.session)return;
-  const u=new URL(r.url);if(r.mode!=='test'||u.origin!=='https://billing.stripe.com'||u.username||u.password||u.pathname!=='/p/session')throw Error('Invalid billing destination.');
+  const u=new URL(r.url);if(r.mode!==billingMode||u.origin!=='https://billing.stripe.com'||u.username||u.password||u.pathname!=='/p/session')throw Error('Invalid billing destination.');
   location.assign(u.href);
  }catch(e){if(run===generation)$('billing-status').textContent=e.message}finally{if(run===generation)b.disabled=false}
 };
@@ -442,7 +442,12 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   if(!res.ok)throw Error();const cfg=await res.json();
   if(!cfg.enabled){status('Customer accounts are not activated in this preview.');return}
   const issuer=new URL(cfg.issuer),key=cfg.publishableKey;
-  if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||!/^pk_test_[A-Za-z0-9_+=/-]+$/.test(key)||atob(key.slice(8)).replace(/\$$/,'')!==issuer.host)throw Error();
+  billingMode=cfg.mode==='production'?'live':'test';
+  const prefix=billingMode==='live'?'pk_live_':'pk_test_';
+  if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$/,'')!==issuer.host)throw Error();
+  if(billingMode==='live'){
+   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · one-time CAD $149 total if checkout is enabled. Review purchase terms before paying.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
+  }
   await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js');
   await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key);
   clerk=window.Clerk;await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});

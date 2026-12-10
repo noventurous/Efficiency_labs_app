@@ -3,7 +3,7 @@ import {HttpError} from './identity.mjs';
 // Use exact bytes, the endpoint-specific secret and Web Crypto's HMAC verification.
 const encoder=new TextEncoder();
 const MAX_BYTES=256*1024;
-export async function verifyStripeEvent(request,secret,now=Math.floor(Date.now()/1000)){
+export async function verifyStripeEvent(request,secret,now=Math.floor(Date.now()/1000),live=false){
  if(typeof secret!=='string'||!secret.startsWith('whsec_')||secret.length<16)throw new HttpError(503,'stripe_not_configured');
  const sig=request.headers.get('stripe-signature')||'';
  if(!sig||sig.length>4096)throw new HttpError(400,'invalid_signature');
@@ -22,6 +22,6 @@ export async function verifyStripeEvent(request,secret,now=Math.floor(Date.now()
  const matches=await Promise.all(signatures.map(s=>crypto.subtle.verify('HMAC',key,Uint8Array.from(s.match(/../g),p=>parseInt(p,16)),message)));
  if(!matches.some(Boolean))throw new HttpError(400,'invalid_signature');
  let event;try{event=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(message.subarray(prefix.length)))}catch{throw new HttpError(400,'invalid_event')}
- if(!event||event.object!=='event'||typeof event.id!=='string'||!/^evt_[A-Za-z0-9_]{1,180}$/.test(event.id)||typeof event.type!=='string'||!Number.isSafeInteger(event.created)||event.created<0||event.livemode!==false||!event.data?.object)throw new HttpError(400,'invalid_test_event');
+ if(!event||event.object!=='event'||typeof event.id!=='string'||!/^evt_[A-Za-z0-9_]{1,180}$/.test(event.id)||typeof event.type!=='string'||!Number.isSafeInteger(event.created)||event.created<0||event.livemode!==live||!event.data?.object)throw new HttpError(400,'invalid_test_event');
  return event;
 }

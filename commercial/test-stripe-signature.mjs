@@ -21,3 +21,7 @@ for(const [body,h,status] of [
 ])await assert.rejects(verifyStripeEvent(req(body,h),secret,now),e=>e.status===status);
 await assert.rejects(verifyStripeEvent(req(raw,header(raw)),'',now),e=>e.status===503);
 console.log('Stripe signature verification tests passed: raw-body integrity, signature rotation, timestamp tolerance, malformed events, live-mode rejection, and size cap.');
+
+const liveRaw=JSON.stringify({...evt,livemode:true});
+assert.equal((await verifyStripeEvent(req(liveRaw,header(liveRaw)),secret,now,true)).livemode,true);
+await assert.rejects(verifyStripeEvent(req(raw,header(raw)),secret,now,true),e=>e.status===400);

@@ -61,6 +61,7 @@ jobs:
           npm audit --prefix commercial --omit=dev --audit-level=high
       - run: npm test --prefix commercial
       - run: node commercial/test-stripe-signature.mjs
+      - run: node --experimental-sqlite commercial/test-live-pilot.mjs
       - run: node commercial/test-subscription-policy.mjs
   local-worker:
     runs-on: ubuntu-24.04
