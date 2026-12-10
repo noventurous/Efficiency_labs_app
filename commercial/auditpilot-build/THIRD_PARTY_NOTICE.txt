@@ -1,0 +1,5 @@
+Efficiency Labs — AuditPilot third-party software and model attribution (development candidate)
+jsPDF 4.2.1: MIT; package license at LICENSE. https://github.com/parallax/jsPDF
+Tesseract.js 5.1.1 and Tesseract.js-core 5.1.1: Apache-2.0; bundled package licenses in ocr/licenses/. https://github.com/naptha/tesseract.js and https://github.com/naptha/tesseract.js-core
+English model: @tesseract.js-data/eng 1.0.0, 4.0.0_best_int; package metadata declares MIT, but underlying Tesseract model source is Apache-2.0. See https://github.com/naptha/tessdata/tree/gh-pages and https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE. The Apache-2.0 text is included in ocr/licenses/tesseract.js-LICENSE.md. Model integerization was performed upstream; Efficiency Labs has not altered the model bytes.
+This initial attribution is not a complete bundled third-party notice review. Verify upstream notices, copyrights, source/redistribution obligations and model provenance before public distribution. Development only.

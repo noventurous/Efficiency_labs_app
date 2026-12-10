@@ -63,3 +63,15 @@ if os.environ.get("COMPILED_GUIDE_DIR"):
         with urlopen(ORIGIN+path,timeout=3) as response:
             assert response.headers.get("Content-Security-Policy-Report-Only") is None,path
     print("Report-only CSP scoped to compiled Field Guide routes; other pages unaffected.")
+
+if os.environ.get("LOCAL_MEDIA_DIR"):
+    from pathlib import Path
+    import hashlib
+    evidence=json.loads((Path(__file__).resolve().parent.parent/"commercial/auditpilot-build/approved-evidence.json").read_text())
+    for item in evidence["files"]:
+        status,body=get("/auditpilot/"+item["path"])
+        assert status==200 and hashlib.sha256(body).hexdigest()==item["sha256"],item["path"]
+    assert get("/auditpilot/vendor/THIRD_PARTY_NOTICE.txt")[0]==200
+    for path in ("/commercial/auditpilot-build/approved-evidence.json","/commercial/auditpilot-build/package-lock.json","/commercial/auditpilot-build/build.mjs","/auditpilot/vendor/candidate-evidence.json"):
+        assert get(path)[0]==404,path
+    print("Local Worker served all 21 exact reviewed media assets; private build files excluded.")

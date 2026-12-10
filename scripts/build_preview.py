@@ -48,15 +48,82 @@ def verified_guide(candidate):
         if not source.is_file() or not source.resolve().is_relative_to(candidate) or sha(source)!=item["sha256"]:
             raise RuntimeError("Compiled guide asset hash mismatch: "+item["path"])
     return candidate
-def build(compiled_guide=None):
+MEDIA_EXTRA=(
+ "auditpilot/vendor/LICENSE",
+ "auditpilot/vendor/jspdf.umd.min.js",
+ "auditpilot/vendor/ocr/core/tesseract-core-lstm.wasm",
+ "auditpilot/vendor/ocr/core/tesseract-core-lstm.wasm.js",
+ "auditpilot/vendor/ocr/core/tesseract-core-simd-lstm.wasm",
+ "auditpilot/vendor/ocr/core/tesseract-core-simd-lstm.wasm.js",
+ "auditpilot/vendor/ocr/core/tesseract-core-simd.wasm",
+ "auditpilot/vendor/ocr/core/tesseract-core-simd.wasm.js",
+ "auditpilot/vendor/ocr/core/tesseract-core.wasm",
+ "auditpilot/vendor/ocr/core/tesseract-core.wasm.js",
+ "auditpilot/vendor/ocr/lang/eng.traineddata.gz",
+ "auditpilot/vendor/ocr/licenses/@tesseract.js-data_eng-metadata.json",
+ "auditpilot/vendor/ocr/licenses/tesseract.js-LICENSE.md",
+ "auditpilot/vendor/ocr/licenses/tesseract.js-core-LICENSE",
+ "auditpilot/vendor/ocr/licenses/tesseract.js-core-metadata.json",
+ "auditpilot/vendor/ocr/licenses/tesseract.js-metadata.json",
+ "auditpilot/vendor/ocr/ocr-module.js",
+ "auditpilot/vendor/ocr/tesseract.esm.min.js",
+ "auditpilot/vendor/ocr/worker.min.js",
+ "auditpilot/vendor/pdf-module.js",
+ "auditpilot/vendor/THIRD_PARTY_NOTICE.txt",
+)
+MEDIA_NOTICE="auditpilot/vendor/THIRD_PARTY_NOTICE.txt"
+def verified_media(candidate):
+    candidate=Path(candidate)
+    if candidate.is_symlink() or not candidate.is_dir():
+        raise RuntimeError("Invalid local media directory")
+    candidate=candidate.resolve()
+    approved=json.loads((ROOT/"commercial/auditpilot-build/approved-evidence.json").read_text())
+    expected={"config.js"}|{x.removeprefix("auditpilot/") for x in MEDIA_EXTRA if x!=MEDIA_NOTICE}
+    if {x["path"] for x in approved["files"]}!=expected or len(approved["files"])!=len(expected):
+        raise RuntimeError("Unexpected local media manifest")
+    actual={str(p.relative_to(candidate)) for p in candidate.rglob("*") if p.is_file()}
+    if actual!=expected or any(p.is_symlink() for p in candidate.rglob("*")):
+        raise RuntimeError("Unexpected local media contents")
+    for item in approved["files"]:
+        source=candidate/item["path"]
+        if not source.is_file() or not source.resolve().is_relative_to(candidate) or source.stat().st_size>25*1024*1024:
+            raise RuntimeError("Invalid local media asset: "+item["path"])
+        if hashlib.sha256(source.read_bytes()).hexdigest()!=item["sha256"]:
+            raise RuntimeError("Local media asset hash mismatch: "+item["path"])
+    original=(ROOT/"auditpilot/config.js").read_text()
+    replacements={
+        "'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm'":"'./vendor/pdf-module.js'",
+        "'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js'":"'./vendor/ocr/ocr-module.js'",
+    }
+    for old,new in replacements.items():
+        if original.count(old)!=1: raise RuntimeError("Media config source drift")
+        original=original.replace(old,new)
+    if original!=(candidate/"config.js").read_text():
+        raise RuntimeError("Local media config does not match current source")
+    return candidate
+def build(compiled_guide=None,local_media=None):
     # Validate before touching existing dist; no unreviewed fallback in compiled mode.
     candidate=verified_guide(compiled_guide) if compiled_guide is not None else None
+    media=verified_media(local_media) if local_media is not None else None
     dest=ROOT/"dist"
+    if media and (media==dest.resolve() or media.is_relative_to(dest.resolve())):
+        raise RuntimeError("Copy verified media outside dist before assembly")
     if dest.is_symlink(): raise RuntimeError("Refusing symlinked output directory")
     if dest.exists(): shutil.rmtree(dest)
-    for name in PUBLIC+(COMPILED_EXTRA if candidate else ()):
-        source=(candidate if candidate and (name=="field-guide-full.html" or name in COMPILED_EXTRA) else ROOT)/name
-        if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(candidate if candidate and (name=="field-guide-full.html" or name in COMPILED_EXTRA) else ROOT):
+    for name in PUBLIC+(COMPILED_EXTRA if candidate else ())+(MEDIA_EXTRA if media else ()):
+        if media and name==MEDIA_NOTICE:
+            base=ROOT
+            source=ROOT/"commercial/auditpilot-build/THIRD_PARTY_NOTICE.txt"
+        elif media and (name=="auditpilot/config.js" or name in MEDIA_EXTRA):
+            base=media
+            source=media/name.removeprefix("auditpilot/")
+        elif candidate and (name=="field-guide-full.html" or name in COMPILED_EXTRA):
+            base=candidate
+            source=candidate/name
+        else:
+            base=ROOT
+            source=ROOT/name
+        if not source.is_file() or source.is_symlink() or not source.resolve().is_relative_to(base):
             raise RuntimeError("Invalid or missing public asset: "+name)
         target=dest/name
         target.parent.mkdir(parents=True,exist_ok=True)
@@ -75,5 +142,6 @@ def build(compiled_guide=None):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--compiled-guide",type=Path,help="Path to exact reviewed compiled candidate")
+    parser.add_argument("--local-media",type=Path,help="Path outside dist containing only reviewed AuditPilot config.js and vendor files")
     args=parser.parse_args()
-    print("Preview built:",build(args.compiled_guide))
+    print("Preview built:",build(args.compiled_guide,args.local_media))

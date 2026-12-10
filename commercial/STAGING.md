@@ -33,3 +33,6 @@ Stripe logs may conceal session URLs. Use a read-only sandbox session inspection
 
 ## Compiled Field Guide release candidate (development only)
 After the compiled integration workflow passes, obtain the exact reviewed candidate artifact from CI 48471437356 (artifact 16365289819), extract into a private fresh development checkout, and use `python3 scripts/build_preview.py --compiled-guide guide-candidate`. The build checks approved-evidence.json against actual source and candidate files; unexpected content fails before dist is touched. Do not deploy this candidate until staging visual checks and explicit approval. Default staging build remains unchanged. No database migration, live payment, or new service required.
+
+## Local AuditPilot media release candidate (development only)
+After new integration CI passes, obtain reviewed artifact 16371456845 from run 48484102744, extract only dist/auditpilot/config.js and dist/auditpilot/vendor into a fresh separate directory outside repository dist. Run `python3 scripts/build_preview.py --local-media <reviewed-directory>` (can also specify --compiled-guide). The approved hashes and current source config are checked before assembly. Do not deploy until licensing, CSP, staging and owner approval. No migration or Stripe changes.

@@ -9,7 +9,7 @@ permissions:
 jobs:
   media-provenance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,9 +41,29 @@ jobs:
           AUDITPILOT_LOCAL_OCR=1 node commercial/auditpilot-build/build.mjs
           AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/auditpilot-offline.json" node auditpilot-media.test.cjs
           python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/auditpilot-offline.json" offline-media-network.json --offline-media
+      - name: Verify reviewed media lock and assemble controlled release
+        run: |
+          python3 -c 'import json,pathlib,hashlib; p=pathlib.Path("commercial/auditpilot-build"); assert json.loads((p/"candidate-evidence.json").read_text())==json.loads((p/"approved-evidence.json").read_text()); assert hashlib.sha256((p/"package-lock.json").read_bytes()).hexdigest()==json.loads((p/"approved-evidence.json").read_text())["lockSha256"]'
+          mkdir "$RUNNER_TEMP/reviewed-media"
+          cp dist/auditpilot/config.js "$RUNNER_TEMP/reviewed-media/"
+          cp -r dist/auditpilot/vendor "$RUNNER_TEMP/reviewed-media/"
+          LOCAL_MEDIA_DIR="$RUNNER_TEMP/reviewed-media" python3 scripts/test_build_preview.py
+      - name: Verify assembled release media without external network
+        run: |
+          AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/auditpilot-release.json" node auditpilot-media.test.cjs
+          python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/auditpilot-release.json" release-media-network.json --offline-media
+      - run: npm install --prefix commercial --no-package-lock --ignore-scripts
+      - name: Verify reviewed asset hashes over actual local Worker HTTP
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx --yes wrangler@4.171.0 dev --local --config wrangler.local.json --ip 127.0.0.1 --port 8787 > /tmp/worker.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/worker.log' EXIT
+          LOCAL_MEDIA_DIR="$RUNNER_TEMP/reviewed-media" python3 scripts/test_local_worker.py
       - name: Remove raw network logs (including failure paths)
         if: always()
-        run: rm -f "$RUNNER_TEMP/auditpilot-baseline.json" "$RUNNER_TEMP/auditpilot-candidate.json" "$RUNNER_TEMP/auditpilot-offline.json"
+        run: rm -f "$RUNNER_TEMP/auditpilot-baseline.json" "$RUNNER_TEMP/auditpilot-candidate.json" "$RUNNER_TEMP/auditpilot-offline.json" "$RUNNER_TEMP/auditpilot-release.json"
       - name: Retain sanitized reports and PDF candidate evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,6 +73,7 @@ jobs:
             baseline-media-network.json
             candidate-media-network.json
             offline-media-network.json
+            release-media-network.json
             commercial/auditpilot-build/package-lock.json
             commercial/auditpilot-build/candidate-evidence.json
             dist/auditpilot/config.js

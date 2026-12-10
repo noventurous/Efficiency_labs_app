@@ -1,13 +1,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import build,PUBLIC,COMPILED_EXTRA
+from build_preview import build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
 import os
 candidate=os.environ.get('COMPILED_GUIDE_DIR')
-root=build(candidate)
+media=os.environ.get('LOCAL_MEDIA_DIR')
+root=build(candidate,media)
 files={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
-assert files==set(PUBLIC)|{".nojekyll"}|(set(COMPILED_EXTRA) if candidate else set())
-assert not any(n.startswith(("commercial/",".github/","scripts/")) or n.endswith((".cjs",".mjs",".sql",".md")) for n in files)
+assert files==set(PUBLIC)|{".nojekyll"}|(set(COMPILED_EXTRA) if candidate else set())|(set(MEDIA_EXTRA) if media else set())
+assert not any(n.startswith(("commercial/",".github/","scripts/")) or (n.endswith((".cjs",".mjs",".sql",".md")) and n not in MEDIA_EXTRA) for n in files)
 assert (root/"auditpilot/config.js").read_text().count("STRIPE_")==4
 assert "buy.stripe.com/" not in (root/"auditpilot/config.js").read_text()
 assert (root/"index.html").is_file()
@@ -57,7 +58,7 @@ if candidate:
         altered=Path(tmp)/"candidate"
         shutil.copytree(candidate,altered)
         with (altered/"field-guide.js").open("a") as f: f.write("\n// tampered")
-        try: build(altered)
+        try: build(altered,media)
         except RuntimeError as exc: assert "hash mismatch" in str(exc)
         else: raise AssertionError("Accepted altered compiled asset")
         assert (root/"field-guide-full.html").read_text()==shell
@@ -72,3 +73,19 @@ else:
     assert "Content-Security-Policy-Report-Only:" not in headers
 assert "script-src 'self'" in policy and "connect-src 'none'" in policy
 assert "'unsafe-eval'" not in policy
+
+if media:
+    import tempfile,shutil
+    config=(root/"auditpilot/config.js").read_text()
+    assert "https://cdn.jsdelivr.net/" not in config
+    assert "./vendor/ocr/ocr-module.js" in config and "./vendor/pdf-module.js" in config
+    assert (root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").is_file()
+    with tempfile.TemporaryDirectory() as tmp:
+        altered=Path(tmp)/"media"
+        shutil.copytree(media,altered)
+        with (altered/"vendor/pdf-module.js").open("a") as f: f.write("\n// tampered")
+        try: build(candidate,altered)
+        except RuntimeError as exc: assert "hash mismatch" in str(exc)
+        else: raise AssertionError("Accepted altered local media")
+        assert (root/"auditpilot/config.js").read_text()==config
+    print("Approved local media release boundary and tamper rejection passed.")
