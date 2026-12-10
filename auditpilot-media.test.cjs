@@ -1,10 +1,23 @@
 const {withBrowser}=require('./browser-helper.cjs');
 const fs=require('node:fs/promises');
+const candidate=process.env.AUDITPILOT_LOCAL_PDF==='1';
+const netlog=process.env.AUDITPILOT_NETLOG;
 withBrowser(async(page,url,assert)=>{
+ const externalPDF=[];
+ let pdfPhase=true;
+ if(candidate)await page.route('**/*',route=>{
+  const target=route.request().url();
+  if(pdfPhase&&!target.startsWith(url)&&!target.startsWith('blob:')&&!target.startsWith('data:')){
+   externalPDF.push(target);return route.abort();
+  }
+  return route.continue();
+ });
  await page.goto(url+'auditpilot/index.html');
  await page.locator('#load-sample').click();await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});
  const pdf=page.waitForEvent('download',{timeout:90000});await page.locator('#pdf').click();const report=await pdf;
  const data=await fs.readFile(await report.path());assert.equal(data.subarray(0,5).toString(),'%PDF-');assert.ok(data.length>2000);
+ if(candidate){assert.deepEqual(externalPDF,[],'Local PDF attempted an external request');assert.equal(await page.evaluate(()=>typeof globalThis.jspdf?.jsPDF),'function');}
+ pdfPhase=false;
  console.log('PDF export generated a valid PDF header and nonempty report.');
  // Only synthetic receipt data is used; external libraries are loaded as in production.
  await page.locator('#forget').click();
@@ -18,4 +31,4 @@ withBrowser(async(page,url,assert)=>{
  assert.match(await page.locator('[data-field=amount]').first().inputValue(),/600\.00/);
  await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});assert.equal(await page.locator('#items').innerText(),'1');
  console.log('Real OCR library recognized the synthetic receipt; verified vendor, date and total.');
-}).catch(e=>{console.error(e);process.exitCode=1});
+},{...(candidate?{root:require('node:path').join(__dirname,'dist')}:{}),launchArgs:netlog?['--log-net-log='+require('node:path').resolve(netlog)]:[]}).catch(e=>{console.error(e);process.exitCode=1});

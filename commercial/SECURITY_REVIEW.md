@@ -45,3 +45,5 @@ Merge into existing configuration; never replace other vars/bindings. Verify unu
 See commercial/BROWSER_DEPENDENCIES.md for the browser package audit scope, separate CI gate, known exclusions and CSP migration sequence. No browser asset changes in this increment.
 
 Compiled release integration CI passed (48476515799). Compiled guide only: new report-only CSP scoped to both clean and .html routes; local enforcement test and negative inline-script probe added. Existing inline styles and data/blob image exports retained. No remote reporting, no policy on other routes. New CI, remote staging observation and enforcement decision pending. Full-site CSP remains open.
+
+Field Guide CSP local enforcement/negative probe and scoped Worker headers passed (48477513662). Added separate AuditPilot runtime candidate and sanitized synthetic network trace workflow; validation pending. No remote staging policy enforcement or AuditPilot runtime change.

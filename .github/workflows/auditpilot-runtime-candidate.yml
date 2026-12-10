@@ -1,0 +1,54 @@
+name: AuditPilot runtime dependency candidate
+on:
+  pull_request:
+  push:
+    branches: [unified-studio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Trace current CDN media flow using synthetic receipt
+        run: |
+          AUDITPILOT_NETLOG="$RUNNER_TEMP/auditpilot-baseline.json" node auditpilot-media.test.cjs
+          python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/auditpilot-baseline.json" baseline-media-network.json
+      - name: Resolve exact PDF library without lifecycle scripts
+        working-directory: commercial/auditpilot-build
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-fund
+          npm ci --ignore-scripts --no-fund
+          npm audit --omit=dev --audit-level=high
+      - name: Assemble isolated PDF candidate
+        run: |
+          python3 scripts/build_preview.py
+          node commercial/auditpilot-build/build.mjs
+      - name: Verify PDF export without network, then trace real OCR
+        run: |
+          AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/auditpilot-candidate.json" node auditpilot-media.test.cjs
+          python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/auditpilot-candidate.json" candidate-media-network.json --local-pdf
+      - name: Remove raw network logs (including failure paths)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/auditpilot-baseline.json" "$RUNNER_TEMP/auditpilot-candidate.json"
+      - name: Retain sanitized reports and PDF candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditpilot-media-evidence
+          path: |
+            baseline-media-network.json
+            candidate-media-network.json
+            commercial/auditpilot-build/package-lock.json
+            commercial/auditpilot-build/candidate-evidence.json
+            dist/auditpilot/config.js
+            dist/auditpilot/vendor/
+          retention-days: 14
+          if-no-files-found: warn

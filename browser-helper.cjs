@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const types={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png'};
-async function withBrowser(test,{root=__dirname,guidePolicy=null}={}){
+async function withBrowser(test,{root=__dirname,guidePolicy=null,launchArgs=[]}={}){
  root=path.resolve(root);
  const server=http.createServer((req,res)=>{
   const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
@@ -10,7 +10,7 @@ async function withBrowser(test,{root=__dirname,guidePolicy=null}={}){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
  try{
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,args:launchArgs});
   const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
   const errors=[],failed=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>failed.push(r.url()+' '+r.failure()?.errorText));
   page.on('dialog',d=>d.accept());

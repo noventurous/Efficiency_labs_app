@@ -1,0 +1,9 @@
+{
+  "name": "efficiency-labs-auditpilot-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jspdf": "4.2.1"
+  }
+}
