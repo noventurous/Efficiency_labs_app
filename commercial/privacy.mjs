@@ -32,5 +32,9 @@ export async function operationsSummary(store,principal,env){
  // Deny by default; platform operator is distinct from a customer account owner.
  if(env.OPERATIONS_ENABLED!=='true'||typeof env.OPERATOR_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.OPERATOR_SUBJECT)||principal.subject!==env.OPERATOR_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'operator_required');
  const row=await store.statement("SELECT (SELECT count(*) FROM accounts WHERE status='active') AS active_accounts,(SELECT count(*) FROM test_checkout_orders) AS test_orders,(SELECT count(*) FROM test_checkout_orders WHERE fulfilled_at IS NOT NULL) AS fulfilled_orders,(SELECT count(*) FROM test_payment_holds) AS payment_holds,(SELECT count(*) FROM privacy_requests WHERE state='requested') AS deletion_requests,(SELECT count(*) FROM assurance_snapshots) AS snapshots").first();
+ if(env.DEPLOYMENT_MODE==='production'){
+  const {test_orders:pilot_orders,...counts}=row;
+  return {mode:'production',summary:{...counts,pilot_orders}};
+ }
  return {mode:'staging',summary:row};
 }

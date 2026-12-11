@@ -28,6 +28,24 @@ const request=async(path,{jwt,method='GET',origin=env.APP_ORIGIN,environment=env
  return app.fetch(new Request(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),environment);
 };
 const a=await token(),b=await token('user_beta');
+// An unavailable D1 binding must not leak request data into the operator log.
+const captured=[];
+const originalError=console.error;
+try{
+ console.error=(...items)=>captured.push(items);
+ const outage={...env,DB:undefined};
+ const probe='/api/accounts/private-fixture?ref=customer-fixture';
+ assert.equal((await request(probe,{jwt:a,environment:outage})).status,503);
+ assert.equal(captured.length,0);
+ assert.equal((await request(probe,{jwt:a,method:'POST',body:{note:'private fixture'},environment:{...outage,OPS_LOG_ENABLED:'true'}})).status,503);
+ assert.equal(captured.length,1);
+ assert.equal(captured[0].length,1);
+ const logged=JSON.parse(captured[0][0]);
+ assert.ok(Number.isSafeInteger(logged.durationMs)&&logged.durationMs>=0);
+ assert.deepEqual(logged,{event:'el_api_failure',group:'account',status:503,durationMs:logged.durationMs});
+ assert.equal((await request('/api/accounts',{jwt:a,environment:{...env,OPS_LOG_ENABLED:'true'}})).status,200);
+ assert.equal(captured.length,1);
+}finally{console.error=originalError}
 // Authenticated rate limits use distinct read/write buckets and stable verified identities.
 const buckets=()=>{const counts=new Map();return {counts,async limit({key}){assert.match(key,/^[0-9a-f]{64}$/);const n=(counts.get(key)||0)+1;counts.set(key,n);return {success:n<=2}}}};
 const reads=buckets(),writes=buckets();

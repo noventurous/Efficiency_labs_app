@@ -407,8 +407,8 @@ $('portal-start').onclick=async()=>{
 function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
 async function loadOperations(){
  const active=clerk?.session?.id;
- try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active||r.mode!=='staging')return;
- const names={active_accounts:'Active workspaces',test_orders:'Test orders',fulfilled_orders:'Fulfilled test orders',payment_holds:'Payment holds',deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
+ try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active||r.mode!==(billingMode==='live'?'production':'staging'))return;
+ const names={active_accounts:'Active workspaces',...(billingMode==='live'?{pilot_orders:'Pilot orders'}:{test_orders:'Test orders'}),fulfilled_orders:billingMode==='live'?'Fulfilled pilot orders':'Fulfilled test orders',payment_holds:'Payment holds',deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
  $('operations-metrics').replaceChildren();
  for(const [key,label] of Object.entries(names)){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable';card.append(h,p);$('operations-metrics').append(card)}
  $('operations').hidden=false;syncNavigation();
@@ -450,7 +450,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   const prefix=billingMode==='live'?'pk_live_':'pk_test_';
   if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$/,'')!==issuer.host)throw Error();
   if(billingMode==='live'){
-   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · CAD $149 once for 12 months. No automatic renewal. After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
+   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · CAD $149 once for 12 months. No automatic renewal. After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
   }
   await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js');
   await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key);

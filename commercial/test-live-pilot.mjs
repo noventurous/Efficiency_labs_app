@@ -32,6 +32,12 @@ const req=(path,method='GET',environment=env,token=jwt)=>app.fetch(new Request(o
 assert.equal((await req('/api/config')).status,503);assert.equal((await req('/api/accounts/provision','POST')).status,503);
 db.prepare("INSERT INTO deployment_boundary VALUES(1,'production',?,?)").run(origin,issuer);
 assert.equal((await req('/api/config')).status,200);assert.equal((await (await req('/api/config')).json()).mode,'production');
+const opsEnv={...env,OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_pilot'};
+assert.equal((await req('/api/operations/summary','GET',opsEnv,outsider)).status,403);
+const ops=await (await req('/api/operations/summary','GET',opsEnv)).json();
+assert.equal(ops.mode,'production');
+assert.equal(ops.summary.pilot_orders,0);
+assert.equal(ops.summary.test_orders,undefined);
 assert.equal((await req('/api/accounts','GET',{...env,DEPLOYMENT_MODE:'staging'})).status,503);
 assert.equal((await req('/api/accounts','GET',{...env,STRIPE_TEST_ENABLED:'true'})).status,503);
 assert.equal((await req('/api/accounts','GET',{...env,ACCOUNT_RATE_LIMIT_MODE:'disabled'})).status,503);
