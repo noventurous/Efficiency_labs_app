@@ -49,6 +49,6 @@ jobs:
               base = 'https://api.cloudflare.com/client/v4/accounts/'+account
               results += [probe('Workers list',base+'/workers/scripts',token,True),probe('D1 list',base+'/d1/database',token,True)]
           if clerk_ok:
-              results.append(probe('Clerk instance','https://api.clerk.com/v1/instance',clerk))
+              results.append(probe('Clerk development user count','https://api.clerk.com/v1/users/count',clerk))
           sys.exit(0 if all(results) else 1)
           PY
