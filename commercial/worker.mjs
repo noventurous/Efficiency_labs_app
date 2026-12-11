@@ -66,7 +66,11 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    const revoke=/^\/api\/accounts\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})\/revoke$/.exec(path);
    if(revoke&&request.method==='POST')return reply({member:await store.revokeMember(principal,revoke[1],revoke[2])});
    const m=/^\/api\/accounts\/([0-9a-f-]{36})\/access\/([a-z0-9-]{1,80})$/.exec(path);
-   if(m&&request.method==='GET')return reply({sku:m[2],allowed:await store.access(principal,m[1],m[2])});
+   if(m&&request.method==='GET'){
+    const allowed=await store.access(principal,m[1],m[2]);
+    const historyAvailable=m[2]==='assurance-professional'&&!allowed&&await store.canReadHistory(principal,m[1]);
+    return reply({sku:m[2],allowed,historyAvailable});
+   }
    return fail(404,'not_found');
   }catch(e){
    if(e instanceof HttpError){

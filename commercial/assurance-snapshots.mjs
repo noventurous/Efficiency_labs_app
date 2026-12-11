@@ -1,3 +1,4 @@
+import {historyAccessSql} from './store.mjs';
 import {HttpError} from './identity.mjs';
 const defs=Object.freeze([['A01',3,true],['A02',3,true],['A03',2,true],['A04',3,true],['A05',2,false],['A06',3,true],['O01',3,true],['O02',2,false],['O03',2,false],['O04',2,false]]);
 const allowed=new Set(['unknown','absent','planned','implemented','documented']);
@@ -32,9 +33,9 @@ async function gate(store,principal,account){
  if(!await store.access(principal,account,'assurance-professional')&&!await store.access(principal,account,'assurance-transformation'))throw new HttpError(403,'entitlement_required');
 }
 export async function listSnapshots(store,principal,account){
- await gate(store,principal,account);
+ if(!await store.canReadHistory(principal,account))throw new HttpError(403,'entitlement_required');
  const t=Math.floor(Date.now()/1000);
- const result=await store.statement("SELECT id,project_code,methodology,controls_json,score,gaps,critical_gaps,recommendation,created_at FROM assurance_snapshots WHERE account_id=? AND "+accessSql+" ORDER BY created_at DESC,rowid DESC LIMIT 100",account,...params(principal,account,t)).all();
+ const result=await store.statement("SELECT id,project_code,methodology,controls_json,score,gaps,critical_gaps,recommendation,created_at FROM assurance_snapshots WHERE account_id=? AND "+historyAccessSql+" ORDER BY created_at DESC,rowid DESC LIMIT 100",account,...params(principal,account,t)).all();
  return (result.results||[]).map(decode);
 }
 export async function saveSnapshot(store,principal,account,request){

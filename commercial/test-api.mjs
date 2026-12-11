@@ -119,6 +119,12 @@ const second=await request(snapshots,{jwt:a,method:'POST',body:input});assert.eq
 const history=(await (await request(snapshots,{jwt:a})).json()).snapshots;assert.equal(history.length,2);assert.equal(history[0].score,100);assert.equal(history[0].recommendation,'READY FOR EVIDENCE REVIEW');assert.equal(history[1].id,f.id);
 assert.equal((await act({...actionBody,revision:2})).status,409);
 assert.equal((await request(snapshots,{jwt:b})).status,403);
+db.prepare("UPDATE entitlements SET valid_until=? WHERE source_id='pi_assurance'").run(t);
+assert.deepEqual((await (await request(snapshots,{jwt:a})).json()).snapshots,history);
+assert.equal((await request(actionPath,{jwt:a})).status,200);
+assert.equal((await request(snapshots,{jwt:a,method:'POST',body:input})).status,403);
+assert.equal((await act({...actionBody,revision:2})).status,403);
+assert.equal((await request(snapshots,{jwt:b})).status,403);
 db.exec("UPDATE entitlements SET state='revoked' WHERE source_id='pi_assurance'");
 assert.equal((await request(snapshots,{jwt:a})).status,403);
 assert.equal((await request(snapshots,{jwt:a,method:'POST',body:input})).status,403);
@@ -248,6 +254,12 @@ assert.equal((await notification('evt_good')).status,200);assert.equal(grants(),
 assert.equal(db.prepare("SELECT account_id FROM entitlements WHERE source_id='pi_fixture'").get().account_id,bb[0].id);
 assert.equal((await (await notification('evt_good')).json()).duplicate,true);
 assert.equal((await notification('evt_repeat_different_id')).status,200);assert.equal(grants(),1);
+const term=db.prepare("SELECT valid_from,valid_until FROM entitlements WHERE source_id='pi_fixture'").get();
+const anniversary=new Date(term.valid_from*1000);
+anniversary.setUTCFullYear(anniversary.getUTCFullYear()+1);
+assert.equal(term.valid_until,anniversary.getTime()/1000);
+assert.equal((await notification('evt_delayed_replay',{created:term.valid_from+120})).status,200);
+assert.deepEqual(db.prepare("SELECT valid_from,valid_until FROM entitlements WHERE source_id='pi_fixture'").get(),term);
 db.exec("UPDATE entitlements SET state='revoked' WHERE source_id='pi_fixture'");
 assert.equal((await notification('evt_late')).status,200);
 assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');

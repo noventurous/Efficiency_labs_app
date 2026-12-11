@@ -29,11 +29,14 @@ async function productAccess(){
  syncNavigation();if(!account)return;
  $('role').textContent='Role: '+(accounts.find(a=>a.id===account)?.role||'unknown');
  const list=await Promise.all(catalog.map(async([sku,name])=>{
-  try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku);return {sku,name,allowed:r.allowed===true,label:r.allowed===true?'Access granted':'Not activated'}}
+  try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku);return {sku,name,allowed:r.allowed===true,historyAvailable:r.historyAvailable,label:r.allowed?'Access granted':r.historyAvailable?'Read-only history':'Not activated'}}
   catch{return {sku,name,label:'Unable to verify access'}}
  }));
  if(run!==generation||$('account').value!==account||!clerk?.session)return;
- if(list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'))){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
+ const writable=list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'));
+ historyReadOnly=!writable;
+ $('snapshot-form').hidden=historyReadOnly;
+ if(writable||list.some(p=>p.historyAvailable)){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
  if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
  if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));syncNavigation();
 }
@@ -178,6 +181,7 @@ const plainControls={
  O04:['Understand costs and benefits','Compare expected and actual costs and benefits using a clear baseline.']
 };
 const actionStates={todo:'To do',doing:'In progress',blocked:'Needs help',done:'Marked done'};
+let historyReadOnly=false;
 let improvement=null,improvementSeq=0;
 function clearImprovements(){
  improvement=null;improvementSeq++;
@@ -261,7 +265,7 @@ function renderImprovements(){
    card.append(reportNode('p',(t.prior?.owner_role||'No owner yet')+' · '+(t.prior?.due_date||'No target date'),overdue(t)?'improve-overdue':'fine-print'));
    if(t.state==='done')card.append(reportNode('p','Marked done; still needs reassessment.','fine-print'));
    if(t.prior&&t.prior.snapshot_id!==snapshot.id)card.append(reportNode('p','Carried forward from a previous review.','fine-print'));
-   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.onclick=()=>startTaskEdit(t,snapshot);card.append(btn,taskLink(t.id));lane.append(card);
+   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.onclick=()=>startTaskEdit(t,snapshot);if(!historyReadOnly)card.append(btn);card.append(taskLink(t.id));lane.append(card);
   }
   $('improve-board').append(lane);
  }
@@ -421,11 +425,11 @@ async function recheckPaidAccess(){
  let allowed=false;
  try{
   const results=await Promise.all(['assurance-professional','assurance-transformation'].map(sku=>api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku)));
-  allowed=results.some(r=>r.allowed===true);
+  allowed=historyReadOnly ? results.some(r=>r.historyAvailable)&&!results.some(r=>r.allowed) : results.some(r=>r.allowed===true);
  }catch{}
  finally{accessCheckRunning=false}
  if(run!==generation||clerk?.session?.id!==session||$('account').value!==account)return;
- if(!allowed){clearSnapshots();syncNavigation();status('Paid access is no longer available or could not be verified.');await productAccess().catch(()=>status('Unable to verify product access.'));}
+ if(!allowed){clearSnapshots();syncNavigation();status('Refreshing workspace access.');await productAccess().catch(()=>status('Unable to verify product access.'));}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void recheckPaidAccess()});
 window.addEventListener('focus',()=>{void recheckPaidAccess()});
@@ -446,7 +450,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   const prefix=billingMode==='live'?'pk_live_':'pk_test_';
   if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$/,'')!==issuer.host)throw Error();
   if(billingMode==='live'){
-   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · one-time CAD $149 total if checkout is enabled. Review purchase terms before paying.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
+   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · CAD $149 once for 12 months. No automatic renewal. After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
   }
   await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js');
   await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key);

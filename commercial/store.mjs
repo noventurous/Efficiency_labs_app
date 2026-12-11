@@ -1,5 +1,12 @@
 import {HttpError} from './identity.mjs';
 const now=()=>Math.floor(Date.now()/1000);
+// The view already excludes revoked grants, inactive memberships and disabled products.
+export const historyAccessSql = `EXISTS (
+ SELECT 1 FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id
+ WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.valid_from<=?
+ AND (v.sku='assurance-professional' OR
+      (v.sku='assurance-transformation' AND (v.valid_until IS NULL OR v.valid_until>?)))
+)`;
 export class CustomerStore{
  constructor(db){if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw new HttpError(503,'database_not_configured');this.db=db}
  statement(sql,...args){return this.db.prepare(sql).bind(...args)}
@@ -39,6 +46,11 @@ export class CustomerStore{
   return Boolean(row);
  }
 
+ async canReadHistory(principal,account){
+  const time=now();
+  const row=await this.statement('SELECT '+historyAccessSql+' AS allowed',principal.issuer,principal.subject,account,time,time).first();
+  return Boolean(row.allowed);
+ }
  // Customer account owner is not a platform administrator. No role can be
  // granted or promoted using these routes; invitations remain out of scope.
  async requireOwner(principal,account){

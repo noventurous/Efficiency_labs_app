@@ -141,7 +141,7 @@ export async function fulfillTestCheckout(store,request,env,fetcher=fetch){
  try{
   await store.db.batch([
    store.statement("INSERT INTO payment_events(event_id,event_type,stripe_created_at,processed_at,outcome) VALUES (?,?,?,?,'applied')",event.id,event.type,event.created,t),
-   store.statement("UPDATE test_checkout_orders SET payment_intent_id=?,fulfilled_at=COALESCE(fulfilled_at,?) WHERE id=?",pi.id,t,order.id),
+   store.statement("UPDATE test_checkout_orders SET payment_intent_id=?,fulfilled_at=COALESCE(fulfilled_at,?) WHERE id=?",pi.id,event.created,order.id),
    store.statement("INSERT INTO entitlements(account_id,sku,source_kind,source_id,state,valid_from,valid_until,updated_at) SELECT account_id,sku,'payment',payment_intent_id,CASE WHEN EXISTS(SELECT 1 FROM test_payment_holds h WHERE h.order_id=test_checkout_orders.id) THEN 'revoked' ELSE 'active' END,fulfilled_at,CAST(strftime('%s',datetime(fulfilled_at,'unixepoch','+12 months')) AS INTEGER),? FROM test_checkout_orders WHERE id=? AND payment_intent_id=? ON CONFLICT(source_kind,source_id,sku) DO UPDATE SET account_id=CASE WHEN entitlements.account_id=excluded.account_id THEN entitlements.account_id ELSE NULL END",t,order.id,pi.id)
   ]);
  }catch(e){if(await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first())return {received:true,duplicate:true};throw e}

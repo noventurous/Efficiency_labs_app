@@ -1,3 +1,4 @@
+import {historyAccessSql} from './store.mjs';
 import {HttpError} from './identity.mjs';
 const ids=new Set(['A01','A02','A03','A04','A05','A06','O01','O02','O03','O04']);
 const states=new Set(['todo','doing','blocked','done']);
@@ -31,8 +32,8 @@ async function inputOf(request){
  try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>4096){await reader.cancel();throw new HttpError(413,'request_too_large')}body+=decoder.decode(value,{stream:true})}body+=decoder.decode();return validateAction(JSON.parse(body))}catch(e){if(e instanceof HttpError)throw e;throw new HttpError(400,'invalid_action')}
 }
 export async function listActions(store,p,a){
- await gate(store,p,a);
- const rows=await store.statement('SELECT '+columns+' FROM assurance_actions WHERE account_id=? AND '+access+' ORDER BY project_code,control_id LIMIT 1000',a,...auth(p,a,now())).all();
+ if(!await store.canReadHistory(p,a))throw new HttpError(403,'entitlement_required');
+ const rows=await store.statement('SELECT '+columns+' FROM assurance_actions WHERE account_id=? AND '+historyAccessSql+' ORDER BY project_code,control_id LIMIT 1000',a,...auth(p,a,now())).all();
  return rows.results||[];
 }
 export async function saveAction(store,p,a,request){

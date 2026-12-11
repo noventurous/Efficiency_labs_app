@@ -8,7 +8,7 @@ withBrowser(async(page,url,assert)=>{
  const issuer='https://identity.example.test',key='pk_test_'+Buffer.from('identity.example.test$').toString('base64');
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key}}));
  await page.route(issuer+'/**',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:r.request().url().includes('/ui@')?'window.__internal_ClerkUICtor=function(){};':"window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};"}));
- let provisioned=false,paid=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
+ let provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
  await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
   const path=new URL(r.request().url()).pathname;
@@ -21,16 +21,16 @@ withBrowser(async(page,url,assert)=>{
    return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,status:paid?'paid':'not_started',purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
   }
   if(path.endsWith('/assurance-actions')){
-   if(!paid)return r.fulfill({status:403,json:{error:'entitlement_required'}});
+   if(!paid&&(!expired||r.request().method()!=='GET'))return r.fulfill({status:403,json:{error:'entitlement_required'}});
    if(r.request().method()==='POST'){const b=r.request().postDataJSON(),old=actions.find(x=>x.control_id===b.controlId);assert.equal(b.revision,old?.revision||0);const a={project_code:history[0].project_code,control_id:b.controlId,snapshot_id:b.snapshotId,state:b.state,owner_role:b.ownerRole,due_date:b.dueDate,evidence_ref:b.evidenceRef,revision:b.revision+1,updated_at:1765000000};if(old)actions.splice(actions.indexOf(old),1);actions.push(a);return r.fulfill({json:{action:a}})}
    return r.fulfill({json:{actions}});
   }
   if(path.endsWith('/assurance-snapshots')){
-   if(!paid)return r.fulfill({status:403,json:{error:'entitlement_required'}});
+   if(!paid&&(!expired||r.request().method()!=='GET'))return r.fulfill({status:403,json:{error:'entitlement_required'}});
    if(r.request().method()==='POST'){const body=r.request().postDataJSON();assert.equal(body.projectCode,'Customer service AI pilot – phase 1');assert.equal(body.controls.A01,'documented');assert.equal(Object.keys(body.controls).length,10);history.unshift({id:'fixture-'+history.length,project_code:body.projectCode,methodology:'EL-TRACK-1',controls:body.controls,score:history.length?50:12,gaps:9,critical_gaps:5,recommendation:'HOLD',created_at:1765000000+history.length});return r.fulfill({status:201,json:{snapshot:history[0]}})}
    return r.fulfill({json:{snapshots:history}});
   }
-  return r.fulfill({json:path.includes('/access/')?{allowed:paid&&path.endsWith('/assurance-professional')}:{accounts:provisioned?[{id:'a0000000-0000-4000-8000-000000000001',role:'owner'}]:[]}});
+  return r.fulfill({json:path.includes('/access/')?{allowed:paid&&path.endsWith('/assurance-professional'),historyAvailable:expired&&path.endsWith('/assurance-professional')}:{accounts:provisioned?[{id:'a0000000-0000-4000-8000-000000000001',role:'owner'}]:[]}});
  });
  await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.getByRole('button',{name:'Create my personal workspace'}).click();
@@ -118,6 +118,13 @@ withBrowser(async(page,url,assert)=>{
  for(const width of [1280,390,320]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Improvement plan overflow '+width)}
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Fixture sign in'}).click();await page.locator('.improve-lane[data-state="done"] .improve-task').waitFor();assert.equal(await page.locator('#improve-evidence').getByText('Review 02',{exact:true}).count(),1);
+ paid=false;expired=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await page.getByText('Read-only history',{exact:true}).waitFor();
+ assert.equal(await page.locator('#snapshot-form').isVisible(),false);
+ assert.equal(await page.getByRole('button',{name:'Edit task'}).count(),0);
+ const archive=page.waitForEvent('download');await page.getByRole('button',{name:'Download progress report'}).click();
+ assert.equal((await archive).suggestedFilename(),'efficiency-labs-progress-report.html');
+ expired=false;
  // Simulated refund while the workspace is open: focus revalidation removes paid views.
  paid=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await page.locator('#decision-register').waitFor({state:'hidden'});await page.locator('#improvement-plan').waitFor({state:'hidden'});
