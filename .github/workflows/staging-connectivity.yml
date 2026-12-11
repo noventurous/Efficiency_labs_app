@@ -1,0 +1,54 @@
+name: Staging connectivity preflight
+on:
+  push:
+    branches: [unified-studio]
+    paths: ['.github/workflows/staging-connectivity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/unified-studio'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLERK_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      CLERK_PUBLIC: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+    steps:
+      - name: Read-only provider probes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, sys, re
+          def probe(label, url, token, cloudflare=False):
+              try:
+                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+token, 'Accept':'application/json'})
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      data = json.load(response)
+                  ok = not cloudflare or data.get('success') is True
+                  print(label + (': PASS' if ok else ': FAIL'))
+                  return ok
+              except urllib.error.HTTPError as e:
+                  print(label + ': FAIL HTTP ' + str(e.code))
+              except Exception:
+                  print(label + ': FAIL request or response')
+              return False
+          account = os.environ.get('CF_ACCOUNT','')
+          token = os.environ.get('CF_TOKEN','')
+          clerk = os.environ.get('CLERK_KEY','')
+          public = os.environ.get('CLERK_PUBLIC','')
+          cf_ok = bool(re.fullmatch(r'[a-fA-F0-9]{32}',account) and token)
+          clerk_ok = clerk.startswith('sk_test_') and public.startswith('pk_test_')
+          print('Cloudflare credential format: ' + ('PASS' if cf_ok else 'FAIL'))
+          print('Clerk development key format: ' + ('PASS' if clerk_ok else 'FAIL'))
+          results = [cf_ok, clerk_ok]
+          if cf_ok:
+              base = 'https://api.cloudflare.com/client/v4/accounts/'+account
+              results += [probe('Workers list',base+'/workers/scripts',token,True),probe('D1 list',base+'/d1/database',token,True)]
+          if clerk_ok:
+              results.append(probe('Clerk instance','https://api.clerk.com/v1/instance',clerk))
+          sys.exit(0 if all(results) else 1)
+          PY
