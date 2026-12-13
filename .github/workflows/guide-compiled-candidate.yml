@@ -6,19 +6,22 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   compile-and-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/reviewed-release-locks
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Resolve pinned direct build dependencies
         working-directory: commercial/guide-build
         run: |
-          npm install --package-lock-only --ignore-scripts --no-fund
           npm ci --ignore-scripts --no-fund
       - name: Compile isolated candidate
         run: npm run build --prefix commercial/guide-build

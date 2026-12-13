@@ -6,12 +6,16 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   media-provenance:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/reviewed-release-locks
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -24,7 +28,6 @@ jobs:
       - name: Resolve exact PDF library without lifecycle scripts
         working-directory: commercial/auditpilot-build
         run: |
-          npm install --package-lock-only --ignore-scripts --no-fund
           npm ci --ignore-scripts --no-fund
           npm audit --omit=dev --audit-level=high
       - name: Assemble isolated PDF candidate

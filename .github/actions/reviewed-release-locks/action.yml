@@ -1,0 +1,39 @@
+name: Restore exact reviewed release locks
+description: Verify checked-in lockfiles, or recover the original reviewed bytes from specific successful runs during the one-time migration.
+runs:
+  using: composite
+  steps:
+    - name: Recover reviewed Field Guide lock if absent
+      if: ${{ hashFiles('commercial/guide-build/package-lock.json') == '' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: compiled-guide-candidate
+        run-id: 48711913122
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/reviewed-guide-lock
+    - name: Recover reviewed AuditPilot lock if absent
+      if: ${{ hashFiles('commercial/auditpilot-build/package-lock.json') == '' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: auditpilot-media-evidence
+        run-id: 48711913097
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/reviewed-media-lock
+    - name: Verify exact approved lock bytes
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import hashlib,json,os,pathlib,shutil
+        root=pathlib.Path(os.environ['RUNNER_TEMP'])
+        for name,archive in [('guide-build','reviewed-guide-lock'),('auditpilot-build','reviewed-media-lock')]:
+            directory=pathlib.Path('commercial')/name
+            lock=directory/'package-lock.json'
+            approved=json.loads((directory/'approved-evidence.json').read_text())['lockSha256']
+            if not lock.exists():
+                source=root/archive/directory/lock.name
+                assert source.is_file() and not source.is_symlink(), f'Missing reviewed artifact lock: {name}'
+                assert hashlib.sha256(source.read_bytes()).hexdigest()==approved, f'Artifact lock hash mismatch: {name}'
+                shutil.copyfile(source,lock)
+            assert lock.is_file() and not lock.is_symlink() and hashlib.sha256(lock.read_bytes()).hexdigest()==approved, f'Checked-in lock hash mismatch: {name}'
+            print(f'Verified {name}: {approved}')
+        PY

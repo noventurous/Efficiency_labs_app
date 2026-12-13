@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   release:
     runs-on: ubuntu-24.04
@@ -15,13 +16,15 @@ jobs:
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/reviewed-release-locks
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Resolve and compile reviewed assets
         run: |
           for dir in guide-build auditpilot-build; do
-            npm install --prefix "commercial/$dir" --package-lock-only --ignore-scripts --no-fund
             npm ci --prefix "commercial/$dir" --ignore-scripts --no-fund
             npm audit --prefix "commercial/$dir" --omit=dev --audit-level=high
           done
