@@ -10,8 +10,9 @@ const root=__dirname,server=http.createServer((req,res)=>{const file=path.resolv
  await page.route('**/auditpilot/app.js',async route=>{await moduleGate;return route.continue()});
  try{
   await page.goto(url+'index.html');
-  await page.getByRole('link',{name:'Open AuditPilot preview'}).click({noWaitAfter:true});
-  await page.waitForURL('**/auditpilot/index.html',{waitUntil:'commit'});
+  // Preserve the owner's standalone AuditPilot routing without visiting production.
+  assert.equal(await page.getByRole('link',{name:'Open AuditPilot preview'}).getAttribute('href'),'https://auditpilot.efficiencylabs.ca/#demo');
+  await page.goto(url+'auditpilot/index.html',{waitUntil:'commit'});
   await page.locator('#demo[inert][data-ready="false"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#demo').evaluate(el=>el.inert),true);
   assert.equal(await page.locator('#demo').getAttribute('aria-busy'),'true');
