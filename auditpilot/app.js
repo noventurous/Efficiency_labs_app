@@ -171,4 +171,9 @@ $('trial').addEventListener('submit',signup);window.addEventListener('online',sy
 document.querySelector('.nav-menu nav').addEventListener('click',e=>{if(e.target.closest('a'))document.querySelector('.nav-menu').open=false;});
 if(CONFIG.SITE_URL){try{const u=new URL(CONFIG.SITE_URL);if(u.protocol==='https:'){document.querySelector('link[rel=canonical]').href=u.href;document.querySelector('[property="og:url"]').content=u.href;document.querySelector('[property="og:image"]').content=new URL('assets/og-image.png',u).href;}}catch{}}
 if(queue().length)$('signup-state').textContent='An interest registration is saved on this device. It will retry when the signup service is connected.';
+// Only make controls interactive after state restoration and all handlers are installed.
+$('demo').dataset.ready='true';
+$('demo').setAttribute('aria-busy','false');
+$('demo').inert=false;
+$('auditpilot-loading').hidden=true;
 sync();

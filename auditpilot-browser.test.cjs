@@ -5,8 +5,22 @@ const root=__dirname,server=http.createServer((req,res)=>{const file=path.resolv
  const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const url='http://127.0.0.1:'+server.address().port+'/';
- await page.goto(url+'index.html');await page.getByRole('link',{name:'Open AuditPilot preview'}).click();
- await page.locator('#load-sample').click();await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});await page.locator('#run').waitFor({state:'visible'});
+ // Hold the module response to reproduce a user arriving before handlers exist.
+ let releaseModule;const moduleGate=new Promise(resolve=>{releaseModule=resolve});
+ await page.route('**/auditpilot/app.js',async route=>{await moduleGate;return route.continue()});
+ try{
+  await page.goto(url+'index.html');
+  await page.getByRole('link',{name:'Open AuditPilot preview'}).click({noWaitAfter:true});
+  await page.waitForURL('**/auditpilot/index.html',{waitUntil:'commit'});
+  await page.locator('#demo[inert][data-ready="false"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#demo').evaluate(el=>el.inert),true);
+  assert.equal(await page.locator('#demo').getAttribute('aria-busy'),'true');
+ }finally{releaseModule()}
+ await page.locator('#demo[data-ready="true"]:not([inert])').waitFor({state:'attached'});
+ assert.equal(await page.locator('#auditpilot-loading').isVisible(),false);
+ await page.locator('#load-sample').click();
+ assert.equal(await page.locator('#rows tr').count(),5,'Sample must be loaded before running the audit');
+ await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});await page.locator('#run').waitFor({state:'visible'});
  assert.equal(await page.locator('#items').innerText(),'5');assert.equal(await page.locator('#score').innerText(),'59 / 100');
  assert.equal(await page.locator('#count-error').innerText(),'3');assert.equal(await page.locator('#count-warn').innerText(),'3');assert.equal(await page.locator('#count-info').innerText(),'8');
  await page.locator('[data-filter=error]').click();assert.equal(await page.locator('#findings article').count(),3);
