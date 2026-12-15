@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   release:
     runs-on: ubuntu-24.04
@@ -59,6 +60,7 @@ jobs:
         run: |
           python3 -c 'import pathlib,hashlib,json,os; p=pathlib.Path("dist"); print(json.dumps({"commit":os.environ["GITHUB_SHA"],"files":[{"path":str(f.relative_to(p)),"sha256":hashlib.sha256(f.read_bytes()).hexdigest()} for f in sorted(p.rglob("*")) if f.is_file()]},indent=2))' > release-manifest.json
       - name: Publish tested staging artifact, not deploy
+        id: candidate_upload
         uses: actions/upload-artifact@v4
         with:
           name: launch-candidate
@@ -70,10 +72,21 @@ jobs:
           retention-days: 14
           if-no-files-found: error
       - name: Download uploaded candidate for independent file verification
-        uses: actions/download-artifact@v4
-        with:
-          name: launch-candidate
-          path: ${{ runner.temp }}/verified-candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.candidate_upload.outputs.artifact-id }}
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/candidate.zip"
+          for delay in 0 5 10 20 40; do
+            sleep "$delay"
+            if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$archive" && unzip -tq "$archive"; then
+              mkdir -p "$RUNNER_TEMP/verified-candidate"
+              unzip -q "$archive" -d "$RUNNER_TEMP/verified-candidate"
+              exit 0
+            fi
+          done
+          exit 1
       - name: Verify archived manifest against checkout and every release file
         run: |
           python3 - <<'PYTHON'
