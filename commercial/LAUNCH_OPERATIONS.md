@@ -34,3 +34,6 @@ All five pull-request workflows passed on 8a1922eb36fd91cd62b3c632ea6c1240213099
 
 ## Owner policy wording approval
 Owner approved the customer policy wording on December 16, 2026, and requested initials instead of full personal name on the public website. Prefer initials or role-based public identification, while preserving full legal seller identification and required contact disclosures before applicable purchases and in transaction documents. Do not treat initials as a verified statutory substitute. Keep personal legal name and residential address out of public repository source. Publication, implementation and compliance gates remain unchanged. No deployment or payment activation authorized.
+
+## Municipal application update — 2026-12-16
+Owner reports City of Calgary application submitted. Application approvals screen classified the declared Data Processing Service activity as no municipal business licence required and indicated Business ID registration and Home Occupation Class 1 approval. Final approval/Business ID not yet confirmed. Do not treat this as provincial trade-name or consumer disclosure clearance. Preserve residential address privacy. No deployment or payment activation authorized.
