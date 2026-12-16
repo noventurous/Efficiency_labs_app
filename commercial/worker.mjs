@@ -1,4 +1,5 @@
 import {exportWorkspace,requestDeletion,operationsSummary} from './privacy.mjs';
+import {retentionReview} from './retention.mjs';
 import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal} from './test-checkout.mjs';
 import {listActions,saveAction} from './assurance-actions.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
@@ -41,10 +42,11 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(request.method==='POST'&&request.headers.get('origin')!==cfg.origin)return fail(403,'origin_required');
    const principal=await authenticate(request,env,keyResolver);
    await enforceAccountRateLimit(env,principal,request.method);
-   const store=new CustomerStore(env.DB);
+   const store=new CustomerStore(env.DB,{trackActivity:env.RETENTION_TRACKING_ENABLED==='true'});
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
    if(path==='/api/operations/summary'&&request.method==='GET')return reply(await operationsSummary(store,principal,env));
+   if(path==='/api/operations/retention-review'&&request.method==='GET')return reply(await retentionReview(store,principal,env,url.searchParams.get('after')));
    const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal|live-portal)$/.exec(path);
    if(privacy){
     if(privacy[2]==='workspace-export'&&request.method==='GET')return reply(await exportWorkspace(store,principal,privacy[1],billingMode));
