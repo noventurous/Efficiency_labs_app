@@ -44,3 +44,6 @@ Owner reports City of Calgary application submitted. Application approvals scree
 
 ## Privacy Officer appointment — 2026-12-16
 Owner explicitly confirmed personal appointment as Privacy Officer for Efficiency Labs. Public contact: Privacy Officer — Efficiency Labs, elefficiencylabs@gmail.com. Keep personal identifying details out of public source; this record confirms the role, not compliance certification. Owner handles privacy decisions and complaints; agent implements and tests supporting procedures. No publication authorized.
+
+## Stripe product confirmation — owner report
+Owner confirmed in live Stripe dashboard that Assurance Professional is active, CAD149, one-time billing. Previously supplied product prod_VoJuhtpaVf0uKj and price price_1UmhGjCsMXS1U8U7d9ByAXZS remain the intended identifiers; independent live API binding verification and receipt/checkout acceptance remain pending. No duplicate product, changes, charges or payment activation authorized.
