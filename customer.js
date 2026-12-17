@@ -3,7 +3,7 @@ const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-p
 let clerk=null,accounts=[],sessionId=null,generation=0,billingMode='test';
 function status(text){$('status').textContent=text}
 function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
-function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
+function script(src,key,integrity){return new Promise((resolve,reject)=>{const s=document.createElement('script');if(integrity)s.integrity=integrity;s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
 async function api(path,method='GET',body){
  const active=clerk?.session,requestGeneration=generation;if(!active)throw Error('Sign in again.');
  const token=await active.getToken();
@@ -455,8 +455,10 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   if(billingMode==='live'){
    $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · CAD $149 once for 12 months. No automatic renewal. After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
   }
-  await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js');
-  await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key);
+  const pins=cfg.integrity;
+  if(pins!==undefined&&![pins?.ui,pins?.js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))throw Error();
+  await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js',null,pins?.ui);
+  await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key,pins?.js);
   clerk=window.Clerk;await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
   clerk.addListener(()=>changed().catch(()=>status('Unable to initialize the session.')),{skipInitialEmit:true});
   await changed();

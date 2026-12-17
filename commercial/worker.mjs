@@ -24,7 +24,11 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
     if(url.origin!==cfg.origin||!identityKeyValid(env,key,cfg.issuer))
      return fail(503,'identity_not_configured');
     const mode=await verifyDeployment(env);
-    return reply({enabled:true,issuer:cfg.issuer,publishableKey:key,...(mode==='production'?{mode:'production'}:{})});
+    const ui=env.CLERK_UI_INTEGRITY,js=env.CLERK_JS_INTEGRITY;
+    const pinned=ui!==undefined||js!==undefined;
+    if(pinned&&![ui,js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))
+     return fail(503,'identity_not_configured');
+    return reply({enabled:true,...(pinned?{integrity:{ui,js}}:{}),issuer:cfg.issuer,publishableKey:key,...(mode==='production'?{mode:'production'}:{})});
    }catch{return fail(503,'identity_not_configured')}
   }
   try{

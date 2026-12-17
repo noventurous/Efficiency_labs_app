@@ -6,8 +6,26 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#workspace').isVisible(),false);
  await page.unroute('**/api/config');
  const issuer='https://identity.example.test',key='pk_test_'+Buffer.from('identity.example.test$').toString('base64');
- await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key}}));
- await page.route(issuer+'/**',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:r.request().url().includes('/ui@')?'window.__internal_ClerkUICtor=function(){};':"window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};"}));
+ const ui='window.__internal_ClerkUICtor=function(){};';
+ const sdk="window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};";
+ const digest=body=>'sha384-'+require('node:crypto').createHash('sha384').update(body).digest('base64');
+ let integrity,requests=0;
+ await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key,integrity}}));
+ await page.route(issuer+'/**',r=>{
+  requests++;
+  return r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:r.request().url().includes('/ui@')?ui:sdk});
+ });
+ await page.goto(url+'customer.html');
+ await page.getByText('Fixture sign in').waitFor();
+ for(const [pins,count] of [[{ui:digest(ui)},0],[{ui:digest('changed'),js:digest(sdk)},1],[{ui:digest(ui),js:digest('changed')},2]]){
+  integrity=pins;requests=0;
+  await page.goto(url+'customer.html');
+  await page.getByText('Customer accounts are unavailable.',{exact:false}).waitFor();
+  assert.equal(requests,count);
+  assert.equal(await page.evaluate(()=>typeof window.Clerk),'undefined');
+  assert.equal(await page.locator('#workspace').isVisible(),false);
+ }
+ integrity={ui:digest(ui),js:digest(sdk)};
  let exportCase="valid",provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
  await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');

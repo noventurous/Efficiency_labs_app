@@ -132,3 +132,13 @@ Depends on V02 and the reviewed Guide lock. Default and combined preview tests f
 - `python3 scripts/test_build_preview.py` passed for default and combined builds. Two added stylesheets bring the combined candidate to 77 files.
 - `node static-styles.test.cjs` passed at 390 and 1280 pixels after correcting an assertion to include the displayed step number.
 - `GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist GUIDE_CSP_ENFORCE=1 node guide-browser.test.cjs` and combined `python3 scripts/test_local_worker.py` passed with all six guide modules and exports.
+
+V02a remote evidence for `83e39fff227b54cfa769b1175e4fcdb04ceb0819` on draft PR #2 passed all five workflows (50147530814, 50147530824, 50147530663, 50147530709, 50147530817). Verified the GitHub digest of artifact 17158858706 from merge candidate `b57e7fd243f0e5500d5cc86b711e688897f12932` and matched 77 of 77 files locally.
+
+### V02b managed identity script integrity (partial)
+
+Depends on V02 and D02. Paired optional SHA-384 checks cover the two issuer scripts. No tenant configuration changed. Actual tenant bytes, upgrade procedures, transitive dependencies and sign-in recovery remain open.
+
+- `node commercial/test-api.mjs` passed with four invalid configurations, a valid pair and the existing unconfigured case.
+- `node customer-browser.test.cjs` passed in Chromium with managed and pinned fixtures. A partial pair requested zero scripts. UI and SDK mismatches stopped after one and two requests respectively. Neither loaded the SDK successfully.
+- `node commercial/test-live-pilot.mjs` passed using synthetic providers. Combined `python3 scripts/test_build_preview.py` passed with 77 files.

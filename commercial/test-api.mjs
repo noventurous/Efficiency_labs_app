@@ -73,6 +73,11 @@ assert.equal((await request('/api/config',{environment:env})).status,503);
 const publishable='pk_test_'+btoa('identity.example.test$');
 const cfg=await request('/api/config',{environment:{...env,CLERK_PUBLISHABLE_KEY:publishable}});
 assert.deepEqual(await cfg.json(),{enabled:true,issuer:env.AUTH_ISSUER,publishableKey:publishable});
+const uiHash='sha384-'+'A'.repeat(64),jsHash='sha384-'+'B'.repeat(64);
+const configWithPins=pins=>request('/api/config',{environment:{...env,CLERK_PUBLISHABLE_KEY:publishable,...pins}});
+for(const pins of [{CLERK_JS_INTEGRITY:jsHash},{CLERK_UI_INTEGRITY:uiHash},{CLERK_UI_INTEGRITY:'',CLERK_JS_INTEGRITY:''},{CLERK_UI_INTEGRITY:uiHash,CLERK_JS_INTEGRITY:jsHash+' '+uiHash}])
+ assert.equal((await configWithPins(pins)).status,503);
+assert.deepEqual((await (await configWithPins({CLERK_UI_INTEGRITY:uiHash,CLERK_JS_INTEGRITY:jsHash})).json()).integrity,{ui:uiHash,js:jsHash});
 assert.equal((await request('/api/config',{environment:{...env,CLERK_PUBLISHABLE_KEY:'pk_test_'+btoa('other.example.test$')}})).status,503);
 assert.equal((await request('/api/accounts',{jwt:a,environment:{...env,ACCOUNTS_ENABLED:'false'}})).status,503);
 assert.equal((await request('/api/accounts',{jwt:a,environment:{...env,AUTH_ISSUER:undefined}})).status,503);

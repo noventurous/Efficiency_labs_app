@@ -44,3 +44,7 @@ Offline media CI passed (48484102744); exact artifact and lock hashes checked. C
 ## Static CSS maintenance
 
 After installing the exact Guide lock, run `node commercial/guide-build/static-css.mjs --write` for changes to demo or readiness classes or palettes. Review the generated diff. Running without --write verifies reproducibility and the demo integrity attributes. The source palette files live beside the compiler. The checked-in preview-guide.css must match the reviewed compiled asset. A change to the original Guide requires a fresh evidence review. Serve only the allowlisted build. The Clerk runtime remains tenant-managed.
+
+### Clerk script integrity
+
+The optional public settings `CLERK_UI_INTEGRITY` and `CLERK_JS_INTEGRITY` each take one sha384- digest encoded in standard Base64. Set both together only after reviewing the exact issuer responses and testing sign-in and recovery in isolation. Missing both preserves managed updates. Partial or malformed configuration blocks initialization. A provider update that changes either response will block sign-in until a reviewed pair is available. Test recovery with the previously approved script bytes and digest pair before activation. The two checks do not cover dynamically loaded resources. No tenant values are included here.
