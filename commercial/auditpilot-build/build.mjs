@@ -1,3 +1,4 @@
+import {verifyOCR} from './verify-ocr.mjs';
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname,resolve,join} from 'node:path';
@@ -8,6 +9,7 @@ assert.ok(existsSync(join(dist,'config.js')),'Build allowlisted preview first');
 assert.ok(!existsSync(vendor),'Refusing to overwrite existing candidate assets');
 const configPath=join(dist,'config.js'),original=readFileSync(configPath,'utf8');
 const offline=process.env.AUDITPILOT_LOCAL_OCR==='1';
+if(offline)verifyOCR();
 const old="'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm'";
 assert.equal(original.split(old).length,2,'Unexpected PDF module source');
 const lib=join(here,'node_modules','jspdf');
