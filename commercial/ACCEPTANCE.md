@@ -12,8 +12,8 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | B08a | Consistent owner workspace export | Verified on PR 6738ca4 | B08, R02 | See export checks below. External provider records remain outside this export. |
 | L01 | OCR and WASM provenance | Open | D03, upstream notices | 0a99154, offline checks passed. Redistribution notice review remains open. |
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
-| V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Managed Clerk review remains open. |
-| V03 | Approved policy links | Open | D03 | B, policy wording approved. Publication withheld. |
+| V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Optional paired integrity checks d06dd6f. Managed Clerk review remains open. |
+| V03 | Approved policy links | Open | D03 | Approved wording. V03a checks links in the candidate. Publication withheld. |
 | V04 | Support exercises | Open | D06 | B, internal targets approved |
 | V05 | Staging connectivity | Open | B04, authorized development credentials | Last failed run 48699402003. No remote retest authorized. |
 
@@ -142,3 +142,9 @@ Depends on V02 and D02. Paired optional SHA-384 checks cover the two issuer scri
 - `node commercial/test-api.mjs` passed with four invalid configurations, a valid pair and the existing unconfigured case.
 - `node customer-browser.test.cjs` passed in Chromium with managed and pinned fixtures. A partial pair requested zero scripts. UI and SDK mismatches stopped after one and two requests respectively. Neither loaded the SDK successfully.
 - `node commercial/test-live-pilot.mjs` passed using synthetic providers. Combined `python3 scripts/test_build_preview.py` passed with 77 files.
+
+V02b remote evidence for `d06dd6fb690cba8d4381e13f26548aedde6c0624` passed five workflows (50148249850, 50148249970, 50148249917, 50148249959, 50148249945). Verified GitHub digest for artifact 17159996490 from merge candidate `91385230e2dfabd2f26e4c0778ff69acb1fa7512` and matched 77 of 77 files locally.
+
+### V03a customer policy navigation
+
+Depends on V03 and D03. In the combined build, `node policy-browser.test.cjs` passed four round trips from Home and Account at 390 and 1280 pixels. Checks cover nine headings, refund, privacy, retention and support topics, visible contact text matching its email link and return navigation. External requests blocked. No email sent or policy published. Added to the existing PR candidate workflow. `python3 scripts/test_publishing.py` passed.

@@ -40,6 +40,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Test assembled guide and local media under candidate CSP
         run: |
+          node policy-browser.test.cjs
           GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist GUIDE_CSP_ENFORCE=1 node guide-browser.test.cjs
           AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_CSP_ENFORCE=1 AUDITPILOT_NETLOG="$RUNNER_TEMP/combined-netlog.json" node auditpilot-media.test.cjs
           python3 scripts/summarize_media_netlog.py "$RUNNER_TEMP/combined-netlog.json" combined-network.json --offline-media
