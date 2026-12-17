@@ -11,7 +11,7 @@ PUBLIC=(
  "field-guide-full.html","learn-cheatsheets.html","learn-cheatsheets.css","learn-cheatsheets.js",
  "learning-templates/a01.csv","learning-templates/a02.csv","learning-templates/a03.csv","learning-templates/a04.csv","learning-templates/a05.csv","learning-templates/a06.csv","learning-templates/o01.csv","learning-templates/o02.csv","learning-templates/o03.csv","learning-templates/o04.csv",
  "methodology.html","policies.html","portfolio.html","readiness.html",
- "dailyspark.html","demo.html","sample-report.html","success.html","tier-1.html",
+ "dailyspark.html","demo.css","readiness.css","demo.html","sample-report.html","success.html","tier-1.html",
  "tier-2.html","tier-3.html","auditpilot/index.html","auditpilot/app.js",
  "auditpilot/demo.js","auditpilot/config.js","auditpilot/style.css",
  "auditpilot/assets/logo.svg","auditpilot/assets/hero.svg","auditpilot/robots.txt",
@@ -112,17 +112,40 @@ def verified_media(candidate):
     if original!=(candidate/"config.js").read_text():
         raise RuntimeError("Local media config does not match current source")
     return candidate
+def static_guide():
+    # Keep the reviewed compiler input byte-identical. Never serve its Play CDN script.
+    directory=ROOT/"commercial/guide-build"
+    evidence=json.loads((directory/"approved-evidence.json").read_text())
+    source=ROOT/"field-guide-full.html"
+    css=directory/"preview-guide.css"
+    if source.is_symlink() or css.is_symlink():
+        raise RuntimeError("Unexpected preview guide symlink")
+    html=source.read_bytes()
+    style=css.read_bytes()
+    expected=next(x["sha256"] for x in evidence["files"] if x["path"]=="field-guide.css")
+    if hashlib.sha256(html).hexdigest()!=evidence["sourceSha256"] or hashlib.sha256(style).hexdigest()!=expected:
+        raise RuntimeError("Preview guide source or styles changed")
+    tag=b'<script src="https://cdn.tailwindcss.com"></script>'
+    if html.count(tag)!=1:
+        raise RuntimeError("Unexpected guide stylesheet configuration")
+    return html.replace(tag,b'<link rel="stylesheet" href="field-guide.css">'),style
+
 def build(compiled_guide=None,local_media=None):
     # Validate before touching existing dist; no unreviewed fallback in compiled mode.
     candidate=verified_guide(compiled_guide) if compiled_guide is not None else None
     media=verified_media(local_media) if local_media is not None else None
     notice=verified_notice(ROOT/"commercial/auditpilot-build") if media else None
+    fallback=None if candidate else static_guide()
     dest=ROOT/"dist"
     if media and (media==dest.resolve() or media.is_relative_to(dest.resolve())):
         raise RuntimeError("Copy verified media outside dist before assembly")
     if dest.is_symlink(): raise RuntimeError("Refusing symlinked output directory")
     if dest.exists(): shutil.rmtree(dest)
     for name in PUBLIC+(COMPILED_EXTRA if candidate else ())+(MEDIA_EXTRA if media else ()):
+        if fallback and name=="field-guide-full.html":
+            (dest/name).write_bytes(fallback[0])
+            (dest/"field-guide.css").write_bytes(fallback[1])
+            continue
         if media and name==MEDIA_NOTICE:
             target=dest/name
             target.parent.mkdir(parents=True,exist_ok=True)

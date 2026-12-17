@@ -12,7 +12,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | B08a | Consistent owner workspace export | Verified on PR 6738ca4 | B08, R02 | See export checks below. External provider records remain outside this export. |
 | L01 | OCR and WASM provenance | Open | D03, upstream notices | 0a99154, offline checks passed. Redistribution notice review remains open. |
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
-| V02 | Runtime dependencies | Open | D02 | B, compiled guide passes CSP. Source Tailwind and managed Clerk require review. |
+| V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Managed Clerk review remains open. |
 | V03 | Approved policy links | Open | D03 | B, policy wording approved. Publication withheld. |
 | V04 | Support exercises | Open | D06 | B, internal targets approved |
 | V05 | Staging connectivity | Open | B04, authorized development credentials | Last failed run 48699402003. No remote retest authorized. |
@@ -21,7 +21,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 
 Remote archive verification passed at 699ec86. Depends on V01, L01 and B02. Run `python3 scripts/verify_release.py ARCHIVE COMBINED_DIST CHECKOUT_SHA` using the PR merge SHA for pull requests. The implementation commit is the one introducing scripts/verify_release.py. Verified artifact 17029854289 against the original combined build, 75/75. In-memory alterations rejected 7/7 (duplicate, unexpected traversal path, omitted file, modified bytes, symlink, wrong SHA and manifest mismatch). See the execution record below.
 
-V03 and V02 have partial verification in V06. Both home and customer policy links exist. The combined guide excludes the Tailwind CDN. Source guide and managed Clerk risks remain. L01 checks approved OCR bytes including model, WASM and package licenses. This cannot establish downstream notice sufficiency or legal clearance.
+V03 and V02 have partial verification in V06. Both home and customer policy links exist. The combined guide excludes the Tailwind CDN. Only generated output is intended to be served. L01 checks approved OCR bytes including model, WASM and package licenses. This cannot establish downstream notice sufficiency or legal clearance.
 
 ## Original criteria index
 
@@ -119,3 +119,16 @@ PR head 6738ca403d571b64ea964374fad4b33429db6fa8 passed Studio 50145669989, guid
 Depends on L01. The existing public notice now carries the tessdata_best license and nine native dependency notice sections covering eight components. See auditpilot-build/notice-sources.json for source revisions, raw SHA-256 values, included sections and text hashes after whitespace normalization. The [core build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build.sh) and its [submodules](https://github.com/naptha/tesseract.js-core/tree/027867a5ab2e2e5b3736757b199b39e07706cf99/third_party) establish build inputs. Exact linkage and distribution clearance remain open. OpenLibm is recorded as pending because its copyright text includes personal contact details. Do not publish this development candidate.
 
 Combined build and loopback Worker tests passed with COMPILED_GUIDE_DIR and LOCAL_MEDIA_DIR set as in BASELINE.md. Verified all 21 existing media hashes, rejected a shortened notice, verified served notice SHA-256 b3af1f1a76e39fe0088277ee00d1853b916f4e590a0cf79724bfeb06f399d955 and confirmed HTTP 404 for the source manifest. Compared all 75 files with B08a. Only the public notice changed.
+
+### L01a remote checks
+
+0e6484f2c85022d9fc929cd9af273380db77bff6 passed Studio 50146420919, guide 50146420549, runtime 50146422332, browser 50146420775 and consolidated 50146420665. Artifact 17159113781 matched its GitHub ZIP digest, merge 9f2d9f6873304bc0b0ad2432e332d9e6e80cdc49 and all 75 local files. This verifies notice packaging only.
+
+### V02a static CSS and demo script integrity
+
+Depends on V02 and the reviewed Guide lock. Default and combined preview tests found zero Tailwind Play CDN references in generated pages. The original Guide input is preserved for byte-for-byte source verification. Default preview uses the approved Guide CSS. Demo and readiness CSS are generated using the original palettes and locked Tailwind 3.4.17. Removed stray Markdown fences from readiness.html. All three demo CDN assets matched the locked React, React DOM and Babel bytes. Browser tests fulfill these requests from local npm files with other external requests blocked.
+
+- `node commercial/guide-build/static-css.mjs` and `python3 scripts/check_browser_dependencies.py` passed.
+- `python3 scripts/test_build_preview.py` passed for default and combined builds. Two added stylesheets bring the combined candidate to 77 files.
+- `node static-styles.test.cjs` passed at 390 and 1280 pixels after correcting an assertion to include the displayed step number.
+- `GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist GUIDE_CSP_ENFORCE=1 node guide-browser.test.cjs` and combined `python3 scripts/test_local_worker.py` passed with all six guide modules and exports.

@@ -7,7 +7,7 @@ Scope: observed external executable entry points in Field Guide, AuditPilot and 
 | React / React DOM | unpkg 18.3.1 | Pinned direct version; registry audit added |
 | Babel standalone | unpkg 7.26.10 | Pinned; in-browser JSX compilation should move to build |
 | Lucide | unpkg 0.468.0 | Pinned direct version; registry audit added |
-| Tailwind Play CDN | cdn.tailwindcss.com, no version | Development-only CDN; replace with precompiled CSS |
+| Tailwind | Locked 3.4.17 compiler | Local CSS in all generated pages. Never publish raw input files. |
 | Tesseract.js | jsDelivr 5.1.1 | Pinned entry; nested worker, WASM and language resource versions require network trace |
 | jsPDF | jsDelivr 4.2.1 +esm | Pinned entry; CDN-generated imports/transitives require network trace |
 | Clerk UI / JS | configured issuer, major versions 1 / 6 | Managed runtime not fully pinned; review actual tenant response and supported upgrade path |
@@ -40,3 +40,7 @@ Field Guide CSP, baseline and advisory gates passed (48477513662, 48477513609, 4
 AuditPilot runtime candidate passed (48482372950); actual sanitized trace reviewed, 11 baseline vs four OCR-only external resource combinations after local PDF. Offline OCR candidate and evidence checks added, pending CI. See AUDITPILOT_RUNTIME.md.
 
 Offline media CI passed (48484102744); exact artifact and lock hashes checked. Controlled opt-in release assembly and preliminary attribution added; integration CI pending. See AUDITPILOT_RUNTIME.md.
+
+## Static CSS maintenance
+
+After installing the exact Guide lock, run `node commercial/guide-build/static-css.mjs --write` for changes to demo or readiness classes or palettes. Review the generated diff. Running without --write verifies reproducibility and the demo integrity attributes. The source palette files live beside the compiler. The checked-in preview-guide.css must match the reviewed compiled asset. A change to the original Guide requires a fresh evidence review. Serve only the allowlisted build. The Clerk runtime remains tenant-managed.

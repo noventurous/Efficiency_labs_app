@@ -43,6 +43,8 @@ def verify(archive, dist, commit):
         links = Links()
         links.feed((dist / page).read_text())
         require(links.policy, f"Missing policy link in {page}")
+    for page in dist.rglob("*.html"):
+        require("cdn.tailwindcss.com" not in page.read_text(), "Unexpected Play CDN script")
     guide = (dist / "field-guide-full.html").read_text()
     require("cdn.tailwindcss.com" not in guide and "field-guide.css" in expected,
             "Compiled guide required")
