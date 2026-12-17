@@ -4,11 +4,11 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 
 | ID | Scope | Status | Dependency | Evidence / commit |
 |---|---|---|---|---|
-| P00 | Manual main-only Pages job | Local | Adoption on main by owner | b1b4522, test_publishing.py and test_build_preview.py passed |
-| P01 | External publishing boundary | Blocked | Both non-main build paths must be safe | [Infrastructure register](INFRASTRUCTURE.md). Apex is customer-facing. AuditPilot independently auto-builds the PR branch. Access unverified. |
-| R01 | Free and refunded calendar review | Local | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
-| R02 | Notice and hold review | Local classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
-| L01 | OCR and WASM provenance | Open | D03, upstream notices | B, approved-evidence.json |
+| P00 | Manual main-only Pages job | Remote PR only | Adoption on main by owner | b1b4522, test_publishing.py and test_build_preview.py passed |
+| P01 | External publishing boundary | Verified for launch-policy-review | Existing branch and trigger identities | [Infrastructure register](INFRASTRUCTURE.md), pre/post GET comparison and GitHub checks at 699ec86. |
+| R01 | Free and refunded calendar review | Remote review logic | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
+| R02 | Notice and hold review | Remote classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
+| L01 | OCR and WASM provenance | Open | D03, upstream notices | 0a99154, offline checks passed. Redistribution notice review remains open. |
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
 | V02 | Runtime dependencies | Open | D02 | B, compiled guide passes CSP. Source Tailwind and managed Clerk require review. |
 | V03 | Approved policy links | Open | D03 | B, policy wording approved. Publication withheld. |
@@ -17,7 +17,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 
 ## Release verifier V06
 
-Local only. Depends on V01, L01 and B02. Run `python3 scripts/verify_release.py ARCHIVE COMBINED_DIST CHECKOUT_SHA` using the PR merge SHA for pull requests. The implementation commit is the one introducing scripts/verify_release.py. Verified artifact 17029854289 against the original combined build, 75/75. In-memory alterations rejected 7/7 (duplicate, unexpected traversal path, omitted file, modified bytes, symlink, wrong SHA and manifest mismatch). No new remote CI claim.
+Remote archive verification passed at 699ec86. Depends on V01, L01 and B02. Run `python3 scripts/verify_release.py ARCHIVE COMBINED_DIST CHECKOUT_SHA` using the PR merge SHA for pull requests. The implementation commit is the one introducing scripts/verify_release.py. Verified artifact 17029854289 against the original combined build, 75/75. In-memory alterations rejected 7/7 (duplicate, unexpected traversal path, omitted file, modified bytes, symlink, wrong SHA and manifest mismatch). See the execution record below.
 
 V03 and V02 have partial verification in V06. Both home and customer policy links exist. The combined guide excludes the Tailwind CDN. Source guide and managed Clerk risks remain. L01 checks approved OCR bytes including model, WASM and package licenses. This cannot establish downstream notice sufficiency or legal clearance.
 
@@ -62,3 +62,19 @@ Scope and historical test evidence are in the corresponding numbered entries of 
 | E04 | Open | B, C and D gates by release scope | B / E04 |
 | E05 | Open | B, C and D gates by release scope | B / E05 |
 | E06 | Open | B, C and D gates by release scope | B / E06 |
+
+## PR 2 synchronization evidence, 2026-12-17
+
+Five commits after 4e38838 through 699ec8659c3ba400d92520cce0137082ff9ac356 on launch-policy-review, draft against unified-studio. Successful runs at this head were Studio 50141510768, browser review 50141510824, guide 50141510805, runtime 50141511012 and consolidated release 50141510843. Verified artifact 17157087761 against merge 0915ec91f88d30f8d3fc37551737e505c7a11773, archive SHA-256 bf4b2d79fc6f45b59a7321070f577e73011098d432a7e56e28dfaeed20c19a2b and 75/75 local combined files using scripts/verify_release.py. No production acceptance or permission to send notices, erase data, deploy or enable billing.
+
+L01 follow-up 0a99154d57a263a24c492bffa0a38d795d921971. Verified ten local inputs, rejected one mutated model and reproduced approved-evidence.json exactly. The compressed and decoded English model matched the [integerized distributor file](https://github.com/naptha/tessdata/blob/806cd9adc8c6e8abc11c782db1818c990576bebc/4.0.0_best_int/eng.traineddata.gz). The original [floating-point source](https://github.com/tesseract-ocr/tessdata_best/tree/e12c65a915945e4c28e237a9b52bc4a8f39a0cec) differs. The [core license](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/LICENSE) matched the installed copy. Conversion reproducibility and bundled attribution obligations remain open.
+
+Isolated regression with pinned dependencies passed PDF export and synthetic OCR with zero external media requests.
+
+```bash
+python3 scripts/build_preview.py
+AUDITPILOT_LOCAL_OCR=1 node commercial/auditpilot-build/build.mjs
+python3 -c 'import json,pathlib; p=pathlib.Path("commercial/auditpilot-build"); assert json.loads((p/"approved-evidence.json").read_text()) == json.loads((p/"candidate-evidence.json").read_text())'
+AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_NETLOG="$PWD/net.json" node auditpilot-media.test.cjs
+python3 scripts/summarize_media_netlog.py "$PWD/net.json" "$PWD/summary.json" --offline-media
+```
