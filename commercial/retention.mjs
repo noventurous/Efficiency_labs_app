@@ -14,16 +14,35 @@ export function retentionDecision(row,now){
  const review=state=>({state,noticeNotBefore:null,reviewAfter:null});
  if(!Number.isSafeInteger(now)||now<0)throw new Error('invalid_retention_clock');
  if(row.deletion_requested)return review('manual_deletion_request');
- if(row.status!=='active'||row.payment_hold||row.revoked_access||row.other_or_pending_access)return review('manual_review');
- if(row.paid_until!==null&&row.paid_until>now)return review('paid_access_active');
- if(!Number.isSafeInteger(row.last_activity_at)||row.last_activity_at<row.created_at||row.last_activity_at>now)return review('activity_unknown');
- if(row.paid_until===null){
-  return review(row.entitlement_history||row.checkout_history||row.billing_history?'manual_billing_review':'free_account_policy_pending');
+ if(row.status!=='active'||row.other_or_pending_access)return review('manual_review');
+ const valid=t=>Number.isSafeInteger(t)&&t>=row.created_at&&t<=now;
+ if(!Number.isSafeInteger(row.created_at)||row.created_at<0||row.created_at>now)return review('activity_unknown');
+ const free=row.paid_until===null&&!row.entitlement_history&&!row.checkout_history&&!row.billing_history;
+ const refund=row.payment_hold&&row.revoked_access&&valid(row.refunded_at)&&row.paid_until===null;
+ if((row.payment_hold||row.revoked_access)&&!refund)return review('manual_review');
+ if(row.paid_until!==null){
+  if(!Number.isSafeInteger(row.paid_until)||row.paid_until<row.created_at)return review('manual_review');
+  if(row.paid_until>now)return review('paid_access_active');
+ }else if(!free&&!refund)return review('manual_billing_review');
+ const activity=free&&row.last_activity_at===null&&row.never_used===1?row.created_at:row.last_activity_at;
+ if(!valid(activity))return review('activity_unknown');
+ const anchor=Math.max(activity,refund?row.refunded_at:row.paid_until??0);
+ const anniversary=addMonths(anchor,12);
+ const noticeNotBefore=anniversary-30*86400;
+ const dates={noticeNotBefore,reviewAfter:anniversary};
+ // Calendar dates alone never establish delivery, clearance or authority to erase.
+ if(row.legal_hold===1||row.dispute_clear===0||row.privacy_clear===0||row.identity_verified===0)
+  return review('manual_hold');
+ if(row.notice_status==='undeliverable')return review('notice_blocked');
+ if(row.notice_status==='verified'){
+  if(!valid(row.notice_at)||row.notice_at<=anchor||row.notice_at<noticeNotBefore)
+   return {...dates,state:'notice_invalidated'};
+  if(row.identity_verified!==1||row.legal_hold!==0||row.dispute_clear!==1||row.privacy_clear!==1)
+   return review('manual_hold');
+  const reviewAfter=Math.max(anniversary,row.notice_at+30*86400);
+  return {noticeNotBefore,reviewAfter,state:now<reviewAfter?'notice_wait':'final_manual_review'};
  }
- if(!Number.isSafeInteger(row.paid_until)||row.paid_until<0)return review('manual_review');
- const reviewAfter=addMonths(Math.max(row.paid_until,row.last_activity_at),12);
- const noticeNotBefore=reviewAfter-30*86400;
- return {state:now>=reviewAfter?'notice_and_legal_review_required':now>=noticeNotBefore?'notice_review_due':'retained',noticeNotBefore,reviewAfter};
+ return {...dates,state:now>=anniversary?'notice_and_legal_review_required':now>=noticeNotBefore?'notice_review_due':'retained'};
 }
 export async function observeActivity(store,principal,account=null,now=Math.floor(Date.now()/1000)){
  if(!Number.isSafeInteger(now)||now<0)throw new Error('invalid_retention_clock');
@@ -37,7 +56,7 @@ export async function retentionReview(store,principal,env,after){
  if(env.OPERATIONS_ENABLED!=='true'||env.RETENTION_TRACKING_ENABLED!=='true'||typeof env.OPERATOR_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.OPERATOR_SUBJECT)||principal.subject!==env.OPERATOR_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'operator_required');
  if(after!==null&&!/^[0-9a-f-]{36}$/.test(after))throw new HttpError(400,'invalid_cursor');
  const now=Math.floor(Date.now()/1000);
- const rows=(await store.statement("SELECT * FROM retention_review_facts WHERE account_id>? ORDER BY account_id LIMIT 101",after||'').all()).results||[];
+ const rows=(await store.statement("SELECT * FROM retention_review_v2 WHERE account_id>? ORDER BY account_id LIMIT 101",after||'').all()).results||[];
  const page=rows.slice(0,100);
  return {asOf:now,records:page.map(row=>({account:row.account_id,...retentionDecision(row,now)})),next:rows.length>100?page[99].account_id:null,noticeSent:false,deletionEnabled:false};
 }

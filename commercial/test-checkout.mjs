@@ -170,7 +170,7 @@ async function applyPaymentHold(store,event,cfg,fetcher){
  const t=now();
  try{await store.db.batch([
   store.statement("INSERT INTO payment_events(event_id,event_type,stripe_created_at,processed_at,outcome) VALUES (?,?,?,?,'applied')",event.id,event.type,event.created,t),
-  store.statement("INSERT INTO test_payment_holds(order_id,payment_intent_id,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET payment_intent_id=CASE WHEN test_payment_holds.payment_intent_id=excluded.payment_intent_id THEN test_payment_holds.payment_intent_id ELSE NULL END",order.id,piId,reason,t),
+  store.statement("INSERT INTO test_payment_holds(order_id,payment_intent_id,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET reason=CASE WHEN excluded.reason='dispute' THEN 'dispute' ELSE test_payment_holds.reason END,payment_intent_id=CASE WHEN test_payment_holds.payment_intent_id=excluded.payment_intent_id THEN test_payment_holds.payment_intent_id ELSE NULL END",order.id,piId,reason,t),
   store.statement("UPDATE entitlements SET state='revoked',updated_at=? WHERE account_id=? AND sku=? AND source_kind='payment' AND source_id=?",t,order.account_id,SKU,piId)
  ])}catch(e){if(await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first())return {received:true,duplicate:true};throw e}
  return {received:true,held:true};

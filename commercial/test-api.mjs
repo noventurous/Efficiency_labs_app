@@ -304,6 +304,11 @@ assert.equal(db.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixt
 const disputeData={type:'charge.dispute.created',data:{object:{id:'dp_fixture',charge:'ch_fixture',payment_intent:'pi_fixture'}}};
 assert.equal((await notification('evt_dispute',disputeData)).status,200);
 assert.equal(db.prepare('SELECT count(*) AS n FROM test_payment_holds').get().n,1);
+assert.equal(db.prepare('SELECT reason FROM test_payment_holds').get().reason,'dispute');
+refunded=true;
+assert.equal((await notification('evt_refund_after_dispute',refundData)).status,200);
+assert.equal(db.prepare('SELECT reason FROM test_payment_holds').get().reason,'dispute');
+refunded=false;
 assert.equal((await notification('evt_bad_dispute',{...disputeData,data:{object:{...disputeData.data.object,charge:'ch_other'}}})).status,409);
 // Risk hold before completion: remove only fixture fulfillment and leave hold.
 db.exec("DELETE FROM entitlements WHERE source_id='pi_fixture'");
