@@ -72,6 +72,17 @@ MEDIA_EXTRA=(
  "auditpilot/vendor/THIRD_PARTY_NOTICE.txt",
 )
 MEDIA_NOTICE="auditpilot/vendor/THIRD_PARTY_NOTICE.txt"
+def verified_notice(directory):
+    notice=directory/"THIRD_PARTY_NOTICE.txt"
+    manifest=directory/"notice-sources.json"
+    if any(p.is_symlink() or not p.is_file() for p in (notice,manifest)):
+        raise RuntimeError("Missing or linked media attribution")
+    expected=json.loads(manifest.read_text())["noticeSha256"]
+    data=notice.read_bytes()
+    if hashlib.sha256(data).hexdigest()!=expected:
+        raise RuntimeError("Media attribution hash mismatch")
+    return data
+
 def verified_media(candidate):
     candidate=Path(candidate)
     if candidate.is_symlink() or not candidate.is_dir():
@@ -105,6 +116,7 @@ def build(compiled_guide=None,local_media=None):
     # Validate before touching existing dist; no unreviewed fallback in compiled mode.
     candidate=verified_guide(compiled_guide) if compiled_guide is not None else None
     media=verified_media(local_media) if local_media is not None else None
+    notice=verified_notice(ROOT/"commercial/auditpilot-build") if media else None
     dest=ROOT/"dist"
     if media and (media==dest.resolve() or media.is_relative_to(dest.resolve())):
         raise RuntimeError("Copy verified media outside dist before assembly")
@@ -112,8 +124,10 @@ def build(compiled_guide=None,local_media=None):
     if dest.exists(): shutil.rmtree(dest)
     for name in PUBLIC+(COMPILED_EXTRA if candidate else ())+(MEDIA_EXTRA if media else ()):
         if media and name==MEDIA_NOTICE:
-            base=ROOT
-            source=ROOT/"commercial/auditpilot-build/THIRD_PARTY_NOTICE.txt"
+            target=dest/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(notice)
+            continue
         elif media and (name=="auditpilot/config.js" or name in MEDIA_EXTRA):
             base=media
             source=media/name.removeprefix("auditpilot/")

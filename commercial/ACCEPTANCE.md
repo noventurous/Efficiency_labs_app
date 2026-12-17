@@ -9,7 +9,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | R01 | Free and refunded calendar review | Remote review logic | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
 | R02 | Notice and hold review | Remote classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
 | R03 | Invalidate stale notices after ownership, privacy or hold changes | Verified on PR b4929db | R02, migration 0011 | See the notice guard tests below. No delivery or erasure capability. |
-| B08a | Consistent owner workspace export | Local tests passed | B08, R02 | See export checks below. External provider records remain outside this export. |
+| B08a | Consistent owner workspace export | Verified on PR 6738ca4 | B08, R02 | See export checks below. External provider records remain outside this export. |
 | L01 | OCR and WASM provenance | Open | D03, upstream notices | 0a99154, offline checks passed. Redistribution notice review remains open. |
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
 | V02 | Runtime dependencies | Open | D02 | B, compiled guide passes CSP. Source Tailwind and managed Clerk require review. |
@@ -109,3 +109,13 @@ The owner export checks section counts in a single D1 batch. No partial success 
 - `node --experimental-sqlite commercial/test-live-pilot.mjs` passed with a synthetic refunded account, paid records retained and outsider access denied.
 - `node --check customer.js` and `node customer-browser.test.cjs` passed, including wrong-workspace and missing-section rejection.
 - Combined build passed the guide and media tamper checks with 75 public files. Actual staging acceptance remains open.
+
+### B08a remote checks
+
+PR head 6738ca403d571b64ea964374fad4b33429db6fa8 passed Studio 50145669989, guide 50145670283, runtime 50145670458, browser 50145670163 and consolidated 50145670033. Verified artifact 17158847110, GitHub archive digest, merge 2ecb1efc2000a5264a01018c8ff2533deecdd27e and all 75 local files. No live payment or customer export performed.
+
+### L01a notice integrity — local candidate checks
+
+Depends on L01. The existing public notice now carries the tessdata_best license and nine native dependency notice sections covering eight components. See auditpilot-build/notice-sources.json for source revisions, raw SHA-256 values, included sections and text hashes after whitespace normalization. The [core build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build.sh) and its [submodules](https://github.com/naptha/tesseract.js-core/tree/027867a5ab2e2e5b3736757b199b39e07706cf99/third_party) establish build inputs. Exact linkage and distribution clearance remain open. OpenLibm is recorded as pending because its copyright text includes personal contact details. Do not publish this development candidate.
+
+Combined build and loopback Worker tests passed with COMPILED_GUIDE_DIR and LOCAL_MEDIA_DIR set as in BASELINE.md. Verified all 21 existing media hashes, rejected a shortened notice, verified served notice SHA-256 b3af1f1a76e39fe0088277ee00d1853b916f4e590a0cf79724bfeb06f399d955 and confirmed HTTP 404 for the source manifest. Compared all 75 files with B08a. Only the public notice changed.

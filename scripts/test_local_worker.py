@@ -71,7 +71,10 @@ if os.environ.get("LOCAL_MEDIA_DIR"):
     for item in evidence["files"]:
         status,body=get("/auditpilot/"+item["path"])
         assert status==200 and hashlib.sha256(body).hexdigest()==item["sha256"],item["path"]
-    assert get("/auditpilot/vendor/THIRD_PARTY_NOTICE.txt")[0]==200
+    status,notice=get("/auditpilot/vendor/THIRD_PARTY_NOTICE.txt")
+    expected=json.loads((Path(__file__).resolve().parent.parent/"commercial/auditpilot-build/notice-sources.json").read_text())
+    assert status==200 and hashlib.sha256(notice).hexdigest()==expected["noticeSha256"]
+    assert get("/commercial/auditpilot-build/notice-sources.json")[0]==404
     for path in ("/commercial/auditpilot-build/approved-evidence.json","/commercial/auditpilot-build/package-lock.json","/commercial/auditpilot-build/build.mjs","/auditpilot/vendor/candidate-evidence.json"):
         assert get(path)[0]==404,path
     print("Local Worker served all 21 exact reviewed media assets; private build files excluded.")

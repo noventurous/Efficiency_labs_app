@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
+from build_preview import verified_notice,build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
 import os
 candidate=os.environ.get('COMPILED_GUIDE_DIR')
 media=os.environ.get('LOCAL_MEDIA_DIR')
@@ -79,7 +79,17 @@ if media:
     config=(root/"auditpilot/config.js").read_text()
     assert "https://cdn.jsdelivr.net/" not in config
     assert "./vendor/ocr/ocr-module.js" in config and "./vendor/pdf-module.js" in config
-    assert (root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").is_file()
+    sources=Path(__file__).resolve().parent.parent/"commercial/auditpilot-build"
+    notice=(root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").read_bytes()
+    assert notice==verified_notice(sources)
+    assert b"Independent JPEG Group" in notice and b"tessdata_best-LICENSE" in notice
+    with tempfile.TemporaryDirectory() as tmp:
+        altered=Path(tmp)
+        shutil.copyfile(sources/"notice-sources.json",altered/"notice-sources.json")
+        (altered/"THIRD_PARTY_NOTICE.txt").write_bytes(notice[:-1])
+        try: verified_notice(altered)
+        except RuntimeError as exc: assert "attribution hash mismatch" in str(exc)
+        else: raise AssertionError("Accepted altered notice")
     with tempfile.TemporaryDirectory() as tmp:
         altered=Path(tmp)/"media"
         shutil.copytree(media,altered)
