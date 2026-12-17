@@ -4,15 +4,34 @@ const now=()=>Math.floor(Date.now()/1000);
 export async function exportWorkspace(store,principal,account,mode='test'){
  await store.requireOwner(principal,account);
  const auth=[account,principal.issuer,principal.subject];
- const [snapshots,entitlements,purchases,requests,actions]=await Promise.all([
-  store.statement("SELECT id,project_code,methodology,controls_json,score,gaps,critical_gaps,recommendation,created_at FROM assurance_snapshots WHERE account_id=? AND "+owner+" ORDER BY created_at,id LIMIT 100",account,...auth).all(),
-  store.statement("SELECT sku,state,valid_from,valid_until FROM entitlements WHERE account_id=? AND "+owner+" ORDER BY sku,valid_from LIMIT 1000",account,...auth).all(),
-  store.statement("SELECT sku,amount,currency,created_at,fulfilled_at FROM test_checkout_orders WHERE account_id=? AND "+owner,account,...auth).all(),
-  store.statement("SELECT id,kind,state,created_at FROM privacy_requests WHERE account_id=? AND "+owner,account,...auth).all(),
-  store.statement("SELECT project_code,control_id,snapshot_id,state,owner_role,due_date,evidence_ref,revision,updated_at FROM assurance_actions WHERE account_id=? AND "+owner+" ORDER BY project_code,control_id LIMIT 1000",account,...auth).all()
+ // Static identifiers only. Check the owner inside the same D1 transaction as the data.
+ const sections=[
+  ['assurance_snapshots','id,project_code,methodology,controls_json,score,gaps,critical_gaps,recommendation,created_at','created_at,id'],
+  ['entitlements','sku,state,valid_from,valid_until','sku,valid_from,source_kind,source_id'],
+  ['test_checkout_orders','sku,amount,currency,created_at,fulfilled_at','created_at,id'],
+  ['privacy_requests','id,kind,state,created_at','created_at,id'],
+  ['assurance_actions','project_code,control_id,snapshot_id,state,owner_role,due_date,evidence_ref,revision,updated_at','project_code,control_id']
+ ];
+ const counts=sections.map(([table])=>'(SELECT count(*) FROM '+table+' WHERE account_id=?) AS '+table);
+ const batch=await store.db.batch([
+  store.statement('SELECT '+counts.join(',')+' WHERE '+owner,...sections.map(()=>account),...auth),
+  ...sections.map(([table,columns,order])=>store.statement(
+   'SELECT '+columns+' FROM '+table+' WHERE account_id=? AND '+owner+' ORDER BY '+order,account,...auth))
  ]);
  await store.requireOwner(principal,account);
- return {schema:'efficiency-labs-workspace-export-v1',exportedAt:now(),workspace:account,snapshots:(snapshots.results||[]).map(({controls_json,...r})=>({...r,controls:JSON.parse(controls_json)})),entitlements:entitlements.results||[],...(mode==='live'?{purchases:purchases.results||[],mode:'live'}:{testPurchases:purchases.results||[]}),privacyRequests:requests.results||[],improvementActions:actions.results||[],limitations:'Workspace data only. Identity-provider records, Stripe records, local browser data and other members’ identity details are not included. Entitlements are capped at 1000 records.'};
+ const totals=batch[0]?.results?.[0];
+ if(!totals||batch.length!==sections.length+1||batch.some(r=>r?.success===false))
+  throw new HttpError(503,'export_incomplete');
+ const [snapshots,entitlements,purchases,privacyRequests,improvementActions]=sections.map(([table],i)=>{
+  const rows=batch[i+1]?.results;
+  if(!Array.isArray(rows)||rows.length!==totals[table])throw new HttpError(503,'export_incomplete');
+  return rows;
+ });
+ return {schema:'efficiency-labs-workspace-export-v1',exportedAt:now(),workspace:account,
+  snapshots:snapshots.map(({controls_json,...r})=>({...r,controls:JSON.parse(controls_json)})),
+  entitlements,...(mode==='live'?{purchases,mode:'live'}:{testPurchases:purchases}),
+  privacyRequests,improvementActions,
+  limitations:'Workspace data only. Identity-provider records, Stripe records, local browser data and other members’ identity details are not included.'};
 }
 export async function requestDeletion(store,principal,account,request){
  await store.requireOwner(principal,account);

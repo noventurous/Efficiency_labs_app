@@ -7,7 +7,7 @@ import {createWorker} from './worker.mjs';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
 for(const f of readdirSync(new URL('./migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL('./migrations/'+f,import.meta.url),'utf8'));
 class Statement{constructor(sql,args=[]){this.sql=sql;this.args=args}bind(...args){return new Statement(this.sql,args)}async first(){return db.prepare(this.sql).get(...this.args)||null}async all(){return {results:db.prepare(this.sql).all(...this.args)}}run(){return db.prepare(this.sql).run(...this.args)}}
-const binding={prepare:s=>new Statement(s),async batch(list){db.exec('BEGIN');try{const res=list.map(s=>s.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
+const binding={prepare:s=>new Statement(s),async batch(list){db.exec('BEGIN');try{const res=list.map(s=>s.sql.startsWith('SELECT ')?{results:db.prepare(s.sql).all(...s.args)}:s.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
 const {privateKey,publicKey}=await generateKeyPair('RS256');
 const issuer='https://production-id.example.test',origin='https://production-app.example.test';
 const t=Math.floor(Date.now()/1000),jwt=await new SignJWT({sub:'user_pilot',sid:'sess_fixture',iss:issuer,aud:'efficiency-labs-api',azp:origin,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
@@ -72,3 +72,10 @@ refunded=false;assert.equal((await event('evt_late','checkout.session.completed'
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
 assert.equal((await req('/api/stripe/test-webhook','POST')).status,404);
 console.log('Production pilot synthetic tests: fresh database boundary, mode isolation, cohort, fixed total, signed payment, refund while sales paused, duplicate and late-event safety passed. No provider contacted.');
+
+const retained=await (await req('/api/accounts/'+account+'/workspace-export','GET',paused)).json();
+assert.equal(retained.workspace,account);
+assert.equal(retained.purchases.length,1);
+assert.equal(retained.entitlements[0].state,'revoked');
+assert.ok(!('testPurchases' in retained));
+assert.equal((await req('/api/accounts/'+account+'/workspace-export','GET',paused,outsider)).status,403);

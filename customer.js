@@ -380,7 +380,10 @@ function clearPrivacy(){
 $('workspace-export').onclick=async()=>{
  const account=$('account').value,run=generation;
  try{const value=await api('/api/accounts/'+encodeURIComponent(account)+'/workspace-export');
-  if(run!==generation||!clerk?.session)return;
+  if(run!==generation||!clerk?.session||account!==$('account').value)return;
+  const sections=['snapshots','entitlements','improvementActions','privacyRequests',billingMode==='live'?'purchases':'testPurchases'];
+  if(value?.workspace!==account||value.schema!=='efficiency-labs-workspace-export-v1'||sections.some(key=>!Array.isArray(value[key])))
+   throw Error('The workspace export could not be verified. Refresh and try again.');
   const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download='efficiency-labs-workspace.json';a.click();URL.revokeObjectURL(u);
   $('privacy-status').textContent='Workspace export prepared.';

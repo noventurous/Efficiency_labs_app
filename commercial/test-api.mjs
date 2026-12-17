@@ -15,7 +15,7 @@ class Statement{
  async all(){return {results:db.prepare(this.sql).all(...this.args)}}
  run(){return db.prepare(this.sql).run(...this.args)}
 }
-const binding={prepare:s=>new Statement(s),async batch(list){db.exec('BEGIN');try{const res=list.map(s=>s.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
+const binding={prepare:s=>new Statement(s),async batch(list){db.exec('BEGIN');try{const res=list.map(s=>s.sql.startsWith('SELECT ')?{results:db.prepare(s.sql).all(...s.args)}:s.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
 const {privateKey,publicKey}=await generateKeyPair('RS256');
 const wrong=await generateKeyPair('RS256');
 const env={AUTH_ISSUER:'https://identity.example.test',APP_ORIGIN:'https://app.example.test',AUTH_AUDIENCE:'efficiency-labs-api',ACCOUNTS_ENABLED:'true',DB:binding};
@@ -340,3 +340,18 @@ console.log('Test billing portal, account export, idempotent deletion requests a
 // Exercise recovery only against the populated synthetic in-memory fixture.
 const {recoveryExercise}=await import('./recovery-exercise.mjs');
 await recoveryExercise(db);
+
+// Exports must be complete even beyond the previous 1000-row entitlement limit.
+const insertGrant=db.prepare("INSERT INTO entitlements VALUES (?,'assurance-professional','payment',?,'revoked',1,2,2)");
+for(let i=0;i<1001;i++)insertGrant.run(bb[0].id,'export_fixture_'+i);
+const large=await (await request(base+'/workspace-export',{jwt:b})).json();
+assert.equal(large.entitlements.length,exported.entitlements.length+1001);
+assert.ok(!JSON.stringify(large).includes('export_fixture_'));
+const incomplete={...binding,async batch(list){
+ const result=await binding.batch(list);
+ result[2].results.pop();
+ return result;
+}};
+const truncated=await request(base+'/workspace-export',{jwt:b,environment:{...env,DB:incomplete}});
+assert.equal(truncated.status,503);
+assert.deepEqual(await truncated.json(),{error:'export_incomplete'});

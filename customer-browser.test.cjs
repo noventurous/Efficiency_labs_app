@@ -8,12 +8,12 @@ withBrowser(async(page,url,assert)=>{
  const issuer='https://identity.example.test',key='pk_test_'+Buffer.from('identity.example.test$').toString('base64');
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key}}));
  await page.route(issuer+'/**',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:r.request().url().includes('/ui@')?'window.__internal_ClerkUICtor=function(){};':"window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};"}));
- let provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
+ let exportCase="valid",provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
  await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
   const path=new URL(r.request().url()).pathname;
   if(path.endsWith('/provision'))provisioned=true;
-  if(path.endsWith('/workspace-export'))return r.fulfill({json:{workspace:'fixture',snapshots:history}});
+  if(path.endsWith('/workspace-export'))return r.fulfill({json:{schema:'efficiency-labs-workspace-export-v1',workspace:exportCase==='wrong'?'different':path.split('/')[3],snapshots:history,entitlements:[],improvementActions:actions,privacyRequests:[],testPurchases:exportCase==='missing'?null:[]}});
   if(path.endsWith('/deletion-request')){assert.deepEqual(r.request().postDataJSON(),{confirm:'REQUEST DELETION'});deletionRequests++;return r.fulfill({status:202,json:{request:{id:'request-fixture',state:'requested'}}})}
   if(path.endsWith('/test-portal'))return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/p/session'}});
   if(path.endsWith('/test-checkout')){
@@ -63,6 +63,16 @@ withBrowser(async(page,url,assert)=>{
  await page.getByRole('button',{name:'Submit deletion request'}).click();
  await page.getByText(/Deletion request requested.*No records have been erased/).waitFor();
  assert.equal(deletionRequests,1);
+ let exportsSeen=0;
+ page.on('download',()=>exportsSeen++);
+ for(const invalid of ['wrong','missing']){
+  exportCase=invalid;
+  await page.locator('#privacy-status').evaluate(el=>el.textContent='');
+  await page.getByRole('button',{name:'Download workspace data'}).click();
+  await page.getByText('The workspace export could not be verified. Refresh and try again.').waitFor();
+  assert.equal(exportsSeen,0);
+ }
+ exportCase='valid';
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download workspace data'}).click();assert.equal((await download).suggestedFilename(),'efficiency-labs-workspace.json');
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  billingEnabled=true;
