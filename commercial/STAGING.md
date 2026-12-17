@@ -1,4 +1,7 @@
 # Staging setup — owner handoff
+
+**Customer-facing boundary.** See [the infrastructure register](INFRASTRUCTURE.md). The Worker named efficiency-labs-staging serves efficiencylabs.ca. Treat the setup below as historical. Never use the public Worker or its database for staging experiments.
+
 No production cutover; all paid products remain disabled. Do not deploy with the dummy database ID in wrangler.local.json. The test config is intended only for local development and CI.
 ## Owner action 1: identity development instance
 At https://dashboard.clerk.com/ create a development application named Efficiency Labs Staging, email sign-in with verification and personal accounts enabled. In Sessions customize the regular session token to add {"aud":"efficiency-labs-api"}; do not use a separate JWT template. Copy the **test publishable key** (pk_test_...) and the exact Frontend API HTTPS origin. These are public configuration; never send sk_test_, a login code or a session token. Do not purchase a plan or configure a production domain yet.

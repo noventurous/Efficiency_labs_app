@@ -5,7 +5,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | ID | Scope | Status | Dependency | Evidence / commit |
 |---|---|---|---|---|
 | P00 | Manual main-only Pages job | Local | Adoption on main by owner | b1b4522, test_publishing.py and test_build_preview.py passed |
-| P01 | External publishing boundary | Open | Owner control of non-main uploads | B, GitHub checks for efficiency-labs-app and patient-rice-ad16 failed on version upload and preview respectively. Both production triggers target main. Version URLs enabled on efficiency-labs-app, zero Access applications returned. Push withheld. Staging has no trigger. Pages on main uploads root automatically. |
+| P01 | External publishing boundary | Blocked | Both non-main build paths must be safe | [Infrastructure register](INFRASTRUCTURE.md). Apex is customer-facing. AuditPilot independently auto-builds the PR branch. Access unverified. |
 | R01 | Free and refunded calendar review | Local | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
 | R02 | Notice and hold review | Local classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
 | L01 | OCR and WASM provenance | Open | D03, upstream notices | B, approved-evidence.json |
