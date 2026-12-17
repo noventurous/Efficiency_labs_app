@@ -37,7 +37,9 @@ export function retentionDecision(row,now){
  if(row.notice_status==='verified'){
   if(!valid(row.notice_at)||row.notice_at<=anchor||row.notice_at<noticeNotBefore)
    return {...dates,state:'notice_invalidated'};
-  if(row.identity_verified!==1||row.legal_hold!==0||row.dispute_clear!==1||row.privacy_clear!==1)
+  if(row.invalid_through!=null&&(!Number.isSafeInteger(row.invalid_through)||row.notice_at<=row.invalid_through))
+   return {...dates,state:'notice_invalidated'};
+  if(row.verified_owner_active!==1||row.identity_verified!==1||row.legal_hold!==0||row.dispute_clear!==1||row.privacy_clear!==1)
    return review('manual_hold');
   const reviewAfter=Math.max(anniversary,row.notice_at+30*86400);
   return {noticeNotBefore,reviewAfter,state:now<reviewAfter?'notice_wait':'final_manual_review'};
@@ -56,7 +58,7 @@ export async function retentionReview(store,principal,env,after){
  if(env.OPERATIONS_ENABLED!=='true'||env.RETENTION_TRACKING_ENABLED!=='true'||typeof env.OPERATOR_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.OPERATOR_SUBJECT)||principal.subject!==env.OPERATOR_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'operator_required');
  if(after!==null&&!/^[0-9a-f-]{36}$/.test(after))throw new HttpError(400,'invalid_cursor');
  const now=Math.floor(Date.now()/1000);
- const rows=(await store.statement("SELECT * FROM retention_review_v2 WHERE account_id>? ORDER BY account_id LIMIT 101",after||'').all()).results||[];
+ const rows=(await store.statement("SELECT * FROM retention_review_v3 WHERE account_id>? ORDER BY account_id LIMIT 101",after||'').all()).results||[];
  const page=rows.slice(0,100);
  return {asOf:now,records:page.map(row=>({account:row.account_id,...retentionDecision(row,now)})),next:rows.length>100?page[99].account_id:null,noticeSent:false,deletionEnabled:false};
 }

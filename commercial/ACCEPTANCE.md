@@ -8,6 +8,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | P01 | External publishing boundary | Verified for launch-policy-review | Existing branch and trigger identities | [Infrastructure register](INFRASTRUCTURE.md), pre/post GET comparison and GitHub checks at 699ec86. |
 | R01 | Free and refunded calendar review | Remote review logic | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
 | R02 | Notice and hold review | Remote classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
+| R03 | Invalidate stale notices after ownership, privacy or hold changes | Local tests passed | R02, migration 0011 | See the notice guard tests below. No delivery or erasure capability. |
 | L01 | OCR and WASM provenance | Open | D03, upstream notices | 0a99154, offline checks passed. Redistribution notice review remains open. |
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
 | V02 | Runtime dependencies | Open | D02 | B, compiled guide passes CSP. Source Tailwind and managed Clerk require review. |
@@ -77,4 +78,20 @@ AUDITPILOT_LOCAL_OCR=1 node commercial/auditpilot-build/build.mjs
 python3 -c 'import json,pathlib; p=pathlib.Path("commercial/auditpilot-build"); assert json.loads((p/"approved-evidence.json").read_text()) == json.loads((p/"candidate-evidence.json").read_text())'
 AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_NETLOG="$PWD/net.json" node auditpilot-media.test.cjs
 python3 scripts/summarize_media_netlog.py "$PWD/net.json" "$PWD/summary.json" --offline-media
+```
+
+## R03 — notice guard tests
+
+Migration 0011 and the matching Worker must be reviewed together. Repeated clearance cannot reuse a notice dated on or before the invalidation time. Old evidence with no bound active owner cannot reach final manual review. Before considering a remote rollout, verify migrations 0009–0011 on a protected copy. Do not enable tracking until the view is available. No backfill, operator writes, delivery or deletion were performed on a remote system.
+
+The in-memory tests exercise a mismatched owner and eight state changes (legal hold, dispute, failed delivery, owner revocation, role change, identity change, suspension and privacy review). The old notice stays invalid and a fresh one requires another 30 days. A disposable Wrangler D1 applied 11 migrations with zero review rows and zero enabled products.
+
+```bash
+node --experimental-sqlite commercial/test-retention.mjs
+node --experimental-sqlite commercial/test-api.mjs
+node --experimental-sqlite commercial/test-live-pilot.mjs
+python3 commercial/test_schema.py
+state=$(mktemp -d)
+node_modules/.bin/wrangler d1 migrations apply DB --local --config wrangler.local.json --persist-to "$state"
+node_modules/.bin/wrangler d1 execute DB --command 'SELECT (SELECT COUNT(*) FROM d1_migrations) AS migrations, (SELECT COUNT(*) FROM retention_review_v3) AS reviews, SUM(enabled) AS enabled FROM products' --json --local --config wrangler.local.json --persist-to "$state"
 ```

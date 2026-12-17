@@ -31,7 +31,8 @@ await observeActivity(store,alpha,owner,old);
 await observeActivity(store,alpha,owner,old-1);
 assert.equal(db.prepare('SELECT last_activity_at n FROM retention_activity WHERE account_id=?').get(owner).n,old);
 db.exec(readFileSync(new URL('0010_retention_review.sql',dir),'utf8'));
-const facts=id=>db.prepare('SELECT * FROM retention_review_v2 WHERE account_id=?').get(id);
+db.exec(readFileSync(new URL('0011_retention_notice_guard.sql',dir),'utf8'));
+const facts=id=>db.prepare('SELECT * FROM retention_review_v3 WHERE account_id=?').get(id);
 assert.equal(retentionDecision(facts(owner),now).state,'notice_and_legal_review_required');
 assert.equal(retentionDecision(facts(other),now).state,'activity_unknown');
 db.exec('SAVEPOINT synthetic');
@@ -40,7 +41,7 @@ assert.equal(retentionDecision(facts(other),now).state,'manual_hold');
 db.prepare('UPDATE retention_review_evidence SET identity_verified=1,legal_hold=0,privacy_clear=1,dispute_clear=1 WHERE account_id=?').run(other);
 const free=facts(other);
 assert.equal(retentionDecision(free,now).reviewAfter,addMonths(old,12));
-const delivered={...free,notice_status:'verified',notice_at:now};
+const delivered={...free,verified_owner_active:1,invalid_through:null,notice_status:'verified',notice_at:now};
 assert.equal(retentionDecision(delivered,now).state,'notice_wait');
 assert.equal(retentionDecision(delivered,now+30*86400-1).state,'notice_wait');
 assert.equal(retentionDecision(delivered,now+30*86400).state,'final_manual_review');
@@ -77,6 +78,37 @@ assert.equal(retentionDecision({...facts(owner),paid_until:now+100},now).state,'
 for(const field of ['payment_hold','revoked_access','other_or_pending_access'])assert.equal(retentionDecision({...facts(owner),[field]:1},now).state,'manual_review');
 assert.equal(retentionDecision({...facts(owner),deletion_requested:1},now).state,'manual_deletion_request');
 assert.equal(addMonths(stamp('2024-02-29T12:30:00Z'),12),stamp('2025-02-28T12:30:00Z'));
+// No evidence can authorize erasure. Verify owner binding and hold transitions in SQL.
+const reviewClock=now;
+const late=reviewClock-31*86400;
+const insertNotice=db.prepare("INSERT INTO retention_review_evidence(account_id,never_used,identity_verified,legal_hold,privacy_clear,dispute_clear,notice_status,notice_at,verified_owner_id) VALUES (?,1,1,0,1,1,'verified',?,?)");
+db.exec('SAVEPOINT wrong_scope');
+insertNotice.run(other,late,owner);
+assert.equal(retentionDecision(facts(other),reviewClock).state,'manual_hold');
+db.exec('ROLLBACK TO wrong_scope; RELEASE wrong_scope');
+for(const change of [
+ "UPDATE retention_review_evidence SET legal_hold=1; UPDATE retention_review_evidence SET legal_hold=0",
+ "UPDATE retention_review_evidence SET dispute_clear=0; UPDATE retention_review_evidence SET dispute_clear=1",
+ "UPDATE retention_review_evidence SET notice_status='undeliverable',notice_at=NULL",
+ "UPDATE memberships SET status='revoked'; UPDATE memberships SET status='active'",
+ "UPDATE memberships SET role='member'; UPDATE memberships SET role='owner'",
+ "UPDATE identities SET subject='user_changed' WHERE subject='user_beta'",
+ "UPDATE accounts SET status='suspended'; UPDATE accounts SET status='active'",
+ "INSERT INTO privacy_requests(id,account_id,kind,created_at) VALUES ('review','"+other+"','deletion',1); UPDATE privacy_requests SET state='declined'"
+]){
+ db.exec('SAVEPOINT guard');
+ insertNotice.run(other,late,other);
+ assert.equal(retentionDecision(facts(other),reviewClock).state,'final_manual_review');
+ db.exec(change);
+ assert.notEqual(retentionDecision(facts(other),reviewClock).state,'final_manual_review');
+ db.prepare("UPDATE retention_review_evidence SET identity_verified=1,verified_owner_id=?,privacy_clear=1,notice_status='verified',notice_at=? WHERE account_id=?").run(other,late,other);
+ assert.equal(retentionDecision(facts(other),reviewClock).state,'notice_invalidated');
+ const fresh=Math.max(reviewClock,facts(other).invalid_through)+1;
+ db.prepare("UPDATE retention_review_evidence SET notice_at=? WHERE account_id=?").run(fresh,other);
+ assert.equal(retentionDecision(facts(other),fresh).state,'notice_wait');
+ assert.equal(retentionDecision(facts(other),fresh+30*86400).state,'final_manual_review');
+ db.exec('ROLLBACK TO guard; RELEASE guard');
+}
 const {privateKey,publicKey}=await generateKeyPair('RS256');
 const env={AUTH_ISSUER:issuer,APP_ORIGIN:origin,AUTH_AUDIENCE:'efficiency-labs-api',ACCOUNTS_ENABLED:'true',DB:binding,RETENTION_TRACKING_ENABLED:'true',OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_operator'};
 const app=createWorker({keyResolver:publicKey});
