@@ -1,5 +1,7 @@
 /* Efficiency Labs enterprise customer portal. Scope: customer page only. */
 .customer-shell h2[tabindex="-1"]:focus-visible{outline:3px solid #287052;outline-offset:3px}
+.customer-shell .account-privacy{max-width:86ch;padding:10px 14px;margin:14px 0 0;border-left:3px solid #6f987f;background:#edf3ef;color:#364e44;font-size:13px}
+.account-privacy a{color:#14543d;text-decoration:underline;text-underline-offset:2px}
 #improvement-plan:not([data-project]) > :is(#improve-instructions,h3,.gap-risk-note,.improve-insight-grid,.improve-projects,.actions,.fine-print),
 #improvement-plan:not([data-project]) .improve-project-select{display:none}
 .improve-board>p,.improve-board>button{grid-column:1/-1;justify-self:start;max-width:min(100%,72ch)}

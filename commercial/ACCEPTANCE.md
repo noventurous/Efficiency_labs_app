@@ -369,3 +369,11 @@ Local `node commercial/test-live-pilot.mjs` and `node commercial/test-api.mjs` p
 ### December 18 · E01 and B06 workspace navigation
 
 The customer fixture passed against the combined build. Keyboard activation moved focus to the billing heading, then Tab reached its first available control. The first-review action focused the project field. Incomplete task evidence focused the missing field. Saving a task moved focus to its new lane and cancelling returned focus to its edit button. Expired access offered retained reports without editing instructions. Inspected the first-review panel at 320 and 1280 pixels. The existing account and task width checks passed. This covers simulated identity and Chromium only. Isolated acceptance, assistive technology review and independent review of the methodology remain open.
+
+### December 18 · release checkpoint and D01 provider evidence
+
+PR head df33198b7ca8117475584e653f4c1713ae079efc passed nine jobs across Studio 50371614879, Guide 50371614948, media 50371614932, browser 50371614912 and [release 50371614902](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50371614902). Artifact 17261070358 matched GitHub SHA-256 `d7593f61ec442660da6411b787ae43df0f0463719ea8c80703eed2e174d21081`. All 80 files matched the local combined build for checkout 7a38fe5c1b157e2e4df00c1e6323574bda760fa9.
+
+The subsequent notice appears in the initial account HTML above the identity widget. It points to the existing privacy wording and the Privacy Officer. The policy text is unchanged. In the local combined build, both links reached their respective headings at 390 and 1280 pixels with external requests blocked. This establishes static access to the disclosure. It does not delay third-party requests until acknowledgement or establish consent.
+
+The [provider review](LAUNCH_OPERATIONS.md#service-provider-review) distinguishes the public terms from the GET results for both D1 databases. Replication was disabled and neither response established a country. No records accessed. Account-specific agreements, foreign processing inventory, authenticated traffic and adequacy of notice still require review.
