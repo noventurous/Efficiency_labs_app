@@ -6,7 +6,7 @@ import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
 import {enforceAccountRateLimit} from './rate-limit.mjs';
-import {deploymentMode,identityKeyValid,verifyDeployment} from './deployment-boundary.mjs';
+import {identityKeyValid,verifyAccountSettings,verifyDeployment} from './deployment-boundary.mjs';
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'}});
 const fail=(status,code)=>reply({error:code},status);
 export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.fetch(input,init)}={}){
@@ -16,10 +16,15 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(env.ASSETS)return env.ASSETS.fetch(request);
    return fail(404,'not_found');
   }
-  if(path==='/api/health'&&request.method==='GET')return reply({service:'efficiency-labs',status:'ok',commerce:'disabled'});
+  if(path==='/api/health'&&request.method==='GET'){
+   // Liveness cannot establish purchase authorization or provider readiness.
+   const configured=[env.STRIPE_LIVE_ENABLED,env.STRIPE_LIVE_WEBHOOKS_ENABLED,env.STRIPE_TEST_ENABLED].includes('true');
+   return reply({service:'efficiency-labs',status:'ok',commerce:configured?'restricted':'disabled'});
+  }
   if(path==='/api/config'&&request.method==='GET'){
    if(env.ACCOUNTS_ENABLED!=='true')return reply({enabled:false});
    try{
+    verifyAccountSettings(env);
     const cfg=authConfig(env),key=env.CLERK_PUBLISHABLE_KEY;
     if(url.origin!==cfg.origin||!identityKeyValid(env,key,cfg.issuer))
      return fail(503,'identity_not_configured');
@@ -39,6 +44,7 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
     if(request.method!=='POST'||url.origin!==authConfig(env).origin)return fail(403,'webhook_denied');
     return reply(await fulfillTestCheckout(new CustomerStore(env.DB),request,env,stripeFetch));
    }
+   verifyAccountSettings(env);
    const cfg=authConfig(env);
    if(url.origin!==cfg.origin|| (request.headers.has('origin')&&request.headers.get('origin')!==cfg.origin))
     return fail(403,'origin_denied');

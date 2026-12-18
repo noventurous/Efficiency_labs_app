@@ -71,6 +71,23 @@ async function pilotSeller(env,account){
  return {name,contact,version};
 }
 
+// Look only at catalog and schema metadata. A production marker (0008)
+// predates the required review tables, view and withdrawal guards (0009–0012).
+// These checks gate new sales only. They never read or start a retention queue.
+async function offerAvailable(store,live){
+ const safeguards=live?`
+  AND NOT EXISTS(SELECT 1 FROM products other WHERE other.sku<>p.sku AND other.enabled=1)
+  AND (SELECT count(*) FROM sqlite_schema WHERE
+    (type='table' AND name IN ('retention_activity','retention_review_evidence'))
+    OR (type='view' AND name='retention_review_v3')
+    OR (type='trigger' AND name IN ('retention_notice_withdrawn','retention_notice_boundary',
+      'retention_clearance_changed','retention_owner_changed','retention_owner_removed',
+      'retention_identity_changed','retention_privacy_opened','retention_privacy_changed','retention_suspension'))
+  )=12`:'';
+ const product=await store.statement('SELECT enabled,billing_mode FROM products p WHERE p.sku=?'+safeguards,SKU).first();
+ return product?.enabled===1&&product.billing_mode==='payment';
+}
+
 export async function createTestCheckout(store,principal,account,env,fetcher=fetch,offerVersion=null){
  const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
  if(cfg.live){
@@ -78,8 +95,7 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
   if(!seller)throw new HttpError(503,'live_checkout_disabled');
   if(offerVersion!==seller.version)throw new HttpError(412,'offer_refresh_required');
  }
- const product=await store.statement("SELECT enabled,billing_mode FROM products WHERE sku=?",SKU).first();
- if(!product||product.enabled!==1||product.billing_mode!=='payment')throw new HttpError(403,'product_disabled');
+ if(!await offerAvailable(store,cfg.live))throw new HttpError(403,'product_disabled');
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
  // No client-supplied price, amount, destination, account metadata or return URL.
  const p=await stripe(cfg,fetcher,'prices/'+cfg.price);
@@ -207,10 +223,9 @@ export async function testBillingStatus(store,principal,account,env){
  await store.requireOwner(principal,account);
  const row=await store.statement("SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku AND e.source_kind='payment' AND e.source_id=o.payment_intent_id WHERE o.account_id=? AND "+ownerSql,account,account,principal.issuer,principal.subject).first();
  let configured=false;const mode=production(env)?'live':'test';let portal;try{const cfg=configuration(env);requireSandboxOperator(principal,env);configured=true;portal=cfg.portal}catch{}
- const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
  const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
  const seller=configured&&mode==='live'?await pilotSeller(env,account):null;
- const enabled=configured&&product?.enabled===1&&(mode==='test'||seller!==null);
+ const enabled=configured&&(mode==='test'||seller!==null)&&await offerAvailable(store,mode==='live');
  const canCheckout=enabled&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU);
  if(canCheckout&&seller)await store.requireOwner(principal,account);
  return {mode,enabled,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout,

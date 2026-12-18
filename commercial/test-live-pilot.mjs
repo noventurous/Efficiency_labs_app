@@ -36,6 +36,12 @@ const req=(path,method='GET',environment=env,token=jwt,version)=>app.fetch(new R
 assert.equal((await req('/api/config')).status,503);assert.equal((await req('/api/accounts/provision','POST')).status,503);
 db.prepare("INSERT INTO deployment_boundary VALUES(1,'production',?,?)").run(origin,issuer);
 assert.equal((await req('/api/config')).status,200);assert.equal((await (await req('/api/config')).json()).mode,'production');
+assert.equal((await (await req('/api/health')).json()).commerce,'restricted');
+for(const changes of [{AUTH_AUDIENCE:'different-api'},{ACCOUNT_READ_LIMIT:undefined},{ACCOUNT_WRITE_LIMIT:undefined},{ACCOUNT_WRITE_LIMIT:env.ACCOUNT_READ_LIMIT}]){
+ const invalid={...env,...changes};
+ assert.equal((await req('/api/config','GET',invalid)).status,503);
+ assert.equal((await req('/api/accounts','GET',invalid)).status,503);
+}
 const opsEnv={...env,OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_pilot'};
 assert.equal((await req('/api/operations/summary','GET',opsEnv,outsider)).status,403);
 const ops=await (await req('/api/operations/summary','GET',opsEnv)).json();
@@ -66,6 +72,14 @@ const otherOffer=await (await req('/api/accounts/'+outside+'/live-checkout','GET
 assert.equal(otherOffer.seller,undefined);
 const {seller}=await (await req(path)).json();
 assert.equal(seller.name,'Fixture Seller');
+// Deliberately incomplete schema or conflicting catalog in the in-memory fixture.
+for(const change of ['DROP TRIGGER retention_notice_withdrawn',"UPDATE products SET enabled=1 WHERE sku='auditpilot-pro'"]){
+ db.exec('SAVEPOINT unavailable');
+ db.exec(change);
+ assert.equal((await (await req(path)).json()).canCheckout,false);
+ assert.equal((await req(path,'POST',env,jwt,seller.version)).status,403);
+ db.exec('ROLLBACK TO unavailable; RELEASE unavailable');
+}
 assert.equal((await req(path,'POST')).status,412);
 const changed={...env,APPROVED_PILOT_SELLER:JSON.stringify({name:'Fixture Seller',contact:'Updated support'})};
 assert.equal((await req(path,'POST',changed,jwt,seller.version)).status,412);
@@ -141,7 +155,7 @@ for(const override of [{customer:'cus_other'},{receipt_url:'https://pay.stripe.c
 receiptOverride={};
 refunded=true;const paused={...env,STRIPE_LIVE_ENABLED:'false',APPROVED_PILOT_SELLER:undefined};
 assert.equal((await req(receipt,'POST',paused)).status,503);
-assert.equal((await event('evt_refund','charge.refunded',{id:'ch_livefixture',payment_intent:'pi_livefixture',amount_refunded:14900},true,paused)).status,200);
+assert.equal((await event('evt_refund','charge.refunded',{id:'ch_livefixture',payment_intent:'pi_livefixture',amount_refunded:14900},true,{...paused,ACCOUNT_READ_LIMIT:undefined})).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
 await checkOperations(0,0);
 db.exec("SAVEPOINT mismatch");
