@@ -21,13 +21,13 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | C06 | Mandatory before launch | Reconcile cancellation, expiry, failure, duplicate and out-of-order events. Verify the existing refund denial without another charge. |
 | C07 | Requires owner intervention | Live account, tax treatment, legacy destinations, receipts, refund handling and payout reconciliation. |
 | D01 | Requires owner intervention | Confirm provider agreements, processing countries and purposes. Engineering must verify authenticated network flows and retention boundaries. |
-| D02 | Mandatory before launch | Review managed identity scripts, session controls, dependency findings, CSP, endpoint isolation, edge protection and read/write limits. |
+| D02 | Mandatory before launch | [Repository and release review](SECURITY_REVIEW.md#repository-and-release-secret-review) found no actionable credential. Verify managed scripts, session controls, dependency findings, CSP, endpoint isolation, edge protection and read/write limits. |
 | D03 | Requires owner intervention | Approved wording stands. Clear seller/contact disclosures, licensing and publication. |
 | D04 | Requires owner intervention | Resolve municipal outcome, seller obligations, jurisdictions, tax and accounting. Preserve the registration decision. |
 | D05 | Requires owner intervention | Approve loss and recovery targets, protected export and timed isolated restore. Reconcile restored holds and grants. |
 | D06 | Requires owner intervention | Confirm staffed coverage and exercise the existing playbook against approved internal targets. |
 | D07 | Mandatory before launch | Verify designated operator access, non-operator denial and exception handling on the isolated target. |
-| D08 | Requires owner intervention | Select error, quota and budget thresholds, alert recipients and log handling. Verify alerts and incident recovery without customer data. |
+| D08 | Requires owner intervention | [Cloudflare returned zero notification policies](LAUNCH_OPERATIONS.md#monitoring-and-free-plan-limits). Confirm separate monitor coverage, error, quota and budget thresholds, recipients and log handling. Verify delivery and incident recovery without customer data. |
 | E01 | Mandatory before launch | Finish accessibility, mobile and desktop acceptance, onboarding and independent methodology review. |
 | E02 | Requires owner intervention | [Isolated acceptance](#isolated-acceptance-boundary) is prepared locally. The fixture D1 is absent, Access setup is pending and no deployment is approved. |
 | E03 | Requires owner intervention | Approve the free beta after privacy, licensing and security clearance. Collect genuine activation and support evidence. |

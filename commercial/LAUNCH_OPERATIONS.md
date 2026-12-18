@@ -32,6 +32,23 @@ During an authorized production sales pause, look for **New checkout switch — 
 
 These counts reflect D1 only. A zero cannot detect a provider event that never arrived. Compare Stripe payments, refund and dispute activity, unsuccessful webhook deliveries, receipts and payout totals against the restricted ledger. Check provider errors, quota and spend separately. A sales pause must leave the authorized refund and dispute webhook operating. Record UTC time, operator, discrepancies and next review privately. Resume sales only after reconciliation and explicit authorization.
 
+## Monitoring and free plan limits
+
+December 18 · D08. The Cloudflare [notification policy list](https://developers.cloudflare.com/api/resources/alerting/subresources/policies/methods/list/) returned zero policies. The [available alerts](https://developers.cloudflare.com/api/resources/alerting/subresources/available_alerts/methods/list/) included Workers failures, incidents, usage and budget among 64 types. The eligibility response marked email and webhooks ready. These results do not establish configured [Monitors](https://developers.cloudflare.com/notifications/monitors/), eligible datasets, recipients, delivery or coverage outside Cloudflare. No changes, messages or log access.
+
+Use aggregate dashboards during the daily reconciliation and before approving a cohort. Compare against the actual account plan and approved thresholds. The published Workers Free limits below are ceilings. Leave enough capacity for the existing sites and for signed refund and dispute delivery.
+
+| Where to look | What to check |
+|---|---|
+| Workers & Pages → each Worker → [Metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/) | Check failed invocations and returned HTTP 5xx separately. Compare total account consumption with the [100,000 daily Worker request limit](https://developers.cloudflare.com/workers/platform/limits/). |
+| D1 → [database analytics](https://developers.cloudflare.com/d1/observability/metrics-analytics/) | Sum rows read and written across databases from 00:00 UTC. Compare with [5 million reads and 100,000 writes per day](https://developers.cloudflare.com/d1/platform/pricing/). Query counts alone cannot measure consumption. Check [500 MB per database and 5 GB per account](https://developers.cloudflare.com/d1/platform/limits/). |
+| Manage Account → Billing → Billable Usage | Review unexpected charges or plan changes immediately. [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/) are informational and have account eligibility restrictions. Never assume a spending cap. |
+| Observability → [Alerts](https://developers.cloudflare.com/notifications/) | Review Platform Notifications and Monitors separately. Verify availability and cost before choosing failure, quota and budget coverage. Confirm the authorized operator and backup can receive and act on a separately approved synthetic notification. |
+
+Escalate missing visibility, persistent failures, unexplained spend or a projected limit breach to the owner. Hold expansion and request a sales pause if payment, support or access integrity is at risk. Preserve webhook processing. Reconcile missed events after recovery. Never switch plans or add a paid monitor without approval.
+
+The application's optional failure record contains the event category, route group, status and elapsed milliseconds. [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) can also record invocation metadata by default. Review capture, access, cost and retention privately before enabling any logging or [Issues](https://developers.cloudflare.com/workers/observability/issues/). Keep raw requests, diagnostic text and user identifiers out of launch records.
+
 ## Service provider review
 
 December 18 · D01 and D03. These are public vendor statements and limited configuration observations for the Privacy Officer. They do not establish the terms accepted for any account or where a particular record went. Keep the private record of applicable countries, authorized purposes and agreements outside the repository.
