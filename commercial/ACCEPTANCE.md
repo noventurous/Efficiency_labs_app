@@ -178,3 +178,11 @@ C06a verified on PR #2 at b6045b5. All five workflows passed. Run 50197646489 ar
 Depends on D05 and R04. `npm test --prefix commercial` passed with all 12 migrations, populated synthetic records, retention evidence, protected withdrawal cutoff and rejected production marker after restore. `python3 scripts/test_d1_recovery.py` passed with Wrangler 4.171.0. Two disposable local databases produced byte-identical exports. Checked the restored hold and cutoff in D1. Direct integrity_check failed under local Wrangler, so SQLite verified integrity and foreign keys on the re-export. Protected staging backup, actual restore exercise and owner recovery targets remain open.
 
 D02 public header check, 2026-12-17. Chromium GET with scripts disabled followed /customer.html to /customer on efficiencylabs.ca. HTTP 200 with no-store, noindex/nofollow, nosniff, DENY, frame-ancestors none, object-src none, base-uri self, strict-origin-when-cross-origin and camera, microphone and geolocation disabled. No authentication or account data accessed.
+
+D05a verified on PR #2 at 8f4cf39. Five workflows passed. Run 50198259051 artifact 17182402444 matched 77 local files.
+
+### D01a initial page network audit
+
+Depends on D01 and V02a. Initial local observation found unpkg scripts on the demo and a Google Fonts stylesheet on readiness. The assembled release now uses the locked compiler and local assets. No change to reviewed Guide or media hashes. One generated demo-app.js brings the combined inventory to 78 files.
+
+`node candidate-network.test.cjs` passed for 18 signed-out pages with no external requests observed. `node static-styles.test.cjs` passed at 390 and 1280 pixels. `node commercial/guide-build/static-css.mjs`, `python3 scripts/test_publishing.py` and combined `python3 scripts/test_build_preview.py` passed. Authenticated network review remains open.

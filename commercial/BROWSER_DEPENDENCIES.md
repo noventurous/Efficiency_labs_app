@@ -48,3 +48,9 @@ After installing the exact Guide lock, run `node commercial/guide-build/static-c
 ### Clerk script integrity
 
 The optional public settings `CLERK_UI_INTEGRITY` and `CLERK_JS_INTEGRITY` each take one sha384- digest encoded in standard Base64. Set both together only after reviewing the exact issuer responses and testing sign-in and recovery in isolation. Missing both preserves managed updates. Partial or malformed configuration blocks initialization. A provider update that changes either response will block sign-in until a reviewed pair is available. Test recovery with the previously approved script bytes and digest pair before activation. The two checks do not cover dynamically loaded resources. No tenant values are included here.
+
+### D01 combined candidate request audit
+
+The combined candidate compiles demo JSX with the reviewed Guide Babel lock and reuses its verified React and React DOM files with integrity attributes. The default source preview still relies on pinned external scripts. Readiness uses local Inter when installed and otherwise the existing sans-serif fallback.
+
+Run `node candidate-network.test.cjs` against the combined dist. Chromium blocks external requests and fails on any observed during initial page load. The fixture disables identity. This covers page loads only. Authenticated sessions, user-initiated links, portal redirects, provider processing regions and vendor terms require separate review.

@@ -1,6 +1,7 @@
 """Build an explicitly allowlisted preview; never copy the repository wholesale."""
 import shutil
 import argparse
+import subprocess
 import hashlib
 import json
 from pathlib import Path
@@ -136,12 +137,18 @@ def build(compiled_guide=None,local_media=None):
     media=verified_media(local_media) if local_media is not None else None
     notice=verified_notice(ROOT/"commercial/auditpilot-build") if media else None
     fallback=None if candidate else static_guide()
+    if candidate:
+        demo=json.loads(subprocess.check_output(["node",ROOT/"commercial/guide-build/compile-demo.mjs"]))
     dest=ROOT/"dist"
     if media and (media==dest.resolve() or media.is_relative_to(dest.resolve())):
         raise RuntimeError("Copy verified media outside dist before assembly")
     if dest.is_symlink(): raise RuntimeError("Refusing symlinked output directory")
     if dest.exists(): shutil.rmtree(dest)
     for name in PUBLIC+(COMPILED_EXTRA if candidate else ())+(MEDIA_EXTRA if media else ()):
+        if candidate and name=="demo.html":
+            (dest/name).write_text(demo["html"])
+            (dest/"demo-app.js").write_text(demo["js"])
+            continue
         if fallback and name=="field-guide-full.html":
             (dest/name).write_bytes(fallback[0])
             (dest/"field-guide.css").write_bytes(fallback[1])

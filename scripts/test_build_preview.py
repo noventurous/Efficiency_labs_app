@@ -7,10 +7,13 @@ candidate=os.environ.get('COMPILED_GUIDE_DIR')
 media=os.environ.get('LOCAL_MEDIA_DIR')
 root=build(candidate,media)
 files={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
-assert files==set(PUBLIC)|{".nojekyll","field-guide.css"}|(set(COMPILED_EXTRA) if candidate else set())|(set(MEDIA_EXTRA) if media else set())
+assert files==set(PUBLIC)|{".nojekyll","field-guide.css"}|(set(COMPILED_EXTRA)|{"demo-app.js"} if candidate else set())|(set(MEDIA_EXTRA) if media else set())
 for page,css in [("demo","demo"),("readiness","readiness"),("field-guide-full","field-guide")]:
     html=(root/(page+".html")).read_text()
     assert f'href="{css}.css"' in html and (root/(css+".css")).stat().st_size>10000
+if candidate:
+    demo=(root/"demo.html").read_text()
+    assert "unpkg.com" not in demo and "text/babel" not in demo and 'src="demo-app.js"' in demo
 for page in root.rglob("*.html"):
     assert "cdn.tailwindcss.com" not in page.read_text(),page
 assert not any(n.startswith(("commercial/",".github/","scripts/")) or (n.endswith((".cjs",".mjs",".sql",".md")) and n not in MEDIA_EXTRA) for n in files)
