@@ -32,6 +32,7 @@ await observeActivity(store,alpha,owner,old-1);
 assert.equal(db.prepare('SELECT last_activity_at n FROM retention_activity WHERE account_id=?').get(owner).n,old);
 db.exec(readFileSync(new URL('0010_retention_review.sql',dir),'utf8'));
 db.exec(readFileSync(new URL('0011_retention_notice_guard.sql',dir),'utf8'));
+db.exec(readFileSync(new URL('0012_retention_withdrawal.sql',dir),'utf8'));
 const facts=id=>db.prepare('SELECT * FROM retention_review_v3 WHERE account_id=?').get(id);
 assert.equal(retentionDecision(facts(owner),now).state,'notice_and_legal_review_required');
 assert.equal(retentionDecision(facts(other),now).state,'activity_unknown');
@@ -87,6 +88,7 @@ insertNotice.run(other,late,owner);
 assert.equal(retentionDecision(facts(other),reviewClock).state,'manual_hold');
 db.exec('ROLLBACK TO wrong_scope; RELEASE wrong_scope');
 for(const change of [
+ "UPDATE retention_review_evidence SET notice_status='none',notice_at=NULL",
  "UPDATE retention_review_evidence SET legal_hold=1; UPDATE retention_review_evidence SET legal_hold=0",
  "UPDATE retention_review_evidence SET dispute_clear=0; UPDATE retention_review_evidence SET dispute_clear=1",
  "UPDATE retention_review_evidence SET notice_status='undeliverable',notice_at=NULL",
@@ -103,6 +105,9 @@ for(const change of [
  assert.notEqual(retentionDecision(facts(other),reviewClock).state,'final_manual_review');
  db.prepare("UPDATE retention_review_evidence SET identity_verified=1,verified_owner_id=?,privacy_clear=1,notice_status='verified',notice_at=? WHERE account_id=?").run(other,late,other);
  assert.equal(retentionDecision(facts(other),reviewClock).state,'notice_invalidated');
+ for(const stale of [null,0]){
+  assert.throws(()=>db.prepare('UPDATE retention_review_evidence SET invalid_through=? WHERE account_id=?').run(stale,other),/retention_boundary_regression/);
+ }
  const fresh=Math.max(reviewClock,facts(other).invalid_through)+1;
  db.prepare("UPDATE retention_review_evidence SET notice_at=? WHERE account_id=?").run(fresh,other);
  assert.equal(retentionDecision(facts(other),fresh).state,'notice_wait');

@@ -154,3 +154,11 @@ V03a verified on PR #2 at `54cfccadfb70b4a37cb3c6a9b87a614ad91765d6`. All nine c
 ### V04a offline support checklist
 
 Depends on D06 and the approved internal targets. Synthetic scope only. Run `node commercial/test-support.mjs` and `npm test --prefix commercial`. Seven categories and four invalid inputs exercise triage, scope checks and escalation instructions. Real inbox handling, staffing, response times and operational sign-off remain open.
+
+V04a verified on PR #2 at f26632d. Nine GitHub checks passed. Run 50196107871 artifact 17181926609 matched 77 local files. Operational capacity remains open.
+
+### R04 withdrawn notice replay
+
+Depends on R03 and migration 0012. Reproduced final manual review after withdrawing and replaying a verified timestamp. The withdrawal now invalidates that timestamp and older evidence. Updates cannot clear or reduce the cutoff. No notice delivery, erasure or remote migration.
+
+Local checks passed with `npm test --prefix commercial` (nine invalidation scenarios, cutoff rollback attempts and fresh delivery waits), `python3 commercial/test_schema.py`, `node commercial/test-live-pilot.mjs` and `node_modules/.bin/wrangler d1 migrations apply DB --config wrangler.local.json --local --persist-to "$d"` with a new temporary directory and all 12 migrations.
