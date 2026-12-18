@@ -15,14 +15,14 @@ url = "https://example.invalid/count"
 assert scope["NoRedirect"]().redirect_request(None, None, 302, "", {}, url) is None
 
 
-def check(body, expected, cloudflare=False, status=200, destination=url):
+def check(body, expected, cloudflare=False, status=200, destination=url, headers=None, kind="other"):
     response = BytesIO(json.dumps(body).encode())
     response.status = status
     response.geturl = lambda: destination
     output = StringIO()
     with patch.object(scope["client"], "open") as request, redirect_stdout(output):
         if status == 403:
-            request.side_effect = urllib.error.HTTPError(url, 403, "private", {}, None)
+            request.side_effect = urllib.error.HTTPError(url, 403, "private", headers or {}, BytesIO(b"private"))
         else:
             request.return_value = response
         assert scope["probe"]("fixture", url, "private", cloudflare) is expected
@@ -30,7 +30,7 @@ def check(body, expected, cloudflare=False, status=200, destination=url):
         assert request.call_args.args[0].get_method() == "GET"
     assert "private" not in output.getvalue()
     if status == 403:
-        assert "FAIL HTTP 403" in output.getvalue()
+        assert output.getvalue().strip() == "fixture: FAIL HTTP 403 response=" + kind
 
 
 valid = {"object": "total_count", "total_count": 0}
@@ -39,8 +39,15 @@ for bad in [{}, {"error": "private"}, {"total_count": 1}, None,
             dict(valid, total_count=True), dict(valid, total_count=-1)]:
     check(bad, False)
 check(valid, False, status=403)
+for headers, kind in [
+    ({"Content-Type": "application/json; private"}, "json"),
+    ({"Content-Type": "TEXT/HTML"}, "html"),
+    ({"Content-Type": "text/html", "cf-mitigated": "challenge"}, "challenge"),
+    ({"Content-Type": "private", "cf-mitigated": "private"}, "other"),
+]:
+    check(valid, False, status=403, headers=headers, kind=kind)
 check(valid, False, destination="https://other.invalid/")
 check({"success": True, "result": []}, True, cloudflare=True)
 check({"success": True}, False, cloudflare=True)
 check({"success": False, "result": []}, False, cloudflare=True)
-print("Twelve staging response cases and redirect rejection passed offline.")
+print("Sixteen staging response cases and redirect rejection passed offline.")

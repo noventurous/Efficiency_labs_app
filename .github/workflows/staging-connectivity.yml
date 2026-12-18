@@ -30,7 +30,7 @@ jobs:
           client = urllib.request.build_opener(NoRedirect)
           def probe(label, url, token, cloudflare=False):
               try:
-                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+token, 'Accept':'application/json'})
+                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+token, 'Accept':'application/json', 'User-Agent':'EfficiencyLabs-Staging-Preflight/1.0'})
                   with client.open(req, timeout=20) as response:
                       if response.status != 200 or response.geturl() != url:
                           raise ValueError()
@@ -43,7 +43,14 @@ jobs:
                   print(label + (': PASS' if ok else ': FAIL'))
                   return ok
               except urllib.error.HTTPError as e:
-                  print(label + ': FAIL HTTP ' + str(e.code))
+                  # Report only fixed categories. Never print headers or provider error bodies.
+                  headers = e.headers or {}
+                  mime = headers.get('Content-Type', '').partition(';')[0].strip().lower()
+                  kind = {'application/json':'json', 'text/html':'html'}.get(mime, 'other')
+                  if headers.get('cf-mitigated') == 'challenge':
+                      kind = 'challenge'
+                  print(label + ': FAIL HTTP ' + str(e.code) + ' response=' + kind)
+                  e.close()
               except Exception:
                   print(label + ': FAIL request or response')
               return False

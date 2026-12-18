@@ -15,7 +15,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Optional paired integrity checks d06dd6f. Managed Clerk review remains open. |
 | V03 | Approved policy links | Open | D03 | Approved wording. V03a checks links in the candidate. Publication withheld. |
 | V04 | Support exercises | Open | D06 | V04a offline checklist. Operator coverage and capacity remain open. |
-| V05 | Staging connectivity | Open | B04, authorized development credentials | Last failed run 48699402003. No remote retest authorized. |
+| V05 | Staging connectivity | Open | B04, authorized development credentials | Run 50203445922 returned Clerk HTTP 403. See V05b. |
 
 ## Release verifier V06
 
@@ -215,3 +215,11 @@ Hold release. PR results apply only to the development candidate. The existing o
 - D01–D04, L01. Resolve pending native and model notice sufficiency including OpenLibm contact details privately. Verify provider regions, agreements, seller and municipal disclosures, eligible jurisdictions and tax treatment. Keep personal details out of the repository.
 - D05–D08, R02–R05. Approve recovery targets and evidence handling, operator coverage, retention delivery verification, provider erasure procedures, incident response and alert limits. Exercise on authorized fixtures before activation. No live notice or deletion authority.
 - C01–C07, E03–E06. Verify the existing live catalogue and legacy webhook dependencies with authorized access. Approve isolated production identity, storage, webhooks, portal, receipts, reconciliation and rollback. Require separate beta, recruitment, live lifecycle and limited launch decisions. Keep sales paused until genuine customer evidence and sign-off.
+
+V03b passed five workflows at c0c3b7e. Run 50199778400 artifact 17184130040 matched all 78 local files.
+
+### V05b staging access still blocked
+
+Owner-authorized GitHub Actions run 50203445922 on unified-studio e9e2b0e failed with exit 1 after the staging secrets were updated. Both credential format checks and Cloudflare Workers and D1 list checks passed. Clerk GET /v1/users/count returned HTTP 403. The old probe did not capture enough information to distinguish an API denial from a gateway response. No credential change or provider write was attempted.
+
+The development probe now identifies itself and logs only fixed response categories. Offline `python3 scripts/test_staging_probe.py` passed 16 response cases and redirect rejection. `python3 scripts/test_publishing.py` passed. A future approved run must verify actual access. Keep provider secrets and response content private.
