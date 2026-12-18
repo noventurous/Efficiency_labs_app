@@ -21,6 +21,8 @@ For a dry run, use a duplicate refund request with no signed event, a lost login
 
 The designated operator opens Account → Private business operations → Refresh operations. Check the environment label. A missing panel, unavailable count or failed refresh leaves the review open. Escalate loss of visibility to the owner. Keep evidence and any references in the restricted case log.
 
+During an authorized production sales pause, look for **New checkout switch — Off** and **Signed Stripe webhook — Configured** together. The first requires an explicit false setting. The second uses the Worker's local check of the webhook switch, fixed total, tax approval and required configuration formats. Verify actual event delivery in Stripe. Investigate any other combination with the owner. An existing hosted session may still be payable. Check open sessions before declaring containment and obtain separate authority for any changes. A buyer's checkout availability applies only to that workspace.
+
 | Signal | Operator response |
 |---|---|
 | Workspaces with payment record mismatches | Escalate immediately. Request a sales pause if integrity is uncertain. Compare the original order and customer, signed event delivery, payment intent, hold and access state privately. Check for a grant without a fulfilled order. Require separate authorization for any correction. |

@@ -214,16 +214,23 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#project-code').inputValue(),'');
  // Live-mode UI fixture only. No provider, navigation or real seller information.
  const seller={name:'Fixture Seller',contact:'Fixture support',version:'a'.repeat(64)};
- let disclosure,submitted;
+ let disclosure,submitted,eligible=false;
+ await page.route('**/api/operations/summary',r=>r.fulfill({json:{mode:'production',controls:{checkout:'off',webhook:'configured'},summary:{overdue_checkouts:0,payment_exceptions:0}}}));
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,mode:'production',publishableKey:key.replace('pk_test_','pk_live_'),integrity}}));
  await page.route('**/live-checkout',r=>{
   if(r.request().method()==='POST'){
    submitted=r.request().headers()['x-offer-version'];
    return r.fulfill({status:412,json:{error:'offer_refresh_required'}});
   }
-  return r.fulfill({json:{mode:'live',enabled:true,canCheckout:true,status:'not_started',sku:'assurance-professional',amount:14900,currency:'cad',seller:disclosure}});
+  return r.fulfill({json:{mode:'live',enabled:eligible,canCheckout:eligible,status:'not_started',sku:'assurance-professional',amount:14900,currency:'cad',seller:disclosure}});
  });
  await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
+ await page.getByText(/Checkout is unavailable for this workspace/).waitFor();
+ await page.locator('#operations').waitFor({state:'visible'});
+ assert.equal(await page.locator('#operations-metrics article').filter({hasText:'New checkout switch'}).locator('p').textContent(),'Off');
+ assert.equal(await page.locator('#operations-metrics article').filter({hasText:'Signed Stripe webhook'}).locator('p').textContent(),'Configured');
+ eligible=true;
+ await page.getByRole('button',{name:'Refresh purchase status'}).click();
  await page.getByText('Purchase terms could not be verified. Checkout is unavailable.').waitFor();
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  disclosure=seller;

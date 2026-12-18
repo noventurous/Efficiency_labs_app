@@ -15,6 +15,18 @@ function configuration(env,{webhook=false}={}){
  if(!identifier(key,live?'sk_live_':'sk_test_')||typeof secret!=='string'||!secret.startsWith('whsec_')||secret.length<16||!identifier(price,'price_')||!identifier(product,'prod_'))throw new HttpError(503,'stripe_not_configured');
  return {key,secret,price,product,origin:authConfig(env).origin,live,mode,sessionPrefix:live?'cs_live_':'cs_test_',portal:env[prefix+'PORTAL_CONFIGURATION']};
 }
+// Internal operator view only. A switch cannot prove that Stripe has delivered
+// events, or that a previously issued Checkout session has expired.
+export function pilotControls(env){
+ if(!production(env))return;
+ const checkout=env.STRIPE_LIVE_ENABLED==='true'?'on':env.STRIPE_LIVE_ENABLED==='false'?'off':'unknown';
+ let webhook=env.STRIPE_LIVE_WEBHOOKS_ENABLED==='false'?'off':'incomplete';
+ try{
+  configuration(env,{webhook:true});
+  webhook='configured';
+ }catch{ /* Report only the state. Never expose which credential is missing. */ }
+ return {checkout,webhook};
+}
 async function stripe(cfg,fetcher,path,fields,key){
  const headers={Authorization:'Bearer '+cfg.key,'Stripe-Version':'2025-09-30.clover'};
  if(fields){headers['Content-Type']='application/x-www-form-urlencoded';headers['Idempotency-Key']=key}

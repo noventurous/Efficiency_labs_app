@@ -1,4 +1,5 @@
 import {HttpError} from './identity.mjs';
+import {pilotControls} from './test-checkout.mjs';
 const owner="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
 const now=()=>Math.floor(Date.now()/1000);
 export async function exportWorkspace(store,principal,account,mode='test'){
@@ -86,7 +87,7 @@ export async function operationsSummary(store,principal,env){
  if(!row)throw new HttpError(503,'operations_unavailable');
  if(env.DEPLOYMENT_MODE==='production'){
   const {test_orders:pilot_orders,...counts}=row;
-  return {mode:'production',summary:{...counts,pilot_orders}};
+  return {mode:'production',summary:{...counts,pilot_orders},controls:pilotControls(env)};
  }
  return {mode:'staging',summary:row};
 }

@@ -82,6 +82,9 @@ const opsEnv={...env,OPERATIONS_ENABLED:'true',OPERATOR_SUBJECT:'user_pilot'};
 assert.equal((await req('/api/operations/summary','GET',opsEnv,outsider)).status,403);
 const ops=await (await req('/api/operations/summary','GET',opsEnv)).json();
 assert.equal(ops.mode,'production');
+assert.deepEqual(ops.controls,{checkout:'on',webhook:'configured'});
+const controlsFor=async changes=>(await (await req('/api/operations/summary','GET',{...opsEnv,...changes})).json()).controls;
+assert.deepEqual(await controlsFor({STRIPE_LIVE_ENABLED:undefined,STRIPE_LIVE_WEBHOOK_SECRET:undefined}),{checkout:'unknown',webhook:'incomplete'});
 assert.equal(ops.summary.pilot_orders,0);
 assert.equal(ops.summary.test_orders,undefined);
 async function checkOperations(overdue,exceptions){
@@ -190,6 +193,7 @@ for(const override of [{customer:'cus_other'},{receipt_url:'https://pay.stripe.c
 }
 receiptOverride={};
 refunded=true;const paused={...env,STRIPE_LIVE_ENABLED:'false',APPROVED_PILOT_SELLER:undefined};
+assert.deepEqual(await controlsFor(paused),{checkout:'off',webhook:'configured'});
 assert.equal((await req(receipt,'POST',paused)).status,503);
 assert.equal((await event('evt_refund','charge.refunded',{id:'ch_livefixture',payment_intent:'pi_livefixture',amount_refunded:14900},true,{...paused,ACCOUNT_READ_LIMIT:undefined})).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);

@@ -391,7 +391,8 @@ function clearBilling(){
 async function loadBilling(account,run){
  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout');
  if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!==billingMode)return;
- $('billing-overview').textContent=billingMode==='live'?(r.enabled?'Pilot sales ready':'Sales paused'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=true;$('portal-start').hidden=r.canPortal!==true;
+ const eligible=r.enabled===true&&r.canCheckout===true;
+ $('billing-overview').textContent=billingMode==='live'?(eligible?'Checkout available':r.status==='paid'?'Purchase recorded':'Checkout unavailable'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=true;$('portal-start').hidden=r.canPortal!==true;
  if(r.canCheckout===true){
   const seller=r.seller;
   const missingSeller=billingMode==='live'&&(![seller?.name,seller?.contact].every(s=>typeof s==='string'&&s.trim())||
@@ -409,7 +410,8 @@ async function loadBilling(account,run){
   $('checkout-start').hidden=false;
  }
  const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
- $('billing-status').textContent=(billingMode==='live'?(r.enabled?'Pilot checkout available. ':'New sales paused. '):(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
+ const availability=eligible?'Pilot checkout available. ':r.status==='paid'?'':'Checkout is unavailable for this workspace. ';
+ $('billing-status').textContent=(billingMode==='live'?availability:(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
  $('purchase-history').replaceChildren();
  if(r.purchase){
   const p=document.createElement('p');
@@ -487,24 +489,33 @@ $('portal-start').onclick=async()=>{
 };
 
 
-function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
+let operationsRequest=0;
+function clearOperations(){operationsRequest++;$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
 async function loadOperations(){
- const active=clerk?.session?.id;
- try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active)return;
+ const active=clerk?.session?.id,request=++operationsRequest;
+ $('operations-metrics').replaceChildren();
+ $('operator-notice').textContent='Checking current settings and counts…';
+ try{const r=await api('/api/operations/summary');if(request!==operationsRequest||!active||clerk?.session?.id!==active)return;
  if(r.mode!==(billingMode==='live'?'production':'staging'))return clearOperations();
  const names={active_accounts:'Active workspaces',...(billingMode==='live'?{pilot_orders:'Pilot orders'}:{test_orders:'Test orders'}),fulfilled_orders:billingMode==='live'?'Fulfilled pilot orders':'Fulfilled test orders',payment_holds:'Payment holds',
  overdue_checkouts:'Unfulfilled checkouts after 1 hour without a hold',payment_exceptions:'Workspaces with payment record mismatches',
  deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
- $('operations-metrics').replaceChildren();
- for(const [key,label] of Object.entries(names)){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable';card.append(h,p);$('operations-metrics').append(card)}
+ const metric=(label,value)=>{const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=value;card.append(h,p);$('operations-metrics').append(card)};
+ const live=billingMode==='live',checkout=r.controls?.checkout,webhook=r.controls?.webhook;
+ if(live){
+  metric('New checkout switch',checkout==='on'?'On':checkout==='off'?'Off':'Unconfirmed');
+  metric('Signed Stripe webhook',webhook==='configured'?'Configured':webhook==='off'?'Off':'Incomplete');
+ }
+ for(const [key,label] of Object.entries(names))metric(label,Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable');
  const review=r.summary?.payment_exceptions,overdue=r.summary?.overdue_checkouts;
  const note=$('operator-notice');
  if(![review,overdue].every(n=>Number.isSafeInteger(n)&&n>=0))note.textContent='Payment checks unavailable. Verify records before making any changes.';
  else if(review>0)note.textContent='Escalate payment mismatches immediately. Reconcile Stripe events and workspace access before retrying.';
+ else if(live&&(webhook!=='configured'||!['on','off'].includes(checkout)))note.textContent='Verify the sales switch and signed event configuration with the owner. Check refund and dispute delivery in Stripe.';
  else if(overdue>0)note.textContent='Review outstanding orders in Stripe before retrying. Preserve the original orders.';
- else note.textContent=billingMode==='live'?'Local counts only. Confirm payments, receipts and payouts in Stripe.':'Aggregate counts only. Test payments are not revenue.';
+ else note.textContent=live?'Worker settings only. Check existing sessions, event delivery and payouts in Stripe.':'Aggregate counts only. Test payments are not revenue.';
  $('operations').hidden=false;syncNavigation();
- }catch{if(clerk?.session?.id===active)clearOperations()}
+ }catch{if(request===operationsRequest&&clerk?.session?.id===active)clearOperations()}
 }
 $('operations-refresh').onclick=()=>loadOperations();
 
