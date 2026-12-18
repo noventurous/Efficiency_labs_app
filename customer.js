@@ -36,6 +36,9 @@ async function productAccess(){
  const writable=list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'));
  historyReadOnly=!writable;
  $('snapshot-form').hidden=historyReadOnly;
+ $('snapshot-instructions').hidden=historyReadOnly;
+ $('retained-history').hidden=!historyReadOnly;
+ $('improve-instructions').hidden=historyReadOnly;
  if(writable||list.some(p=>p.historyAvailable)){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
  if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
  if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));syncNavigation();
@@ -103,7 +106,10 @@ $('workspace-nav').addEventListener('click',event=>{
  const b=event.target.closest('[data-target]');if(!b||b.hidden)return;
  const target=$(b.dataset.target);if(!target||target.hidden)return;
  for(const item of $('workspace-nav').querySelectorAll('[data-target]'))item.removeAttribute('aria-current');
- b.setAttribute('aria-current','true');target.scrollIntoView({block:'start'});
+ b.setAttribute('aria-current','true');
+ const heading=target.querySelector('h2');
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+ target.scrollIntoView({block:'start'});
 });
 
 
@@ -185,6 +191,7 @@ let historyReadOnly=false;
 let improvement=null,improvementSeq=0;
 function clearImprovements(){
  improvement=null;improvementSeq++;
+ $('improvement-plan').removeAttribute('data-project');
  $('improvement-plan').hidden=true;$('improve-project').replaceChildren();$('improve-metrics').replaceChildren();$('improve-board').replaceChildren();$('improve-trend').replaceChildren();$('improve-evidence').replaceChildren();$('improve-comparison').replaceChildren();$('improve-status').textContent='';$('improve-edit').reset();$('improve-edit').hidden=true;
 }
 function improvementPath(account){return '/api/accounts/'+encodeURIComponent(account)+'/assurance-actions'}
@@ -197,7 +204,7 @@ function taskList(snapshot){
   return {id,title:content[0],description:content[1],critical:controlGuidance[id][2],prior,state:prior?.state||'todo'}
  }).sort((a,b)=>Number(b.critical)-Number(a.critical)||a.id.localeCompare(b.id));
 }
-function taskLink(id){const a=reportNode('a','How to fix this','remediation-learn');a.href=new URL('learn-cheatsheets.html#guide-'+id.toLowerCase(),location.href).href;a.target='_blank';a.rel='noopener noreferrer';return a}
+function taskLink(id){const a=reportNode('a','How to fix this','remediation-learn');a.setAttribute('aria-label','How to fix this — '+plainControls[id][0]+' (opens in a new tab)');a.href=new URL('learn-cheatsheets.html#guide-'+id.toLowerCase(),location.href).href;a.target='_blank';a.rel='noopener noreferrer';return a}
 function overdue(task){return !!task.prior?.due_date&&task.prior.due_date<new Date().toISOString().slice(0,10)&&task.state!=='done'}
 function improvementMetrics(snapshot,tasks){
  const m=reportNode('div',undefined,'decision-metrics');
@@ -211,7 +218,7 @@ function trendGraphic(rows){
  if(!rows.length)return wrapper;
  const chronological=[...rows].reverse(),last=chronological.slice(-12),first=chronological[0],latest=chronological[chronological.length-1];
  const change=latest.score-first.score;
- wrapper.append(reportNode('p',rows.length===1?'First assessment — save another review to see change.':'Since first assessment: '+(change>=0?'+':'')+change+' percentage points across '+rows.length+' reviews.'));
+ wrapper.append(reportNode('p',rows.length===1?'One assessment on record. A trend requires two or more reviews.':'Since first assessment: '+(change>=0?'+':'')+change+' percentage points across '+rows.length+' reviews.'));
  const chart=reportNode('div',undefined,'trend-bars');chart.setAttribute('aria-label','Last '+last.length+' recorded readiness scores');
  last.forEach((r,i)=>{const col=reportNode('div',undefined,'trend-column'),track=reportNode('div',undefined,'trend-track'),bar=reportNode('span');bar.style.height=Math.max(0,Math.min(100,r.score))+'%';track.append(bar);col.append(reportNode('strong',r.score+'%'),track,reportNode('small',String(chronological.length-last.length+i+1)));col.title=new Date(r.created_at*1000).toISOString()+' · '+r.score+'%';chart.append(col)});
  wrapper.append(chart,reportNode('p','Review number (oldest to newest). Scores come only from saved assessments, not completed tasks.','fine-print'));
@@ -220,7 +227,7 @@ function trendGraphic(rows){
 function evidenceList(snapshot){
  const wrap=reportNode('div',undefined,'improve-evidence-list');
  const list=improvement.actions.filter(a=>a.project_code===snapshot.project_code&&a.evidence_ref);
- if(!list.length){wrap.append(reportNode('p','No evidence references saved yet. Add a document or test reference when editing a task.'));return wrap}
+ if(!list.length){wrap.append(reportNode('p',historyReadOnly?'No evidence references on record.':'No evidence references saved yet. Add a document or test reference when editing a task.'));return wrap}
  for(const a of list){
   const line=reportNode('div',undefined,'improve-evidence-row');
   line.append(reportNode('strong',plainControls[a.control_id][0]),reportNode('p',a.evidence_ref),reportNode('small',(a.owner_role||'No owner recorded')+' · '+actionStates[a.state]+(snapshot.controls[a.control_id]==='documented'?' · Not flagged in latest review':' · Still flagged in latest review')));
@@ -230,7 +237,7 @@ function evidenceList(snapshot){
 }
 function comparisonGraphic(){
  const wrap=reportNode('div',undefined,'improve-comparison-list');
- if(!improvement.projects.size){wrap.append(reportNode('p','Save an assessment to compare projects.'));return wrap}
+ if(!improvement.projects.size){wrap.append(reportNode('p','No saved projects to compare.'));return wrap}
  for(const [name,r] of improvement.projects){
   const row=reportNode('div',undefined,'improve-comparison-row'),track=reportNode('div',undefined,'coverage-track'),bar=reportNode('span');
   bar.style.width=r.score+'%';track.append(bar);
@@ -247,10 +254,18 @@ function startTaskEdit(t,snapshot){
 function renderImprovements(){
  if(!improvement)return;
  const snapshot=latestForProject();$('improve-edit').hidden=true;
+ $('improvement-plan').toggleAttribute('data-project',Boolean(snapshot));
  for(const id of ['improve-metrics','improve-board','improve-trend','improve-evidence','improve-comparison'])$(id).replaceChildren();
  $('improve-comparison').append(comparisonGraphic());
  $('improve-report').disabled=!snapshot;$('improve-print').disabled=!snapshot;
- if(!snapshot){$('improve-board').append(reportNode('p','Save your first assessment below to create your improvement plan.'));return}
+ if(!snapshot){
+  const board=$('improve-board');
+  if(historyReadOnly){board.append(reportNode('p','No saved improvement plan.'));return}
+  board.append(reportNode('p','For your first review, name a project such as “Help desk pilot”. Choose a status for each control. Leave “Not assessed” when you still need to check. Save the review to see your tasks here and a decision brief in Decision history.'));
+  const start=reportNode('button','Start first review','secondary');
+  start.type='button';start.onclick=()=>$('project-code').focus();board.append(start);
+  return;
+ }
  const tasks=taskList(snapshot),rows=improvement.rows.filter(r=>r.project_code===snapshot.project_code);
  $('improve-metrics').append(improvementMetrics(snapshot,tasks));$('improve-trend').append(trendGraphic(rows));$('improve-evidence').append(evidenceList(snapshot));
  if(!tasks.length)$('improve-board').append(reportNode('p','No outstanding gaps in the latest reported review. Confirm the supporting evidence before approving deployment.'));
@@ -265,7 +280,7 @@ function renderImprovements(){
    card.append(reportNode('p',(t.prior?.owner_role||'No owner yet')+' · '+(t.prior?.due_date||'No target date'),overdue(t)?'improve-overdue':'fine-print'));
    if(t.state==='done')card.append(reportNode('p','Marked done; still needs reassessment.','fine-print'));
    if(t.prior&&t.prior.snapshot_id!==snapshot.id)card.append(reportNode('p','Carried forward from a previous review.','fine-print'));
-   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.onclick=()=>startTaskEdit(t,snapshot);if(!historyReadOnly)card.append(btn);card.append(taskLink(t.id));lane.append(card);
+   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.setAttribute('aria-label','Edit task — '+t.title);btn.onclick=()=>startTaskEdit(t,snapshot);if(!historyReadOnly)card.append(btn);card.append(taskLink(t.id));lane.append(card);
   }
   $('improve-board').append(lane);
  }
@@ -285,16 +300,27 @@ async function loadImprovements(rows,account,run){
  }
 }
 $('improve-project').onchange=()=>{if(improvement){$('improve-status').textContent='';renderImprovements()}};
-$('improve-cancel').onclick=()=>{$('improve-edit').hidden=true;$('improve-status').textContent=''};
+function focusTask(id){
+ const card=[...$('improve-board').querySelectorAll('.improve-task')].find(item=>item.dataset.control===id);
+ card?.querySelector('button')?.focus();
+}
+$('improve-cancel').onclick=()=>{$('improve-edit').hidden=true;$('improve-status').textContent='';focusTask($('improve-edit').dataset.control)};
 $('improve-edit').onsubmit=async e=>{
  e.preventDefault();const ctx=improvement,form=$('improve-edit'),save=$('improve-save');if(!ctx||form.hidden)return;
  const x={snapshotId:form.dataset.snapshot,controlId:form.dataset.control,revision:Number(form.dataset.revision),ownerRole:$('improve-owner').value,dueDate:$('improve-due').value,state:$('improve-state').value,evidenceRef:$('improve-ref').value};
- if(x.state==='done'&&(!x.ownerRole.trim()||!x.evidenceRef.trim())){$('improve-status').textContent='Add an owner and an evidence reference before marking work done.';return}
+ if(x.state==='done'&&(!x.ownerRole.trim()||!x.evidenceRef.trim())){
+  $('improve-status').textContent='Add an owner and an evidence reference before marking work done.';
+  $(x.ownerRole.trim()?'improve-ref':'improve-owner').focus();return;
+ }
  save.disabled=true;
  try{
   const r=await api(improvementPath(ctx.account),'POST',x);
   if(improvement!==ctx||ctx.run!==generation||!clerk?.session)return;
-  const a=r.action;ctx.actions=ctx.actions.filter(old=>old.project_code!==a.project_code||old.control_id!==a.control_id);ctx.actions.push(a);renderImprovements();$('improve-status').textContent='Task saved. Your assessment score has not changed.';
+  const a=r.action;ctx.actions=ctx.actions.filter(old=>old.project_code!==a.project_code||old.control_id!==a.control_id);ctx.actions.push(a);
+  if(latestForProject()?.id!==x.snapshotId||(!form.hidden&&form.dataset.control!==x.controlId))return;
+  const editing=!form.hidden;
+  renderImprovements();$('improve-status').textContent='Task saved. Your assessment score has not changed.';
+  if(editing)focusTask(x.controlId);
  }catch(err){if(improvement===ctx&&ctx.run===generation)$('improve-status').textContent=err.message}
  finally{save.disabled=false}
 };
@@ -334,7 +360,7 @@ async function loadSnapshots(account,run){
   const delta=document.createElement('p');delta.textContent=previous?'Change from preceding snapshot: '+(r.score-previous.score>=0?'+':'')+(r.score-previous.score)+' percentage points':'Initial recorded snapshot';
   const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Control status and record reference';detail.append(summary);
   const body=document.createElement('p');body.textContent=controlNames.map(([id])=>id+': '+r.controls[id]).join(' · ')+' | '+r.methodology+' | '+r.id;detail.append(body);
-  const brief=decisionReport(r,previous);const expanded=reportNode('details',undefined,'decision-details');expanded.open=i===0;expanded.append(reportNode('summary','Decision brief & action plan'),brief);const exportButton=reportNode('button','Download decision brief','secondary');exportButton.type='button';exportButton.onclick=()=>downloadDecision(r,brief);card.append(h,p,delta,expanded,exportButton,detail);container.insertBefore(card,heading.nextSibling);
+  const brief=decisionReport(r,previous);const expanded=reportNode('details',undefined,'decision-details');expanded.open=i===0;expanded.append(reportNode('summary','Decision brief & action plan'),brief);const exportButton=reportNode('button','Download decision brief','secondary');exportButton.type='button';exportButton.setAttribute('aria-label','Download decision brief — '+h.textContent+' · review '+(rows.length-i));exportButton.onclick=()=>downloadDecision(r,brief);card.append(h,p,delta,expanded,exportButton,detail);container.insertBefore(card,heading.nextSibling);
  }
  if(!rows.length){const p=document.createElement('p');p.textContent='No snapshots saved yet.';container.append(p)}
  $('snapshot-save').disabled=rows.length>=100;

@@ -64,8 +64,11 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#workspace-nav').isVisible(),true);
  assert.equal(await page.locator('#workspace-nav [data-target="operations"]').isVisible(),false);
  assert.equal(await page.locator('#workspace-nav [data-target="decision-register"]').isVisible(),false);
- await page.locator('#workspace-nav [data-target="billing"]').click();
+ await page.locator('#workspace-nav [data-target="billing"]').press('Enter');
  assert.equal(await page.locator('#workspace-nav [data-target="billing"]').getAttribute('aria-current'),'true');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'billing-title');
+ await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'billing-refresh');
  assert.equal(await page.locator('#products .product-category').count(),5);
  for(const width of [1280,768,390,320]){
   await page.setViewportSize({width,height:900});
@@ -144,6 +147,8 @@ withBrowser(async(page,url,assert)=>{
  await page.getByText(/Receipt unavailable/).waitFor();
  assert.ok(page.url().endsWith('customer.html'));
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
+ await page.getByRole('button',{name:'Start first review'}).press('Enter');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'project-code');
  await page.locator('#project-code').fill('Customer service AI pilot – phase 1');await page.locator('#control-A01').selectOption('documented');
  await page.getByRole('button',{name:'Save decision snapshot'}).click();
  await page.getByText('Initial recorded snapshot',{exact:true}).waitFor();
@@ -167,8 +172,13 @@ withBrowser(async(page,url,assert)=>{
  const task=page.locator('.improve-task[data-control="A02"]');assert.ok(await task.getByText('Privacy risk',{exact:true}).isVisible());assert.ok(await task.getByText('High attention',{exact:true}).isVisible());await task.getByRole('button',{name:'Edit task'}).click();
  await page.locator('#improve-owner').fill('Privacy lead');await page.locator('#improve-due').fill('2027-01-15');await page.locator('#improve-state').selectOption('done');
  await page.getByRole('button',{name:'Save task',exact:true}).click();await page.getByText('Add an owner and an evidence reference before marking work done.',{exact:true}).waitFor();assert.equal(actions.length,0);
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'improve-ref');
  await page.locator('#improve-ref').fill('Review 02');await page.getByRole('button',{name:'Save task',exact:true}).click();await page.getByText('Task saved. Your assessment score has not changed.',{exact:true}).waitFor();
  assert.equal(await page.locator('.improve-lane[data-state="done"] .improve-task').count(),1);
+ const edit=page.getByRole('button',{name:'Edit task — Protect sensitive information'});
+ assert.ok(await edit.evaluate(b=>b===document.activeElement));
+ await edit.press('Enter');await page.locator('#improve-cancel').press('Enter');
+ assert.ok(await edit.evaluate(b=>b===document.activeElement));
  assert.ok(await page.locator('#improve-evidence').getByText('Review 02',{exact:true}).isVisible());
  assert.equal(await page.locator('#improve-trend .trend-column').count(),2);
  const progress=page.waitForEvent('download');await page.getByRole('button',{name:'Download progress report'}).click();const pdfSource=await progress;assert.equal(pdfSource.suggestedFilename(),'efficiency-labs-progress-report.html');const progressText=require('node:fs').readFileSync(await pdfSource.path(),'utf8');assert.ok(progressText.includes('Review 02')&&progressText.includes('Sensitive information exposure')&&progressText.includes('Why it matters:'));
@@ -178,6 +188,8 @@ withBrowser(async(page,url,assert)=>{
  paid=false;expired=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await page.getByText('Read-only history',{exact:true}).waitFor();
  assert.equal(await page.locator('#snapshot-form').isVisible(),false);
+ assert.equal(await page.locator('#retained-history').isVisible(),true);
+ assert.equal(await page.locator('#improve-instructions').isVisible(),false);
  assert.equal(await page.getByRole('button',{name:'Edit task'}).count(),0);
  const archive=page.waitForEvent('download');await page.getByRole('button',{name:'Download progress report'}).click();
  assert.equal((await archive).suggestedFilename(),'efficiency-labs-progress-report.html');
