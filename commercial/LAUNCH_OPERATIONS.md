@@ -47,6 +47,19 @@ Alberta's [organization guidance](https://www.alberta.ca/organization-responsibi
 
 Record the service, data categories, permitted uses, processing countries, retention and recovery handling, evidence date and unresolved exceptions privately. Include any additional services observed during authenticated acceptance. Revisit changed settings or terms. Follow the [owner queue](LAUNCH.md#owner-action-queue) for decisions.
 
+## Production migration review
+
+The [December 18 read](ACCEPTANCE.md#production-d1-migration-gap) confirms the previously reported eight migrations. The current release requires the following four files in order. These digests cover the files used in the isolated rehearsal. Never replay the first eight, insert another production marker or include acceptance-only.sql.
+
+| Reviewed migration | Change | SHA-256 |
+|---|---|---|
+| [0009](migrations/0009_retention_activity.sql) | Adds activity storage and the review facts view | `6277da2814fa7b8fe5d8f07ec6a05530fda9f169ec9aee69dfa0e6639445e660` |
+| [0010](migrations/0010_retention_review.sql) | Adds review evidence with a default hold and a second view | `b5d6100b08f015d3d8fdd981db84cb24d6322343d86c0f0a128a3b5816454741` |
+| [0011](migrations/0011_retention_notice_guard.sql) | Adds two columns to the new evidence table, seven invalidation triggers and the current view | `79fa79452986f392fe6f59dc194d444022b8b1874af1868adc515955eda2a7c5` |
+| [0012](migrations/0012_retention_withdrawal.sql) | Adds two guards against reuse of withdrawn evidence | `3f8ac31ef34bf1b9d6ddde31cf27606ff6db2309a152b3c357410eb2ebdc1a82` |
+
+No production migration is authorized. Require a protected recovery point, isolated restore evidence, a rollback plan and explicit owner approval. For the currently unbound database, preserve isolation. Never attach an existing public Worker for a rollback exercise. Confirm target identity and the pending file list at change time. If the plan differs or a file fails, stop, preserve applied history and reconcile the exact changes. Code rollback leaves schema changes in place. Keep all products disabled, tracking off and sales paused. After an authorized change verify the new history, unchanged marker and catalogue, the two tables, three views and nine triggers before considering any activation. No notice, deletion, tracking or purchase follows from schema readiness.
+
 ## Retention review procedure
 
 Tracking remains opt-in. Require migrations 0009 through 0012 and test the guards before any activation. No remote change is approved. Review every page of the operator queue using the returned cursor until it is null. A 503 means the queue could not be verified. Never interpret it as an empty queue.

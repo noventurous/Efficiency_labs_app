@@ -32,7 +32,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | E02 | Requires owner intervention | [Isolated acceptance](#isolated-acceptance-boundary) is prepared locally. The fixture D1 is absent, Access setup is pending and no deployment is approved. |
 | E03 | Requires owner intervention | Approve the free beta after privacy, licensing and security clearance. Collect genuine activation and support evidence. |
 | E04 | Requires owner intervention | Approve audience and recruitment. Observe willingness to pay without sending invitations or collecting payments here. |
-| E05 | Requires owner intervention | Separately authorize production release, one controlled transaction and lifecycle, rollback and settlement acceptance. |
+| E05 | Requires owner intervention | [Production D1 has migrations 0001–0008](#production-d1-migration-gap). Protect recovery first. Separately authorize changes, release, one transaction, lifecycle, rollback and settlement acceptance. |
 | E06 | Requires owner intervention | Approve the limited cohort after E05. Record the launch decision, reconcile first transactions and monitor the cohort before expanding. |
 
 ### Existing supporting evidence
@@ -391,3 +391,11 @@ December 18 · E02, B05 and D02. The preceding PR head 26fdcade15a9ec0a30d9b82e7
 D07, D08 and E05. The private production summary reports the new checkout switch separately from the local signed webhook configuration. Buyer eligibility no longer implies a global sales pause. The [reconciliation procedure](LAUNCH_OPERATIONS.md#daily-pilot-reconciliation) covers outstanding hosted sessions and independent delivery checks. Existing checkout, receipt and signed event gates are unchanged.
 
 Local API and pilot fixtures passed. A non-operator received 403. Missing sales and signing settings returned unknown and incomplete. During a simulated pause the operator saw off and configured, and a signed refund still revoked access. Chromium verified both operator indicators and the workspace-specific buyer message in the combined build. No Stripe call, live event or production setting was used. The [Stripe session example](https://docs.stripe.com/api/customer_portal/sessions/create) matches the existing portal URL path. Actual portal settings and access remain open.
+
+### Production D1 migration gap
+
+December 18 · E05, D05 and C02. The owner authorized one metadata SELECT through the [D1 query API](https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/query/). The exact production database name resolved once. Cloudflare reported **70 rows read, zero written, unchanged**. Only migration history, deployment boundary, product configuration and schema metadata were read. This authorization is spent.
+
+- All eight recorded [migration names](migrations) matched 0001–0008 in order. All 24 expected application and migration objects were present by type and name. No fixture marker. The production marker matched the expected public site and Clerk origins. Five products, all disabled, with Professional set to one-time payment. This establishes configuration metadata only. Stored SQL definitions, account contents, live issuer sessions and deployed bindings were outside the query.
+- All 14 additional objects expected from 0009–0012 were absent. New paid checkout remains blocked. No production Worker binding was verified in the [earlier inventory](#production-and-isolation-findings).
+- Local Wrangler 4.171.0 rehearsed the upgrade in disposable D1 with migrations 0001–0008, a synthetic production marker and the disabled catalogue. Applying only 0009–0012 preserved the prior 24 object definitions, marker and five product rows. The 14 additional objects appeared, both review tables were empty, and foreign key and SQLite integrity checks passed. No tracking was activated. The [migration review](LAUNCH_OPERATIONS.md#production-migration-review) records the decision boundary.
