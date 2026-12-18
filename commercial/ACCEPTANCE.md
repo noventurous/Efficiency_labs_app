@@ -45,7 +45,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | V04 | Requires owner intervention | Operator coverage and timed exercise under D06. |
 | R01–R05, B08a | Mandatory before launch | Calendar, clearance, invalidation and export logic have PR evidence. Verify operational use under B08 and D05. No automatic erasure or live notice. |
 | V01, V06 | Mandatory before launch | Verify each changed release archive against the actual checkout. Reuse passing evidence for identical inputs. |
-| P00 | Requires owner intervention | The guard exists on the PR only. Keep main frozen until the owner resolves legacy Pages publishing before any main change. |
+| P00 | Requires owner intervention | The Pages guard exists on the PR only. Keep main frozen. Review legacy Pages and the [December 18 main deployment trigger](INFRASTRUCTURE.md#december-18-build-change) together. |
 | P01 | Mandatory before launch | Existing development exclusion applies only to this branch. Check external triggers before pushing and whenever deployment configuration changes. |
 
 ### Deferrable until after launch

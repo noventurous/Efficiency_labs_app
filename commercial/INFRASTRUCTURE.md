@@ -1,13 +1,17 @@
 # Infrastructure register
 
-Verified 2026-12-17 UTC using the owner dashboard, Cloudflare GET responses and GitHub PR #2 checks at 4e38838 and 699ec86. Recheck before pushing. A resource name is never evidence of isolation.
+Baseline verified 2026-12-17 UTC using the owner dashboard, Cloudflare GET responses and GitHub PR #2 checks at 4e38838 and 699ec86. Build triggers updated December 18. Recheck before pushing. A resource name is never evidence of isolation.
 
 | Worker | Customer exposure and bindings | Effect of a launch-policy-review push | Latest listed deployment (UTC) |
 |---|---|---|---|
-| efficiency-labs-staging | Production custom domain efficiencylabs.ca. D1 DB, assets, identity, operations and Stripe test configuration present. Treat as customer-facing. | No Workers Builds trigger or Worker Preview found. No GitHub deployment job for this branch. | Dec 14 21:29 |
+| efficiency-labs-staging | Production custom domain efficiencylabs.ca. D1 DB, assets, identity, operations and Stripe test configuration present. Treat as customer-facing. | A deployment trigger now targets main only. No Worker Preview or GitHub deployment job for launch-policy-review. | Dec 14 21:29 |
 | patient-rice-ad16 | Production custom domain auditpilot.efficiencylabs.ca. No bindings returned. | Separate Worker Preview for launch-policy-review has auto_build=false and auto_delete=true. Production deploy targets main. Independent unified-studio preview also auto-builds. | Nov 22 22:10 |
 | efficiency-labs-app | workers.dev endpoint. No custom domain or bindings returned. No evidence it serves either customer hostname. Other consumers unknown. | Wildcard excluding main and launch-policy-review runs npx wrangler versions upload. Version URLs enabled. No separate Worker Preview listed. Production deploy targets main. | Nov 23 03:02 |
 | elabs | workers.dev endpoint. Separate noventurous/ELabs repository. | No connection to this branch. | Not queried |
+
+## December 18 build change
+
+Cloudflare listed a Workers Builds trigger created at 19:50:30 UTC for efficiency-labs-staging and Efficiency_labs_app. It includes only main and has a Wrangler deployment command. At 19:58 UTC the Worker build list was empty and the latest of the ten returned deployments was December 14 at 21:29 UTC. The trigger is a future publishing risk. Its presence alone does not establish a deployment or who created it. Keep main frozen and review it alongside the existing Pages job and other production triggers. Do not test it with a push.
 
 ## P01 — development exclusions verified on December 17
 
