@@ -58,8 +58,26 @@ export function hostedCheckoutURL(value){
  return u.href;
 }
 
-export async function createTestCheckout(store,principal,account,env,fetcher=fetch){
+// Supplied privately after review. Never include seller details in public config,
+// event metadata, redirects, logs or the browser's checkout request.
+async function pilotSeller(env,account){
+ let seller;
+ try{seller=JSON.parse(env.APPROVED_PILOT_SELLER)}catch{return null}
+ const {name,contact}=seller??{};
+ if(![name,contact].every(s=>typeof s==='string'&&s.trim()&&s.length<=500&&!/[<>\u0000-\u001f\u007f]/.test(s)))return null;
+ const offer=JSON.stringify([account,SKU,env.STRIPE_LIVE_PRICE_PROFESSIONAL,AMOUNT,CURRENCY,name,contact]);
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(offer));
+ const version=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+ return {name,contact,version};
+}
+
+export async function createTestCheckout(store,principal,account,env,fetcher=fetch,offerVersion=null){
  const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
+ if(cfg.live){
+  const seller=await pilotSeller(env,account);
+  if(!seller)throw new HttpError(503,'live_checkout_disabled');
+  if(offerVersion!==seller.version)throw new HttpError(412,'offer_refresh_required');
+ }
  const product=await store.statement("SELECT enabled,billing_mode FROM products WHERE sku=?",SKU).first();
  if(!product||product.enabled!==1||product.billing_mode!=='payment')throw new HttpError(403,'product_disabled');
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
@@ -191,7 +209,12 @@ export async function testBillingStatus(store,principal,account,env){
  let configured=false;const mode=production(env)?'live':'test';let portal;try{const cfg=configuration(env);requireSandboxOperator(principal,env);configured=true;portal=cfg.portal}catch{}
  const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
  const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
- return {mode,enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+ const seller=configured&&mode==='live'?await pilotSeller(env,account):null;
+ const enabled=configured&&product?.enabled===1&&(mode==='test'||seller!==null);
+ const canCheckout=enabled&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU);
+ if(canCheckout&&seller)await store.requireOwner(principal,account);
+ return {mode,enabled,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout,
+  ...(canCheckout&&seller?{seller}:{}),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
 }
 
 export async function createTestPortal(store,principal,account,env,fetcher=fetch){

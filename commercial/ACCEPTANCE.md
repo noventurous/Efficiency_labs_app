@@ -337,3 +337,9 @@ Both connected Stripe contexts, including Prod, returned livemode=false. No live
 Matched both staging Clerk entry scripts to their npm package bytes and recorded [versions, digests and the scoped advisory review](BROWSER_DEPENDENCIES.md#development-issuer-observation-on-december-18-2026). The managed URLs redirect to versioned assets. No tenant or integrity settings changed. One moderate advisory applied to the mapped fflate package version. No affected unzipSync mappings were present in the shipped jsPDF map.
 
 The workspace now requests the SDK telemetry opt-out. The updated customer browser fixture verified the option and passed. Signed-in traffic, additional chunks, recovery, production identity settings and provider processing remain open. No authenticated session or claim of zero provider traffic.
+
+### C02 and D03 · private pilot disclosure · December 18, 2026
+
+The live offer can show the approved seller name and contact to a signed-in, eligible pilot owner before checkout without embedding them in public assets or configuration responses. The server checks a version tied to the workspace, SKU, price ID, amount, currency and displayed seller fields before any Stripe request. A matching version indicates the current offer was requested. It cannot establish that a buyer read or accepted the terms.
+
+Updated `node commercial/test-live-pilot.mjs`, `node commercial/test-api.mjs` and `node customer-browser.test.cjs` passed locally. Missing seller data disabled live checkout, a missing or stale version returned 412 and a non-cohort owner received no seller fields. The synthetic browser showed the disclosure and cleared it on a stale response. Refund handling while paused remained available without the seller setting. No seller data, new secret, checkout session or publication was configured. Legal sufficiency, approved values, final policy publication, receipts and existing hosted sessions still require owner review.

@@ -60,7 +60,7 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/(test-checkout|live-checkout)$/.exec(path);
    if(checkout&&checkout[2]!==billingMode+'-checkout')return fail(404,'not_found');
    if(checkout&&request.method==='GET')return reply(await testBillingStatus(store,principal,checkout[1],env));
-   if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch));
+   if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch,request.headers.get('x-offer-version')));
    const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);
    if(snapshots&&request.method==='GET')return reply({snapshots:await listSnapshots(store,principal,snapshots[1])});
    if(snapshots&&request.method==='POST')return reply({snapshot:await saveSnapshot(store,principal,snapshots[1],request)},201);

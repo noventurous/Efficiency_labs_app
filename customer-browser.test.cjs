@@ -196,5 +196,27 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#operations-metrics').textContent(),'');
  assert.equal(await page.locator('#privacy-controls').isVisible(),false);
  assert.equal(await page.locator('#project-code').inputValue(),'');
+ // Live-mode UI fixture only. No provider, navigation or real seller information.
+ const seller={name:'Fixture Seller',contact:'Fixture support',version:'a'.repeat(64)};
+ let disclosure,submitted;
+ await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,mode:'production',publishableKey:key.replace('pk_test_','pk_live_'),integrity}}));
+ await page.route('**/live-checkout',r=>{
+  if(r.request().method()==='POST'){
+   submitted=r.request().headers()['x-offer-version'];
+   return r.fulfill({status:412,json:{error:'offer_refresh_required'}});
+  }
+  return r.fulfill({json:{mode:'live',enabled:true,canCheckout:true,status:'not_started',sku:'assurance-professional',amount:14900,currency:'cad',seller:disclosure}});
+ });
+ await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
+ await page.getByText('Purchase terms could not be verified. Checkout is unavailable.').waitFor();
+ assert.equal(await page.locator('#checkout-start').isVisible(),false);
+ disclosure=seller;
+ await page.getByRole('button',{name:'Refresh purchase status'}).click();
+ await page.getByText('Sold by Fixture Seller · Fixture support').waitFor();
+ await page.getByRole('button',{name:'Open secure Stripe checkout'}).click();
+ await page.getByText(/Refresh purchase status and review/).waitFor();
+ assert.equal(submitted,seller.version);
+ assert.equal(await page.locator('#checkout-start').isVisible(),false);
+ assert.equal(await page.locator('#pilot-seller').textContent(),'');
  console.log('Customer dashboard: disabled preview, mocked sign-in, provisioning, product access and sign-out passed. No real Clerk tenant tested.');
 }).catch(e=>{console.error(e);process.exitCode=1});

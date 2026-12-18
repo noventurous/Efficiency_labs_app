@@ -29,7 +29,8 @@ const stripeMock=async(url,opt)=>{
  throw Error('Unexpected synthetic provider path');
 };
 const app=createWorker({keyResolver:publicKey,stripeFetch:stripeMock});
-const req=(path,method='GET',environment=env,token=jwt)=>app.fetch(new Request(origin+path,{method,headers:{authorization:'Bearer '+token,origin}}),environment);
+const req=(path,method='GET',environment=env,token=jwt,version)=>app.fetch(new Request(origin+path,{method,
+ headers:{authorization:'Bearer '+token,origin,...(version?{'x-offer-version':version}:{})}}),environment);
 assert.equal((await req('/api/config')).status,503);assert.equal((await req('/api/accounts/provision','POST')).status,503);
 db.prepare("INSERT INTO deployment_boundary VALUES(1,'production',?,?)").run(origin,issuer);
 assert.equal((await req('/api/config')).status,200);assert.equal((await (await req('/api/config')).json()).mode,'production');
@@ -54,6 +55,17 @@ const outside=(await (await req('/api/accounts/provision','POST',env,outsider)).
 const path='/api/accounts/'+account+'/live-checkout';
 db.exec("UPDATE products SET enabled=1 WHERE sku='assurance-professional'");
 assert.throws(()=>db.exec("DELETE FROM deployment_boundary"));
+assert.equal((await req(path,'POST')).status,503);
+assert.equal((await (await req(path)).json()).canCheckout,false);
+env.APPROVED_PILOT_SELLER=JSON.stringify({name:'Fixture Seller',contact:'Fixture support'});
+assert.doesNotMatch(await (await req('/api/config')).text(),/Fixture Seller/);
+const otherOffer=await (await req('/api/accounts/'+outside+'/live-checkout','GET',env,outsider)).json();
+assert.equal(otherOffer.seller,undefined);
+const {seller}=await (await req(path)).json();
+assert.equal(seller.name,'Fixture Seller');
+assert.equal((await req(path,'POST')).status,412);
+const changed={...env,APPROVED_PILOT_SELLER:JSON.stringify({name:'Fixture Seller',contact:'Updated support'})};
+assert.equal((await req(path,'POST',changed,jwt,seller.version)).status,412);
 assert.equal((await req(path,'POST',{...env,STRIPE_LIVE_ENABLED:'false'})).status,503);
 assert.equal((await req(path,'POST',{...env,STRIPE_LIVE_TAX_POLICY:undefined})).status,503);
 assert.equal((await req(path,'POST',{...env,STRIPE_LIVE_SECRET_KEY:'sk_test_fixture'})).status,503);
@@ -61,7 +73,7 @@ assert.equal((await req(path,'POST',env,outsider)).status,403);
 assert.equal((await req('/api/accounts/'+outside+'/live-checkout','POST',env,outsider)).status,403);
 assert.equal((await req(path.replace('live-checkout','test-checkout'),'POST')).status,404);
 assert.equal(calls,0);
-const checkout=await req(path,'POST');assert.equal(checkout.status,200);assert.equal((await checkout.json()).mode,'live');
+const checkout=await req(path,'POST',env,jwt,seller.version);assert.equal(checkout.status,200);assert.equal((await checkout.json()).mode,'live');
 const event=async(id,type='checkout.session.completed',obj={id:'cs_live_fixture'},live=true,environment=env)=>{
  const time=Math.floor(Date.now()/1000),body=JSON.stringify({id,object:'event',type,created:time,livemode:live,data:{object:obj}});
  const sign=createHmac('sha256',env.STRIPE_LIVE_WEBHOOK_SECRET).update(time+'.'+body).digest('hex');
@@ -78,7 +90,7 @@ for(const type of ['checkout.session.expired','checkout.session.async_payment_fa
  assert.equal((await response.json()).ignored,true);
  assert.equal(await access(),false);
 }
-assert.equal((await req(path,'POST')).status,409);
+assert.equal((await req(path,'POST',env,jwt,seller.version)).status,409);
 assert.equal(sessionCreates,1);
 db.exec("SAVEPOINT overdue");
 db.prepare("UPDATE test_checkout_orders SET created_at=?").run(t-3600);
@@ -105,7 +117,8 @@ assert.equal((await event('evt_paid')).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional')).json()).allowed,true);
 assert.equal((await (await event('evt_paid')).json()).duplicate,true);
 await checkOperations(0,0);
-refunded=true;const paused={...env,STRIPE_LIVE_ENABLED:'false'};
+assert.equal((await (await req(path)).json()).seller,undefined);
+refunded=true;const paused={...env,STRIPE_LIVE_ENABLED:'false',APPROVED_PILOT_SELLER:undefined};
 assert.equal((await event('evt_refund','charge.refunded',{id:'ch_livefixture',payment_intent:'pi_livefixture',amount_refunded:14900},true,paused)).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
 await checkOperations(0,0);
