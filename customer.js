@@ -1,4 +1,6 @@
 const $=id=>document.getElementById(id);
+// Only the private acceptance site needs an Access cookie alongside the Clerk bearer token.
+const accountCredentials=/^https:\/\/efficiency-labs-acceptance\.[a-z0-9-]+\.workers\.dev$/.test(location.origin)?'same-origin':'omit';
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
 let clerk=null,accounts=[],sessionId=null,generation=0,billingMode='test';
 function status(text){$('status').textContent=text}
@@ -8,7 +10,7 @@ async function api(path,method='GET',body,offerVersion){
  const active=clerk?.session,requestGeneration=generation;if(!active)throw Error('Sign in again.');
  const token=await active.getToken();
  if(!token||clerk.session?.id!==active.id)throw Error('Session changed. Sign in again.');
- const response=await fetch(path,{method,headers:{authorization:'Bearer '+token,...(offerVersion?{'x-offer-version':offerVersion}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error'});
+ const response=await fetch(path,{method,headers:{authorization:'Bearer '+token,...(offerVersion?{'x-offer-version':offerVersion}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,mode:'same-origin',credentials:accountCredentials,cache:'no-store',redirect:'error'});
  if(!response.ok){
   if([401,403].includes(response.status)&&requestGeneration===generation&&clerk?.session?.id===active.id&&path.startsWith('/api/accounts/'+encodeURIComponent($('account').value)+'/assurance-')){clearSnapshots();syncNavigation();status('Paid access could not be verified. Refresh product access to check again.');}
   if(response.status===401)throw Error('Session could not be verified. Sign out and sign in again.');
@@ -532,7 +534,7 @@ window.addEventListener('pagehide',clearWorkspace);
 window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccounts().catch(()=>status('Session must be verified again.'));loadOperations()}});
 (async()=>{
  try{
-  const res=await fetch('/api/config',{cache:'no-store',credentials:'omit',redirect:'error'});
+  const res=await fetch('/api/config',{cache:'no-store',mode:'same-origin',credentials:accountCredentials,redirect:'error'});
   if(!res.ok)throw Error();const cfg=await res.json();
   if(!cfg.enabled){status('Customer accounts are not activated in this preview.');return}
   const issuer=new URL(cfg.issuer),key=cfg.publishableKey;

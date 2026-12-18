@@ -29,7 +29,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | D07 | Mandatory before launch | Verify designated operator access, non-operator denial and exception handling on the isolated target. |
 | D08 | Requires owner intervention | Select error, quota and budget thresholds, alert recipients and log handling. Verify alerts and incident recovery without customer data. |
 | E01 | Mandatory before launch | Finish accessibility, mobile and desktop acceptance, onboarding and independent methodology review. |
-| E02 | Requires owner intervention | Approve a separate restricted Worker and fresh fixture database, then the exact release and rollback plan. |
+| E02 | Requires owner intervention | [Isolated acceptance](#isolated-acceptance-boundary) is prepared locally. The fixture D1 is absent, Access setup is pending and no deployment is approved. |
 | E03 | Requires owner intervention | Approve the free beta after privacy, licensing and security clearance. Collect genuine activation and support evidence. |
 | E04 | Requires owner intervention | Approve audience and recruitment. Observe willingness to pay without sending invitations or collecting payments here. |
 | E05 | Requires owner intervention | Separately authorize production release, one controlled transaction and lifecycle, rollback and settlement acceptance. |
@@ -39,7 +39,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 
 | Scope | Classification | Dependency |
 |---|---|---|
-| V05 | Requires owner intervention | Corrected Clerk preflight with the existing private pair. The last protected run used older code. |
+| V05 | Requires owner intervention | **Private Clerk pairing and count passed** per owner. Only the protected environment remains unverified. Its last run used older code. |
 | L01, V03 | Requires owner intervention | Clear the third-party notices and approved policy publication under D03. |
 | V02 | Mandatory before launch | Managed identity runtime and authenticated traffic under D01 and D02. |
 | V04 | Requires owner intervention | Operator coverage and timed exercise under D06. |
@@ -72,7 +72,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Optional paired integrity checks d06dd6f. Managed Clerk review remains open. |
 | V03 | Approved policy links | Open | D03 | Approved wording. V03a checks links in the candidate. Publication withheld. |
 | V04 | Support exercises | Open | D06 | V04a offline checklist. Operator coverage and capacity remain open. |
-| V05 | Staging connectivity | Open | B04, authorized development credentials | Run 50203445922 returned Clerk HTTP 403. See [the corrected preflight](#corrected-staging-preflight). |
+| V05 | Staging connectivity | Private pass, protected job pending | B04, authorized integration | See [corrected preflight](#corrected-staging-preflight). The prior 403 is historical. |
 
 ## Release verifier V06
 
@@ -304,9 +304,9 @@ At 13c5d317d949731849423f3c0055b234b9457224 all nine PR jobs passed. Consolidate
 
 The latest staging run is still 50203445922, a failure on unified-studio at e9e2b0e. PR checks cannot authenticate with the protected environment. No Clerk development pair is available in this session. The named client, pinned issuer, signing-key comparison and count check now share one implementation between the guarded workflow and a private terminal. The local route needs no GitHub permission changes, Cloudflare token or merge. A local pass verifies that pair only. The protected secrets remain unverified until the corrected job runs on its permitted branch.
 
-Use `python3 -I scripts/staging_probe.py --clerk-only` in a private terminal with the existing Clerk development pair at the hidden prompts. GETs go to the pinned issuer's /.well-known/jwks.json and api.clerk.com/v1/jwks and /v1/users/count. Only the latter two receive the Clerk secret. A pairing failure stops before count. Record only the two pass indicators or failed stage and sanitized status. Do not rotate keys on the old 403 alone.
+**Owner evidence, December 18.** The owner reports pairing PASS and count PASS from `python3 -I scripts/staging_probe.py --clerk-only` with the existing development pair and corrected code on this branch. This closes the private preflight. The probe compares the pinned issuer's signing keys with the authenticated backend before checking the user count. Keep keys, counts and provider responses private. No repeat, rotation or change to branch access is needed.
 
-Local validation of the moved code passed the 19 existing response cases, redirect rejection and ten pairing cases in scripts/test_staging_probe.py. Verified the workflow ref and step-scoped secrets, closed input refusal, invalid-key refusal before network access and Clerk-only routing with simulated input. No authenticated run, merge or change to branch access.
+Local validation of the moved code passed the 19 existing response cases, redirect rejection and ten pairing cases in scripts/test_staging_probe.py. Verified the workflow ref and step-scoped secrets, closed input refusal, invalid-key refusal before network access and Clerk-only routing with simulated input. The agent did not access private credentials.
 
 ### Bundled redistribution evidence
 
@@ -377,3 +377,11 @@ PR head df33198b7ca8117475584e653f4c1713ae079efc passed nine jobs across Studio 
 The subsequent notice appears in the initial account HTML above the identity widget. It points to the existing privacy wording and the Privacy Officer. The policy text is unchanged. In the local combined build, both links reached their respective headings at 390 and 1280 pixels with external requests blocked. This establishes static access to the disclosure. It does not delay third-party requests until acknowledgement or establish consent.
 
 The [provider review](LAUNCH_OPERATIONS.md#service-provider-review) distinguishes the public terms from the GET results for both D1 databases. Replication was disabled and neither response established a country. No records accessed. Account-specific agreements, foreign processing inventory, authenticated traffic and adequacy of notice still require review.
+
+### Isolated acceptance boundary
+
+December 18 · E02, B05 and D02. The preceding PR head 26fdcade15a9ec0a30d9b82e74e3c2785c5eefa9 passed all nine jobs across Studio 50372597167, browser 50372597221, Guide 50372597195, media 50372597059 and [release 50372597080](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50372597080). Artifact 17260726863 matched GitHub SHA-256 `dff0e72735c0dbc5467694572a30154b4c6adee1f28b1f2a24605ffdc6521edd` and all 80 local files for merge checkout ac8fd9464731f98f7a6a3d9390b129381540c7e9.
+
+**Provider evidence.** The owner authorized one no-cost creation attempt for the empty, unbound `efficiency-labs-acceptance` D1. Cloudflare rejected the POST with HTTP 401, code 10000, missing D1 write scope. A complete GET inventory immediately afterward returned two databases and zero exact matches. The authorization is spent. No retry, migration, binding or deployment. Zero Trust was available with zero Access applications listed. The owner reports private setup pending. See the [owner queue](LAUNCH.md#owner-action-queue).
+
+**Local evidence.** Wrangler 4.171.0 applied the 12 shared migrations and the separate acceptance SQL in disposable storage. One fixture marker, zero production markers, zero accounts and zero enabled products. The disabled [template](../wrangler.acceptance.example.json) returned an empty 403 with private no-store caching for /, /customer.js, /api/config and /api/health. The existing pilot fixture verified signature, audience, expiry, separate Clerk authorization, asset credential removal, database isolation and disabled commerce. The customer browser fixture passed on the combined build. Chromium with intercepted origins confirmed both API requests carried a synthetic cookie only on the acceptance hostname, with a separate bearer token on the account request. This does not establish remote enforcement, provider limits, managed sign-in or recovery.

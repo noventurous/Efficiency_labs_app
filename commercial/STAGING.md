@@ -2,15 +2,22 @@
 
 ## Isolated acceptance
 
-**No approved remote target exists yet.** Use the [owner queue](LAUNCH.md#owner-action-queue) for authorization. The December 18 Cloudflare metadata shows two D1 databases. The staging-named database is bound to the Worker serving efficiencylabs.ca. The production-named database is unbound in the four inspected Worker settings. Neither database is available for fixture testing. The AuditPilot domain and existing workers.dev endpoints are also outside scope.
+**No approved remote target exists yet.** Use the [owner queue](LAUNCH.md#owner-action-queue) for authorization. On December 18 the one authorized D1 creation attempt [failed with HTTP 401](ACCEPTANCE.md#isolated-acceptance-boundary). The subsequent inventory showed only two databases. The staging-named database is bound to the Worker serving efficiencylabs.ca. The production-named database is unbound in the four inspected Worker settings. Neither database is available for fixture testing. The AuditPilot domain and existing workers.dev endpoints are also outside scope.
 
 | Boundary | Required for the coordinated session |
 |---|---|
 | Target | Separate Worker and fresh fixture-only D1. No customer domain, production binding, shared preview, automatic build or public access. Confirm access restriction, origin, rollback version and prior state privately before any deployment. |
-| Release | Exact successful combined release and corresponding backend. Serve only dist, with /api and /api/* handled first. Never deploy wrangler.local.json or repurpose the historical installer. |
+| Release | Exact successful combined release and corresponding backend. Run the acceptance Worker before every asset and API request. Serve only dist. Never deploy wrangler.local.json or repurpose the historical installer. |
 | Database | Review all migrations through 0012 against a fresh isolated database. No production marker, customer copy or historical order import. Keep the protected recovery copy offline. |
 | Identity | Staging mode, exact isolated HTTPS origin, development Clerk issuer with matched key pair, regular session audience efficiency-labs-api and two authorized synthetic identities. No production credentials. |
 | Access | Confirm independent read and write limit bindings, operator allowlist and restricted access before the session. No notices, live secrets, enabled checkout, customer changes or retention activation. Use only separately approved fixture grants. |
+
+The [example configuration](../wrangler.acceptance.example.json) disables routes, version URLs, observability and accounts. The database ID is fictional and the [rate limits](SECURITY_REVIEW.md#authenticated-api-resource-limits-development-increment) are proposals. Keep any actual configuration private. No deployment, migration or binding is authorized by this guide.
+
+- Confirm the exact [hostname Access policy](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) first. The only permitted origin is the HTTPS address of the dedicated acceptance Worker on the account's workers.dev subdomain. Set `APP_ORIGIN`, `ACCEPTANCE_ACCESS_ISSUER` (the team's HTTPS cloudflareaccess.com origin) and `ACCEPTANCE_ACCESS_AUDIENCE` (the application's AUD tag) only after approval. Leave preview URLs disabled. A first release without a previous version needs an approved way to withdraw its route while preserving Access.
+- Cloudflare's static asset router does not forward `ctx.access`. The [private Worker](acceptance-worker.mjs) validates the [signed assertion](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) for assets and APIs, then strips cookies and Access headers. Customer API requests allow same-origin cookies only on this dedicated hostname pattern. Clerk still authenticates every workspace request. Use the development `AUTH_ISSUER` and matching `CLERK_PUBLISHABLE_KEY` from the private preflight. No Clerk secret belongs in this Worker.
+- Verify the fresh database name and ID privately. After separate authorization, use only `ACCEPTANCE_DB` with migrations 0001 through 0012 followed by [acceptance-only.sql](acceptance-only.sql) on that empty database. The marker distinguishes it from unmarked customer-facing staging. Never put this file into the shared migrations or apply it to any existing, production or restored database. An unexpected marker, missing guard or failed statement stops setup.
+- Only after approval, enable accounts with the distinct rate limits and set `OPERATIONS_ENABLED` and the private `OPERATOR_SUBJECT` for the designated fixture operator. Keep payment credentials, live switches, optional logs and retention settings out. The wrapper passes only required settings. An owner-approved fixture grant is separate from checkout.
 
 ### One coordinated session
 

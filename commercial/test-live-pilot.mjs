@@ -4,6 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
 import {generateKeyPair,SignJWT} from 'jose';
 import {createWorker} from './worker.mjs';
+import {createAcceptanceWorker} from './acceptance-worker.mjs';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
 for(const f of readdirSync(new URL('./migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL('./migrations/'+f,import.meta.url),'utf8'));
 class Statement{constructor(sql,args=[]){this.sql=sql;this.args=args}bind(...args){return new Statement(this.sql,args)}async first(){return db.prepare(this.sql).get(...this.args)||null}async all(){return {results:db.prepare(this.sql).all(...this.args)}}run(){return db.prepare(this.sql).run(...this.args)}}
@@ -34,6 +35,41 @@ const app=createWorker({keyResolver:publicKey,stripeFetch:stripeMock});
 const req=(path,method='GET',environment=env,token=jwt,version)=>app.fetch(new Request(origin+path,{method,
  headers:{authorization:'Bearer '+token,origin,...(version?{'x-offer-version':version}:{})}}),environment);
 assert.equal((await req('/api/config')).status,503);assert.equal((await req('/api/accounts/provision','POST')).status,503);
+// Exercise the isolation boundary on this empty schema before the pilot fixture.
+{
+ const edge=await generateKeyPair('RS256');
+ const staging=createAcceptanceWorker({accessKeys:edge.publicKey,clerkKeys:publicKey});
+ const host='https://efficiency-labs-acceptance.fixture.workers.dev',idp='fixture.clerk.accounts.dev';
+ const team='https://fixture.cloudflareaccess.com',aud='a'.repeat(64);
+ const settings={APP_ORIGIN:host,DEPLOYMENT_MODE:'staging',ACCEPTANCE_DB:binding,ACCOUNTS_ENABLED:'true',
+  AUTH_ISSUER:'https://'+idp,CLERK_PUBLISHABLE_KEY:'pk_test_'+btoa(idp+'$'),ACCEPTANCE_ACCESS_ISSUER:team,ACCEPTANCE_ACCESS_AUDIENCE:aud,
+  ACCOUNT_READ_LIMIT:env.ACCOUNT_READ_LIMIT,ACCOUNT_WRITE_LIMIT:env.ACCOUNT_WRITE_LIMIT,
+  ASSETS:{fetch(r){assert.deepEqual([...r.headers],[]);return new Response('private')}}};
+ const sign=(claims,key)=>new SignJWT({iat:t,nbf:t-1,exp:t+60,...claims}).setProtectedHeader({alg:'RS256'}).sign(key);
+ const claims={iss:team,aud:[aud],sub:'fixture',type:'app'};
+ const access=await sign(claims,edge.privateKey);
+ const session=await sign({iss:settings.AUTH_ISSUER,azp:host,aud:env.AUTH_AUDIENCE,sub:'user_fixture',sid:'sess_fixture'},privateKey);
+ const visit=(path,assertion,changes={},bearer)=>staging.fetch(new Request(host+path,{headers:{cookie:'CF_Authorization=fixture',
+  ...(assertion?{'cf-access-jwt-assertion':assertion}:{}),...(bearer?{authorization:'Bearer '+bearer}:{})}}),{...settings,...changes});
+ for(const invalid of [null,await sign(claims,privateKey),await sign({...claims,aud:['other']},edge.privateKey),await sign({...claims,exp:t-1},edge.privateKey)]){
+  assert.equal((await visit('/customer.js',invalid)).status,403);
+  assert.equal((await visit('/api/accounts',invalid,{},session)).status,403);
+ }
+ const asset=await visit('/customer.js',access,{},session);
+ assert.equal(await asset.text(),'private');assert.equal(asset.headers.get('cache-control'),'private, no-store');
+ assert.equal((await visit('/api/config',access)).status,503);
+ const fixture=readFileSync(new URL('./acceptance-only.sql',import.meta.url),'utf8');
+ db.exec('SAVEPOINT isolated');db.exec(fixture);
+ assert.throws(()=>db.prepare("INSERT INTO deployment_boundary VALUES(1,'production',?,?)").run(origin,issuer),/fixture_database_only/);
+ assert.equal((await visit('/api/config',access,{DB:binding})).status,503);
+ assert.equal((await visit('/api/accounts',access)).status,401);
+ assert.equal((await visit('/api/accounts',access,{},session)).status,200);
+ assert.equal((await (await visit('/api/health',access,{STRIPE_TEST_ENABLED:'true'})).json()).commerce,'disabled');
+ db.exec('ROLLBACK TO isolated; RELEASE isolated');
+ db.exec("SAVEPOINT occupied; INSERT INTO accounts(id,created_at) VALUES('occupied',1)");
+ assert.throws(()=>db.exec(fixture),/fresh_acceptance_database_required/);
+ db.exec('ROLLBACK TO occupied; RELEASE occupied');
+}
 db.prepare("INSERT INTO deployment_boundary VALUES(1,'production',?,?)").run(origin,issuer);
 assert.equal((await req('/api/config')).status,200);assert.equal((await (await req('/api/config')).json()).mode,'production');
 assert.equal((await (await req('/api/health')).json()).commerce,'restricted');
