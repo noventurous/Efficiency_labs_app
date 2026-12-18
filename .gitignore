@@ -8,5 +8,7 @@ node_modules/
 
 wrangler.staging.json
 wrangler.acceptance.json
+backup.sql
+roundtrip.sql
 
 guide-candidate/
