@@ -4,7 +4,7 @@ Baseline verified 2026-12-17 UTC using the owner dashboard, Cloudflare GET respo
 
 | Worker | Customer exposure and bindings | Effect of a launch-policy-review push | Latest listed deployment (UTC) |
 |---|---|---|---|
-| efficiency-labs-staging | Production custom domain efficiencylabs.ca. D1 DB, assets, identity, operations and Stripe test configuration present. Treat as customer-facing. | A deployment trigger now targets main only. No Worker Preview or GitHub deployment job for launch-policy-review. | Dec 14 21:29 |
+| efficiency-labs-staging | Production custom domain efficiencylabs.ca. D1 DB, assets, identity, operations and Stripe test configuration present. Treat as customer-facing. | Main deployment trigger plus automatic non-production previews. The development preview first appeared with auto_build=true. Hold pushes pending verified exclusion. | Dec 14 21:29 |
 | patient-rice-ad16 | Production custom domain auditpilot.efficiencylabs.ca. No bindings returned. | Separate Worker Preview for launch-policy-review has auto_build=false and auto_delete=true. Production deploy targets main. Independent unified-studio preview also auto-builds. | Nov 22 22:10 |
 | efficiency-labs-app | workers.dev endpoint. No custom domain or bindings returned. No evidence it serves either customer hostname. Other consumers unknown. | Wildcard excluding main and launch-policy-review runs npx wrangler versions upload. Version URLs enabled. No separate Worker Preview listed. Production deploy targets main. | Nov 23 03:02 |
 | elabs | workers.dev endpoint. Separate noventurous/ELabs repository. | No connection to this branch. | Not queried |
@@ -12,6 +12,16 @@ Baseline verified 2026-12-17 UTC using the owner dashboard, Cloudflare GET respo
 ## December 18 build change
 
 Cloudflare listed a Workers Builds trigger created at 19:50:30 UTC for efficiency-labs-staging and Efficiency_labs_app. It includes only main and has a Wrangler deployment command. At 19:58 UTC the Worker build list was empty and the latest of the ten returned deployments was December 14 at 21:29 UTC. The trigger is a future publishing risk. Its presence alone does not establish a deployment or who created it. Keep main frozen and review it alongside the existing Pages job and other production triggers. Do not test it with a push.
+
+At 19:58:50 UTC the development push at 6786b37 triggered a separate preview build. Pre-push GETs had shown only the main trigger and no previews on this Worker. That check missed the Worker-wide [preview build setting](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/). After the push, the build configuration showed previews_enabled=true with an automatic launch-policy-review preview. The command was a Wrangler preview. The only preview build stopped with failure. The matching preview deployment list was empty. The latest parent Worker version and deployment remained December 14. Keep the failed build stopped.
+
+### Development push safeguard
+
+Use GET under `/accounts/{account_id}`. Resolve the Workers via `/workers/scripts`. For each relevant Worker inspect `/builds/workers/{script_tag}`, `/builds/workers/{script_tag}/triggers` and `/builds/workers/{script_tag}/previews`. Check complete results and exact repository, production branch and development branch identities. Keep private identifiers, build credentials, environment values and logs out of the record.
+
+- Check all legacy includes and exclusions, deployment commands and GitHub jobs. A main-only deployment rule cannot exclude a separate preview.
+- Where previews_enabled is true, require one exact branch preview with auto_build=false. An empty list leaves the first push exposed. Treat an active branch preview, missing configuration, incomplete list or changed repository identity as a blocker.
+- Recheck before a push following any reconnection or branch recreation. A branch exclusion does not restrict manual builds, retries, deploy hooks or another branch. Never trigger a build to test the exclusion.
 
 ## P01 — development exclusions verified on December 17
 

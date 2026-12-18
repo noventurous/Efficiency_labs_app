@@ -46,7 +46,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | R01–R05, B08a | Mandatory before launch | Calendar, clearance, invalidation and export logic have PR evidence. Verify operational use under B08 and D05. No automatic erasure or live notice. |
 | V01, V06 | Mandatory before launch | Verify each changed release archive against the actual checkout. Reuse passing evidence for identical inputs. |
 | P00 | Requires owner intervention | The Pages guard exists on the PR only. Keep main frozen. Review legacy Pages and the [December 18 main deployment trigger](INFRASTRUCTURE.md#december-18-build-change) together. |
-| P01 | Mandatory before launch | Existing development exclusion applies only to this branch. Check external triggers before pushing and whenever deployment configuration changes. |
+| P01 | Requires owner intervention | [New automatic preview](INFRASTRUCTURE.md#december-18-build-change) on efficiency-labs-staging blocks further pushes. Verify a branch-specific exclusion before resuming. |
 
 ### Deferrable until after launch
 
@@ -62,7 +62,7 @@ Of the 24 open original criteria, 11 need engineering or acceptance evidence and
 | ID | Scope | Status | Dependency | Evidence / commit |
 |---|---|---|---|---|
 | P00 | Manual main-only Pages job | Remote PR only | Adoption on main by owner | b1b4522, test_publishing.py and test_build_preview.py passed |
-| P01 | External publishing boundary | Verified for launch-policy-review | Existing branch and trigger identities | [Infrastructure register](INFRASTRUCTURE.md), pre/post GET comparison and GitHub checks at 699ec86. |
+| P01 | External publishing boundary | Reopened | Preview exclusion | The December 18 configuration change supersedes the earlier clearance at 699ec86. [Push safeguard](INFRASTRUCTURE.md#development-push-safeguard). |
 | R01 | Free and refunded calendar review | Remote review logic | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
 | R02 | Notice and hold review | Remote classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
 | R03 | Invalidate stale notices after ownership, privacy or hold changes | Verified on PR b4929db | R02, migration 0011 | See the notice guard tests below. No delivery or erasure capability. |
@@ -409,3 +409,9 @@ The [wasm32 source selection](https://github.com/JuliaMath/openlibm/blob/ae2d916
 Additional licence references in libjpeg's ansi2knr.c converter and twelve libpng contrib/gregbook example files fall outside the listed [JPEG library sources](https://github.com/LuaDist/libjpeg/blob/6c0fcb8ddee365e7abc4d332662b06900612e923/CMakeLists.txt#L30-L41) and [PNG library sources](https://github.com/glennrp/libpng/blob/a37d4836519517bdce6cb9d956092321eca3e73b/CMakeLists.txt#L469-L491). The [core build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build-scripts/build-libpng.sh) disables PNG tests.
 
 Keep the [draft notice](auditpilot-build/THIRD_PARTY_NOTICE.txt#L766) intact pending review. The reviewer must decide whether retaining the holder, year and permission text while omitting the contact email satisfies the [upstream credit](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md). Include the [model and modified PDF evidence](#model-provenance-and-pdf-distribution) in the same decision. Distribution remains on hold.
+
+### December 18 · PR release and preview incident
+
+Draft PR #2 head 6786b3753c3d9e1529236c2253650bbc7395334d passed nine GitHub jobs across [Studio 50377004284](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50377004284), browser 50377004407, Guide 50377004362, media 50377004317 and [release 50377004374](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50377004374). The full-guide job failed to connect to GitHub during checkout on two runners. Only that job was retried. It passed as job 155421416207. Artifact 17263365393 matched GitHub SHA-256 `b20766e8f8ca7ad74098d779271954cd47f1d4c277115415c91254fbca0cea79`. All 80 files matched the local combined build for merge checkout fb07b98ce708b46044ef509b6ddef41c87888df0.
+
+P01 reopened after an [unexpected automatic preview](INFRASTRUCTURE.md#december-18-build-change) on efficiency-labs-staging. The external Cloudflare check failed. The exact preview had one failed build and zero deployments. No new parent version or deployment appeared. The pre-push inspection covered triggers and existing previews but missed previews_enabled on the Worker. Future checks include this setting. Do not retry the external build.

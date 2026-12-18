@@ -10,6 +10,7 @@ Objective: launch Assurance Professional as the only paid product; preserve the 
 
 | When | Owner-only action and expected result |
 |---|---|
+| Before another development push | In Cloudflare → Workers & Pages → efficiency-labs-staging → Previews, turn off automatic builds only for the existing launch-policy-review preview or authorize that single change. Keep the [failed preview](INFRASTRUCTURE.md#december-18-build-change) stopped. Preserve main, other previews, routes, settings and auto-delete. Engineering must confirm the exclusion before pushing. |
 | First · empty D1 | The single authorized creation attempt was rejected for missing D1 write scope. [Readback found no match](ACCEPTANCE.md#isolated-acceptance-boundary). In Cloudflare → D1, confirm absence before creating just `efficiency-labs-acceptance` manually at no cost. Leave it empty and unbound with replication disabled. Western North America is a location hint with no country guarantee. Stop on a charge, name conflict or ambiguous account. No token changes or retries by the agent. |
 | First · private Access | Owner reports setup pending. In Zero Trust → Access → Applications, protect only the exact `efficiency-labs-acceptance.<Workers subdomain>.workers.dev` hostname, all paths, with an owner-only self-hosted application and no bypass. Keep identities and settings private. No account-wide policy changes. Confirm the restriction before any route or deployment. |
 | Before integration | The [private Clerk check](ACCEPTANCE.md#corrected-staging-preflight) passed both stages. Leave the keys and GitHub environment restrictions intact. Review automatic preview and upload triggers before any owner-controlled integration. Updating the workflow on unified-studio starts the protected check. No repeat on e9e2b0e. |
@@ -24,7 +25,7 @@ Objective: launch Assurance Professional as the only paid product; preserve the 
 
 ## Release sequence
 
-1. Engineering verifies a changed candidate once against its exact merge checkout, archive digest and same-commit checks. The release needs its own successful unified-studio candidate. Before any owner-controlled integration, review the automatic unified-studio preview, version upload and staging preflight triggers. A development push cannot authorize integration.
+1. Engineering verifies a changed candidate once against its exact merge checkout, archive digest and same-commit checks. The release needs its own successful unified-studio candidate. Review the [Worker-wide preview settings](INFRASTRUCTURE.md#development-push-safeguard), automatic unified-studio previews, version upload and staging preflight before any owner-controlled integration. A development push cannot authorize integration.
 2. Follow [the isolation boundary](STAGING.md#isolated-acceptance) and the recovery runbook. The Worker named efficiency-labs-staging serves efficiencylabs.ca. Preserve it and its D1 database. Do not use the production database as a test target.
 3. Run one coordinated acceptance session against the approved isolated release. Record the target, commit, evidence scope and results against [the open criteria](ACCEPTANCE.md#launch-decision). Keep records and identifiers private. Stop on ambiguity or exposure.
 4. Clear the free beta gates before publication. Keep sales paused through customer validation and the separate production decision.
