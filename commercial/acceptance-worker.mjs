@@ -5,6 +5,21 @@ import {createWorker} from './worker.mjs';
 const privateCache='private, no-store';
 const deny=status=>new Response(null,{status,headers:{'cache-control':privateCache}});
 const originPattern=/^https:\/\/efficiency-labs-acceptance\.[a-z0-9-]+\.workers\.dev$/;
+const developmentIssuer=/^https:\/\/[a-z0-9-]+\.clerk\.accounts\.dev$/;
+
+// Observe the account page's dependencies privately during acceptance.
+// No reporting endpoint is registered for this group.
+function accountPolicy(issuer){
+ return [
+  "default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'",
+  "script-src 'self' "+issuer+" https://challenges.cloudflare.com https://*.protect.clerk.com",
+  "connect-src 'self' "+issuer+" https://*.protect.clerk.com:*",
+  "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com",
+  "style-src 'self' 'unsafe-inline'", "worker-src 'self' blob:",
+  "img-src 'self' data: blob: https://img.clerk.com", "font-src 'self' data:",
+  "form-action 'self' "+issuer, "report-to el-private-review"
+ ].join('; ');
+}
 
 // Static Assets uses an internal router, so ctx.access is unavailable here.
 // Trust only the configured team and application, never a URL supplied by a token.
@@ -31,7 +46,7 @@ export function createAcceptanceWorker({accessKeys,clerkKeys}={}){
 
   const api=url.pathname==='/api'||url.pathname.startsWith('/api/');
   if(api&&env.ACCOUNTS_ENABLED==='true'&&!(url.pathname==='/api/health'&&request.method==='GET')){
-   if(env.DB||!/^https:\/\/[a-z0-9-]+\.clerk\.accounts\.dev$/.test(env.AUTH_ISSUER)||
+   if(env.DB||!developmentIssuer.test(env.AUTH_ISSUER)||
       !identityKeyValid(env,env.CLERK_PUBLISHABLE_KEY,env.AUTH_ISSUER))return deny(503);
    try{
     const row=await env.ACCEPTANCE_DB.prepare("SELECT worker FROM acceptance_fixture WHERE worker='efficiency-labs-acceptance'").first();
@@ -54,6 +69,11 @@ export function createAcceptanceWorker({accessKeys,clerkKeys}={}){
   });
   const result=new Response(response.body,response);
   result.headers.set('cache-control',privateCache);
+  if(['/customer','/customer.html'].includes(url.pathname)&&result.ok&&
+     env.ACCOUNTS_ENABLED==='true'&&developmentIssuer.test(env.AUTH_ISSUER)&&
+     identityKeyValid(env,env.CLERK_PUBLISHABLE_KEY,env.AUTH_ISSUER)){
+   result.headers.set('content-security-policy-report-only',accountPolicy(env.AUTH_ISSUER));
+  }
   return result;
  }};
 }

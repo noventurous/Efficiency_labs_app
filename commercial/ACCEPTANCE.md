@@ -419,3 +419,7 @@ P01 reopened after an [unexpected automatic preview](INFRASTRUCTURE.md#december-
 ### Offline recovery comparison
 
 December 18 · D05 and B08. The [runbook](RECOVERY.md) now keeps local import and export in a single private working directory. Wrangler 4.171.0 refused the import storage flag on export. Separate disposable staging and paused production fixtures both passed the new offline comparison after local import and export. Reinstated access on a held payment, a changed hold timestamp and a changed index were rejected. An attempted database attachment was denied without creating a file. Only result stages and comparison time were printed. No real export, customer records, notices or retention activation. Timing the real drill, verifying the source and reconciling provider events remain owner-gated.
+
+### December 18 · private account browser policy
+
+D01, D02 and V02. Chromium rendered the combined customer page at both /customer and /customer.html through the acceptance handler with a synthetic Access signature and simulated Clerk. The [report-only policy](BROWSER_DEPENDENCIES.md#clerk-script-integrity) preserved the enforced header, excluded API and asset responses and produced no violations on fixture sign-in rendering. A deliberate inline script ran and generated a local script-src-elem report. All browser traffic was intercepted with zero unexpected requests. Actual managed scripts, sign-in, recovery and provider origins still need isolated review. No production header or reporting endpoint changed.

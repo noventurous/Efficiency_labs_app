@@ -47,6 +47,10 @@ After installing the exact Guide lock, run `node commercial/guide-build/static-c
 
 ### Clerk script integrity
 
+The [acceptance Worker](acceptance-worker.mjs) proposes a report-only policy for /customer and /customer.html after Access validation, with accounts enabled and the development key matching the issuer. It preserves the existing enforced policy. The initial sources follow [Clerk's guidance](https://clerk.com/docs/guides/secure/best-practices/csp-headers) for the exact Frontend API, bot challenge, fraud prevention, image and style requirements. Only the fraud prevention connection source allows nonstandard HTTPS ports.
+
+Observe the [local browser event](https://developer.mozilla.org/en-US/docs/Web/API/Document/securitypolicyviolation_event) during the authorized private session. The report group has no reporting endpoint. Do not set one, export a network trace or copy console output. Record only the directive, first-party or provider origin and affected step, without paths, parameters, identity values or tokens. Compare sign-in, session refresh, authorized recovery and sign-out. Review unexpected origins before changing the allowlist. The policy does not enforce new restrictions in production.
+
 The optional public settings `CLERK_UI_INTEGRITY` and `CLERK_JS_INTEGRITY` each take one sha384- digest encoded in standard Base64. Set both together only after reviewing the exact issuer responses and testing sign-in and recovery in isolation. Missing both preserves managed updates. Partial or malformed configuration blocks initialization. A provider update that changes either response will block sign-in until a reviewed pair is available. Test recovery with the previously approved script bytes and digest pair before activation. The two checks do not cover dynamically loaded resources. No tenant values are included here.
 
 ### D01 combined candidate request audit

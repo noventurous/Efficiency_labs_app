@@ -23,7 +23,7 @@ The [example configuration](../wrangler.acceptance.example.json) disables routes
 
 - Verify sign-in, sign-out, session revocation, recovery and role separation. Sending a recovery message requires explicit authorization. Verify denial between the two synthetic workspaces on reads, writes and exports.
 - Use the approved fixture for active, expired and revoked access. Check UI refresh, action history and reports, privacy request review and operator-only counts. Keep the original refunded workspace untouched. Actual refunded-account denial is a separate authorized read-only observation. Verify activity tracking is off before any observation that might update activity.
-- Verify final response headers, non-public paths, managed script origins, rate limits, error handling and the free tools on desktop and mobile. Check the learning library, report downloads, local media and notices. Record limitations and arrange independent review of the methodology.
+- Verify final response headers, non-public paths, [managed script origins and account policy](BROWSER_DEPENDENCIES.md#clerk-script-integrity), rate limits, error handling and the free tools on desktop and mobile. Check the learning library, report downloads, local media and notices. Record limitations and arrange independent review of the methodology.
 - Record only sanitized outcomes by existing criterion, including blocked provider cases. Recovery evidence stays private. A fixture cannot establish a real provider event, payment, refund or approval.
 
 ## Historical setup only
