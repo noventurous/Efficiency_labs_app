@@ -350,12 +350,21 @@ $('snapshot-form').onsubmit=async e=>{
 
 
 function clearBilling(){
- $('billing-overview').textContent='Unavailable';$('billing').hidden=true;$('checkout-start').hidden=true;$('portal-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
+ $('billing-overview').textContent='Unavailable';$('billing').hidden=true;$('billing-terms').hidden=true;$('checkout-start').hidden=true;$('portal-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
 }
 async function loadBilling(account,run){
  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout');
  if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!==billingMode)return;
- $('billing-overview').textContent=billingMode==='live'?(r.enabled?'Pilot sales ready':'Sales paused'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;$('portal-start').hidden=r.canPortal!==true;
+ $('billing-overview').textContent=billingMode==='live'?(r.enabled?'Pilot sales ready':'Sales paused'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=true;$('portal-start').hidden=r.canPortal!==true;
+ if(r.canCheckout===true){
+  if(r.enabled!==true||r.sku!=='assurance-professional'||r.amount!==14900||r.currency!=='cad'||!['not_started','reserved','checkout_pending'].includes(r.status)){
+   $('billing-overview').textContent='Unavailable';
+   $('billing-status').textContent='Purchase terms could not be verified. Checkout is unavailable.';
+   return;
+  }
+  $('billing-terms').hidden=false;
+  $('checkout-start').hidden=false;
+ }
  const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
  $('billing-status').textContent=(billingMode==='live'?(r.enabled?'Pilot checkout available. ':'New sales paused. '):(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
  $('purchase-history').replaceChildren();
@@ -453,7 +462,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   const prefix=billingMode==='live'?'pk_live_':'pk_test_';
   if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$/,'')!==issuer.host)throw Error();
   if(billingMode==='live'){
-   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · CAD $149 once for 12 months. No automatic renewal. After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
+   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
   }
   const pins=cfg.integrity;
   if(pins!==undefined&&![pins?.ui,pins?.js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))throw Error();

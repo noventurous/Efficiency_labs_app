@@ -26,6 +26,7 @@ withBrowser(async(page,url,assert)=>{
   assert.equal(await page.locator('#workspace').isVisible(),false);
  }
  integrity={ui:digest(ui),js:digest(sdk)};
+ let offerOverride={};
  let exportCase="valid",provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
  await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
@@ -36,7 +37,7 @@ withBrowser(async(page,url,assert)=>{
   if(path.endsWith('/test-portal'))return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/p/session'}});
   if(path.endsWith('/test-checkout')){
    if(r.request().method()==='POST'){billingRequests++;return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/c/pay/test'}})}
-   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,status:paid?'paid':'not_started',purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
+   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,status:paid?'paid':'not_started',sku:'assurance-professional',amount:14900,currency:'cad',...offerOverride,purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
   }
   if(path.endsWith('/assurance-actions')){
    if(!paid&&(!expired||r.request().method()!=='GET'))return r.fulfill({status:403,json:{error:'entitlement_required'}});
@@ -94,7 +95,28 @@ withBrowser(async(page,url,assert)=>{
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download workspace data'}).click();assert.equal((await download).suggestedFilename(),'efficiency-labs-workspace.json');
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  billingEnabled=true;
+ for(const invalid of [{enabled:false},{sku:'other'},{amount:14901},{currency:'usd'},{status:'review_required'}]){
+  offerOverride=invalid;
+  await page.getByRole('button',{name:'Refresh purchase status'}).click();
+  await page.getByText('Purchase terms could not be verified. Checkout is unavailable.').waitFor();
+  assert.equal(await page.locator('#checkout-start').isVisible(),false);
+  assert.equal(billingRequests,0);
+ }
+ offerOverride={};
  await page.getByRole('button',{name:'Refresh purchase status'}).click();
+ const terms=page.locator('#billing-terms');
+ await terms.waitFor();
+ assert.ok((await terms.innerText()).includes('CAD $149 once for 12 months. No automatic renewal.'));
+ assert.ok((await terms.innerText()).includes('14 calendar days'));
+ for(const width of [320,1280]){
+  await page.setViewportSize({width,height:900});
+  const link=terms.getByRole('link');
+  assert.equal(await link.getAttribute('href'),'policies.html');
+  await link.focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'checkout-start');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
  await page.getByRole('button',{name:'Open Stripe test checkout'}).click();
  await page.getByText('Invalid checkout destination.',{exact:true}).waitFor();
  assert.equal(billingRequests,1);

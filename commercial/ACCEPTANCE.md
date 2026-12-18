@@ -200,3 +200,18 @@ V05a verified on PR #2 at 1bdf336. All five workflows passed. Run 50199082725 ar
 ### R05 operator notice clearance
 
 Depends on R04 and B08. Missing identity, active owner, hold, dispute, privacy or delivery status evidence at the calendar threshold now requires clearance. The read-only queue rejects a missing safeguard with HTTP 503. `npm test --prefix commercial` and `node commercial/test-retention.mjs` passed, including six missing facts, verified dates and a 101-workspace pagination test. No communications or erasure enabled. The current operator procedure supersedes the original migration 0009 notes.
+
+R05 verified on PR #2 at 09c74e4. Five workflows passed. Run 50199409076 artifact 17182084154 matched 78 local files.
+
+### V03b approved offer and policy access
+
+Depends on V03, C01 and C05. `node customer-browser.test.cjs` passed against synthetic billing. Checkout stayed hidden for five inconsistent offers with zero purchase requests. The approved terms and refund window precede checkout. Keyboard navigation from policies to checkout and viewport checks passed at 320 and 1280 pixels. Combined `node policy-browser.test.cjs` passed four return paths. `node commercial/test-live-pilot.mjs` passed. No live seller disclosures or payment activation.
+
+### Remaining mandatory release gates
+
+Hold release. PR results apply only to the development candidate. The existing owner approvals for the single Professional offer, pricing, policy wording, retention rules, internal support targets and Privacy Officer appointment stand.
+
+- V05, B05–B08, D02, D05, E01–E02. Resolve development Clerk access privately. Authorize protected recovery and a separate isolated staging target. The Worker named staging serves the customer domain. Review branch triggers before any merge, including automatic staging preflight on changes to its workflow. Repeat release verification on the actual release commit. Exercise sign-in, recovery, two-account isolation, refunded denial, paid fixtures, exports, operator controls, rate limits, browser and methodology acceptance without another purchase.
+- D01–D04, L01. Resolve pending native and model notice sufficiency including OpenLibm contact details privately. Verify provider regions, agreements, seller and municipal disclosures, eligible jurisdictions and tax treatment. Keep personal details out of the repository.
+- D05–D08, R02–R05. Approve recovery targets and evidence handling, operator coverage, retention delivery verification, provider erasure procedures, incident response and alert limits. Exercise on authorized fixtures before activation. No live notice or deletion authority.
+- C01–C07, E03–E06. Verify the existing live catalogue and legacy webhook dependencies with authorized access. Approve isolated production identity, storage, webhooks, portal, receipts, reconciliation and rollback. Require separate beta, recruitment, live lifecycle and limited launch decisions. Keep sales paused until genuine customer evidence and sign-off.
