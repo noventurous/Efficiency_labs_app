@@ -186,3 +186,11 @@ D05a verified on PR #2 at 8f4cf39. Five workflows passed. Run 50198259051 artifa
 Depends on D01 and V02a. Initial local observation found unpkg scripts on the demo and a Google Fonts stylesheet on readiness. The assembled release now uses the locked compiler and local assets. No change to reviewed Guide or media hashes. One generated demo-app.js brings the combined inventory to 78 files.
 
 `node candidate-network.test.cjs` passed for 18 signed-out pages with no external requests observed. `node static-styles.test.cjs` passed at 390 and 1280 pixels. `node commercial/guide-build/static-css.mjs`, `python3 scripts/test_publishing.py` and combined `python3 scripts/test_build_preview.py` passed. Authenticated network review remains open.
+
+D01a verified on PR #2 at 8846b95. Five workflows passed. Run 50198737355 artifact 17183057626 matched 78 local files.
+
+### V05a staging preflight response validation
+
+Depends on V05. The previous probe would accept any successful JSON response from Clerk. The new probe refuses redirects and checks the [Clerk TotalCount response](https://github.com/clerk/openapi-specs/blob/main/bapi/2021-02-05.yml) and Cloudflare list envelopes. No change to workflow triggers, permissions or secrets. `python3 scripts/test_staging_probe.py` passed 12 response fixtures and redirect rejection offline. `python3 scripts/test_publishing.py` passed.
+
+The staging 403 is unresolved. The owner must verify the existing Clerk development instance and matching staging environment secrets privately, then authorize a read-only preflight on unified-studio after review. No live preflight was dispatched.
