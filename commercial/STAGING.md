@@ -1,8 +1,28 @@
-# Staging setup — owner handoff
+# Staging acceptance
 
-**Customer-facing boundary.** See [the infrastructure register](INFRASTRUCTURE.md). The Worker named efficiency-labs-staging serves efficiencylabs.ca. Treat the setup below as historical. Never use the public Worker or its database for staging experiments.
+## Isolated acceptance
 
-No production cutover; all paid products remain disabled. Do not deploy with the dummy database ID in wrangler.local.json. The test config is intended only for local development and CI.
+**No approved remote target exists yet.** Use the [owner queue](LAUNCH.md#owner-action-queue) for authorization. The December 18 Cloudflare metadata shows two D1 databases. The staging-named database is bound to the Worker serving efficiencylabs.ca. The production-named database is unbound in the four inspected Worker settings. Neither database is available for fixture testing. The AuditPilot domain and existing workers.dev endpoints are also outside scope.
+
+| Boundary | Required for the coordinated session |
+|---|---|
+| Target | Separate Worker and fresh fixture-only D1. No customer domain, production binding, shared preview, automatic build or public access. Confirm access restriction, origin, rollback version and prior state privately before any deployment. |
+| Release | Exact successful combined release and corresponding backend. Serve only dist, with /api and /api/* handled first. Never deploy wrangler.local.json or repurpose the historical installer. |
+| Database | Review all migrations through 0012 against a fresh isolated database. No production marker, customer copy or historical order import. Keep the protected recovery copy offline. |
+| Identity | Staging mode, exact isolated HTTPS origin, development Clerk issuer with matched key pair, regular session audience efficiency-labs-api and two authorized synthetic identities. No production credentials. |
+| Access | Confirm independent read and write limit bindings, operator allowlist and restricted access before the session. No notices, live secrets, enabled checkout, customer changes or retention activation. Use only separately approved fixture grants. |
+
+### One coordinated session
+
+- Verify sign-in, sign-out, session revocation, recovery and role separation. Sending a recovery message requires explicit authorization. Verify denial between the two synthetic workspaces on reads, writes and exports.
+- Use the approved fixture for active, expired and revoked access. Check UI refresh, action history and reports, privacy request review and operator-only counts. Keep the original refunded workspace untouched. Actual refunded-account denial is a separate authorized read-only observation. Verify activity tracking is off before any observation that might update activity.
+- Verify final response headers, non-public paths, managed script origins, rate limits, error handling and the free tools on desktop and mobile. Check the learning library, report downloads, local media and notices. Record limitations and arrange independent review of the methodology.
+- Record only sanitized outcomes by existing criterion, including blocked provider cases. Recovery evidence stays private. A fixture cannot establish a real provider event, payment, refund or approval.
+
+## Historical setup only
+
+The prior instructions below document earlier deployments. They do not authorize reusing the customer-facing Worker, repeating a transaction, creating credentials or applying a migration.
+
 ## Owner action 1: identity development instance
 At https://dashboard.clerk.com/ create a development application named Efficiency Labs Staging, email sign-in with verification and personal accounts enabled. In Sessions customize the regular session token to add {"aud":"efficiency-labs-api"}; do not use a separate JWT template. Copy the **test publishable key** (pk_test_...) and the exact Frontend API HTTPS origin. These are public configuration; never send sk_test_, a login code or a session token. Do not purchase a plan or configure a production domain yet.
 ## Owner action 2: staging database

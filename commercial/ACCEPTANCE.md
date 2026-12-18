@@ -2,6 +2,63 @@
 
 COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The following register tracks dependencies and current scope. Local means tested but unpublished. Open includes partial implementation. Baseline B is 4e388389dbcf1248b7f1a2c27871818770ceace1. See BASELINE.md for test and run references. No production acceptance is implied.
 
+## Launch decision
+
+**Hold public release and paid sales as of December 18, 2026.** The target is a limited Assurance Professional cohort. Keep free tools and the AuditPilot preview available as they are. [One owner queue](LAUNCH.md#owner-action-queue) supersedes earlier handoffs. The original index and the evidence below preserve historical scope.
+
+Of the 24 open original criteria, 11 need engineering or acceptance evidence and 13 require owner intervention. Each has one primary classification. **Mandatory before launch** covers work engineering must validate against the authorized candidate. **Requires owner intervention** identifies a prerequisite that needs private access, a business decision or explicit authority. Both block the affected release stage. **Deferrable until after launch** applies only to the portions listed below. No original mandatory gate is waived.
+
+| Criterion | Classification | Remaining evidence |
+|---|---|---|
+| B05 | Mandatory before launch | Two identities on the isolated Worker, membership revocation and protected reads and writes denied after refund. |
+| B06 | Mandatory before launch | Paid fixture, action persistence, reports, learning links, expiry and UI refresh after revocation on the candidate. |
+| B08 | Mandatory before launch | Recovery, owner export and privacy request review, including hold, notice and provider handling. |
+| C01 | Requires owner intervention | Offer and price approved. Record actual value versus the free tools with the E04 pilot. |
+| C02 | Mandatory before launch | Match the existing live product, price and restricted cohort to the reviewed configuration. Keep checkout paused. |
+| C03 | Mandatory before launch | Verify the dedicated signed endpoint, event binding, replay and rejection on an authorized target. |
+| C04 | Mandatory before launch | Verify one-time expiry, refund, dispute and late-event handling. Preserve revoked access through a sales pause. |
+| C05 | Mandatory before launch | Confirm owner purchase history, receipt access and safe portal configuration for the offered billing flow. |
+| C06 | Mandatory before launch | Reconcile cancellation, expiry, failure, duplicate and out-of-order events. Verify the existing refund denial without another charge. |
+| C07 | Requires owner intervention | Live account, tax treatment, legacy destinations, receipts, refund handling and payout reconciliation. |
+| D01 | Requires owner intervention | Confirm provider agreements, processing countries and purposes. Engineering must verify authenticated network flows and retention boundaries. |
+| D02 | Mandatory before launch | Review managed identity scripts, session controls, dependency findings, CSP, endpoint isolation, edge protection and read/write limits. |
+| D03 | Requires owner intervention | Approved wording stands. Clear seller/contact disclosures, licensing and publication. |
+| D04 | Requires owner intervention | Resolve municipal outcome, seller obligations, jurisdictions, tax and accounting. Preserve the registration decision. |
+| D05 | Requires owner intervention | Approve loss and recovery targets, protected export and timed isolated restore. Reconcile restored holds and grants. |
+| D06 | Requires owner intervention | Confirm staffed coverage and exercise the existing playbook against approved internal targets. |
+| D07 | Mandatory before launch | Verify designated operator access, non-operator denial and exception handling on the isolated target. |
+| D08 | Requires owner intervention | Select error, quota and budget thresholds, alert recipients and log handling. Verify alerts and incident recovery without customer data. |
+| E01 | Mandatory before launch | Finish accessibility, mobile and desktop acceptance, onboarding and independent methodology review. |
+| E02 | Requires owner intervention | Approve a separate restricted Worker and fresh fixture database, then the exact release and rollback plan. |
+| E03 | Requires owner intervention | Approve the free beta after privacy, licensing and security clearance. Collect genuine activation and support evidence. |
+| E04 | Requires owner intervention | Approve audience and recruitment. Observe willingness to pay without sending invitations or collecting payments here. |
+| E05 | Requires owner intervention | Separately authorize production release, one controlled transaction and lifecycle, rollback and settlement acceptance. |
+| E06 | Requires owner intervention | Approve the limited cohort after E05. Record the launch decision, reconcile first transactions and monitor the cohort before expanding. |
+
+### Existing supporting evidence
+
+| Scope | Classification | Dependency |
+|---|---|---|
+| V05 | Requires owner intervention | Corrected Clerk preflight with the existing private pair. The last protected run used older code. |
+| L01, V03 | Requires owner intervention | Clear the third-party notices and approved policy publication under D03. |
+| V02 | Mandatory before launch | Managed identity runtime and authenticated traffic under D01 and D02. |
+| V04 | Requires owner intervention | Operator coverage and timed exercise under D06. |
+| R01–R05, B08a | Mandatory before launch | Calendar, clearance, invalidation and export logic have PR evidence. Verify operational use under B08 and D05. No automatic erasure or live notice. |
+| V01, V06 | Mandatory before launch | Verify each changed release archive against the actual checkout. Reuse passing evidence for identical inputs. |
+| P00 | Requires owner intervention | The guard exists on the PR only. Keep main frozen until the owner resolves legacy Pages publishing before any main change. |
+| P01 | Mandatory before launch | Existing development exclusion applies only to this branch. Check external triggers before pushing and whenever deployment configuration changes. |
+
+### Deferrable until after launch
+
+| Scope | Reason |
+|---|---|
+| C02, C04, C05 · recurring billing, subscription portal operations and other paid SKUs | Professional is a single payment for 12 months. Preserve legacy subscriptions and verify their dependencies before changing anything. |
+| D06, D08 · public SLA, marketing analytics and automated CRM | Use the internal support targets, minimal operational monitoring and consent-aware beta evidence. |
+| E06 · wider rollout and long-term cohort analysis | First-cohort authorization, initial reconciliation and monitoring are required. Expansion needs a later decision. |
+| Previously deferred enterprise, mobile, raw receipt storage, paid AI and accounting integrations | Outside the approved offer. No additional launch criteria. |
+
+## Supporting evidence register
+
 | ID | Scope | Status | Dependency | Evidence / commit |
 |---|---|---|---|---|
 | P00 | Manual main-only Pages job | Remote PR only | Adoption on main by owner | b1b4522, test_publishing.py and test_build_preview.py passed |
@@ -10,12 +67,12 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | R02 | Notice and hold review | Remote classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
 | R03 | Invalidate stale notices after ownership, privacy or hold changes | Verified on PR b4929db | R02, migration 0011 | See the notice guard tests below. No delivery or erasure capability. |
 | B08a | Consistent owner workspace export | Verified on PR 6738ca4 | B08, R02 | See export checks below. External provider records remain outside this export. |
-| L01 | OCR and WASM provenance | Open | D03, upstream notices | 0a99154, offline checks passed. Redistribution notice review remains open. |
+| L01 | OCR and WASM provenance | Open | D03, upstream notices | [Distribution evidence](#bundled-redistribution-evidence) updated. Clearance pending. |
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
 | V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Optional paired integrity checks d06dd6f. Managed Clerk review remains open. |
 | V03 | Approved policy links | Open | D03 | Approved wording. V03a checks links in the candidate. Publication withheld. |
 | V04 | Support exercises | Open | D06 | V04a offline checklist. Operator coverage and capacity remain open. |
-| V05 | Staging connectivity | Open | B04, authorized development credentials | Run 50203445922 returned Clerk HTTP 403. See V05b. |
+| V05 | Staging connectivity | Open | B04, authorized development credentials | Run 50203445922 returned Clerk HTTP 403. See [the corrected preflight](#corrected-staging-preflight). |
 
 ## Release verifier V06
 
@@ -207,15 +264,6 @@ R05 verified on PR #2 at 09c74e4. Five workflows passed. Run 50199409076 artifac
 
 Depends on V03, C01 and C05. `node customer-browser.test.cjs` passed against synthetic billing. Checkout stayed hidden for five inconsistent offers with zero purchase requests. The approved terms and refund window precede checkout. Keyboard navigation from policies to checkout and viewport checks passed at 320 and 1280 pixels. Combined `node policy-browser.test.cjs` passed four return paths. `node commercial/test-live-pilot.mjs` passed. No live seller disclosures or payment activation.
 
-### Remaining mandatory release gates
-
-Hold release. PR results apply only to the development candidate. The existing owner approvals for the single Professional offer, pricing, policy wording, retention rules, internal support targets and Privacy Officer appointment stand.
-
-- V05, B05–B08, D02, D05, E01–E02. Resolve development Clerk access privately. Authorize protected recovery and a separate isolated staging target. The Worker named staging serves the customer domain. Review branch triggers before any merge, including automatic staging preflight on changes to its workflow. Repeat release verification on the actual release commit. Exercise sign-in, recovery, two-account isolation, refunded denial, paid fixtures, exports, operator controls, rate limits, browser and methodology acceptance without another purchase.
-- D01–D04, L01. Resolve pending native and model notice sufficiency including OpenLibm contact details privately. Verify provider regions, agreements, seller and municipal disclosures, eligible jurisdictions and tax treatment. Keep personal details out of the repository.
-- D05–D08, R02–R05. Approve recovery targets and evidence handling, operator coverage, retention delivery verification, provider erasure procedures, incident response and alert limits. Exercise on authorized fixtures before activation. No live notice or deletion authority.
-- C01–C07, E03–E06. Verify the existing live catalogue and legacy webhook dependencies with authorized access. Approve isolated production identity, storage, webhooks, portal, receipts, reconciliation and rollback. Require separate beta, recruitment, live lifecycle and limited launch decisions. Keep sales paused until genuine customer evidence and sign-off.
-
 V03b passed five workflows at c0c3b7e. Run 50199778400 artifact 17184130040 matched all 78 local files.
 
 ### V05b staging access still blocked
@@ -248,7 +296,9 @@ Draft PR #2 at a453c17 passed all nine jobs across five workflows. Run 502068265
 
 The commercial suite passed before and after adding a 64-request concurrent Worker test. Two synthetic identities each received two successful reads and two successful provisioning responses for their own workspace. All 56 excess responses returned 429 with a 60-second retry header. Resetting only the simulated read window restored both reads while writes stayed blocked. Two workspaces remained. This exercises local SQLite and deterministic bindings only. Provider capacity, binding configuration, public traffic limits and staging acceptance remain open.
 
-### 2026-12-18 · V05 corrected preflight and prior release evidence
+### Corrected staging preflight
+
+V05 · 2026-12-18
 
 At 13c5d317d949731849423f3c0055b234b9457224 all nine PR jobs passed. Consolidated run 50364210337 produced artifact 17257346991. Its GitHub digest matched and scripts/verify_release.py matched 78 files against the local combined build for merge checkout 1c85fb35ea9f9c9597c595701492e3a71016d4d1.
 
@@ -258,7 +308,9 @@ Use `python3 -I scripts/staging_probe.py --clerk-only` in a private terminal wit
 
 Local validation of the moved code passed the 19 existing response cases, redirect rejection and ten pairing cases in scripts/test_staging_probe.py. Verified the workflow ref and step-scoped secrets, closed input refusal, invalid-key refusal before network access and Clerk-only routing with simulated input. No authenticated run, merge or change to branch access.
 
-### 2026-12-18 · L01 bundled redistribution evidence
+### Bundled redistribution evidence
+
+L01 · 2026-12-18
 
 The [Tesseract WASM link step](https://github.com/Balearica/tesseract/blob/e20b1c6553c8f68c4bbff1feef0a64064959a427/CMakeLists.txt#L1099-L1124) names libopenlibm.a for the shared core. The [build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build-scripts/build-openlibm.sh) requests install-static. The [library and test targets](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/Makefile#L56-L95) are separate. The candidate includes the library notices with the personal email omitted from the ISC line. The copyright holder, year and permission text remain. Review that omission against the [original](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md) before distribution. Exact object inclusion in the optimized binaries is unproven.
 
@@ -273,3 +325,9 @@ The combined allowlist and tamper checks passed. Local Wrangler served the new A
 The operator summary now distinguishes unfulfilled orders past the existing one-hour limit from mismatches in checkout, customer, payment, hold or entitlement records. Returns aggregate counts only. The [daily procedure](LAUNCH_OPERATIONS.md#daily-pilot-reconciliation) includes escalation, provider comparison and privacy review.
 
 Local `node commercial/test-live-pilot.mjs`, `node commercial/test-api.mjs` and `node customer-browser.test.cjs` passed. The synthetic expired order triggered review, a valid early hold and properly revoked refund did not trigger mismatches, and an inconsistent active entitlement after refund triggered one workspace warning. The browser displayed the operator warning and cleared the dashboard on sign-out. No event delivery, payment, access change or provider alert configured. Counts cannot establish external settlement or detect undelivered events. Operator configuration, staffing and provider alerts remain open.
+
+### Production and isolation findings
+
+On 2026-12-18 the Cloudflare GET inventory covered all four listed Workers, custom domains, binding metadata and both listed D1 databases. Only efficiency-labs-staging had a D1 binding. It serves efficiencylabs.ca and uses the staging-named database. The production-named database had no matching binding in those settings. None of the four settings showed production deployment mode, both rate-limit bindings, a live Stripe binding or the designated operator subject. No row queries, secret inspection, migration or deployment. Owner-reported production marker and Clerk setup remain separate evidence. E02 lacks an isolated acceptance target and E05 lacks a verified production Worker.
+
+Both connected Stripe contexts, including Prod, returned livemode=false. No live catalogue, webhook, receipt or payout verification was possible. Preserve the existing owner-reported product. The [owner action queue](LAUNCH.md#owner-action-queue) uses live Workbench reads without reauthorization or a new key. C07 and E05 remain open.
