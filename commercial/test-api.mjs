@@ -93,6 +93,34 @@ const provision=async jwt=>(await (await request('/api/accounts/provision',{jwt,
 const [aa,aa2]=await Promise.all([provision(a),provision(a)]);
 assert.equal(aa.length,1);assert.deepEqual(aa,aa2);assert.deepEqual(await provision(a),aa);
 const bb=await provision(b);assert.notEqual(aa[0].id,bb[0].id);assert.equal(db.prepare('SELECT count(*) AS n FROM accounts').get().n,2);
+// Concurrent traffic through the Worker with deterministic, disposable limiter bindings.
+{
+ const environment={...env,ACCOUNT_RATE_LIMIT_MODE:'required',ACCOUNT_READ_LIMIT:buckets(),ACCOUNT_WRITE_LIMIT:buckets()};
+ const burst=async(jwt,expected,method)=>{
+  const path=method==='POST'?'/api/accounts/provision':'/api/accounts';
+  const responses=await Promise.all(Array.from({length:16},()=>request(path,{jwt,method,environment})));
+  assert.equal(responses.filter(r=>r.status===200).length,2);
+  for(const response of responses){
+   if(response.status===200)assert.deepEqual((await response.json()).accounts,expected);
+   else{
+    assert.equal(response.status,429);
+    assert.equal(response.headers.get('retry-after'),'60');
+    assert.deepEqual(await response.json(),{error:'rate_limited'});
+   }
+  }
+ };
+ await Promise.all([burst(a,aa,'GET'),burst(b,bb,'GET'),burst(a,aa,'POST'),burst(b,bb,'POST')]);
+ // Simulate a new read window only. Writes must remain blocked.
+ environment.ACCOUNT_READ_LIMIT.counts.clear();
+ for(const [jwt,expected] of [[a,aa],[b,bb]]){
+  const recovered=await request('/api/accounts',{jwt,environment});
+  assert.equal(recovered.status,200);
+  assert.deepEqual((await recovered.json()).accounts,expected);
+  assert.equal((await request('/api/accounts/provision',{jwt,method:'POST',environment})).status,429);
+ }
+ assert.equal(db.prepare('SELECT count(*) AS n FROM accounts').get().n,2);
+}
+
 const path='/api/accounts/'+aa[0].id+'/access/auditpilot-pro';
 assert.equal((await request(path,{jwt:b})).status,403);
 assert.equal((await request(path.replace('auditpilot-pro','bad-sku'),{jwt:a})).status,404);
