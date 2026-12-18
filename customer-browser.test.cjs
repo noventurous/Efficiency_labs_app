@@ -36,9 +36,10 @@ withBrowser(async(page,url,assert)=>{
   if(path.endsWith('/workspace-export'))return r.fulfill({json:{schema:'efficiency-labs-workspace-export-v1',workspace:exportCase==='wrong'?'different':path.split('/')[3],snapshots:history,entitlements:[],improvementActions:actions,privacyRequests:[],testPurchases:exportCase==='missing'?null:[]}});
   if(path.endsWith('/deletion-request')){assert.deepEqual(r.request().postDataJSON(),{confirm:'REQUEST DELETION'});deletionRequests++;return r.fulfill({status:202,json:{request:{id:'request-fixture',state:'requested'}}})}
   if(path.endsWith('/test-portal'))return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/p/session'}});
+  if(path.endsWith('/test-receipt'))return r.fulfill({json:{mode:'test',url:'https://pay.stripe.com.invalid/receipts/payment/fixture'}});
   if(path.endsWith('/test-checkout')){
    if(r.request().method()==='POST'){billingRequests++;return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/c/pay/test'}})}
-   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,status:paid?'paid':'not_started',sku:'assurance-professional',amount:14900,currency:'cad',...offerOverride,purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,status:'paid'}:null}});
+   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,canReceipt:paid,status:paid?'paid':'not_started',sku:'assurance-professional',amount:14900,currency:'cad',...offerOverride,purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,fulfilledAt:1765000001,status:'paid'}:null}});
   }
   if(path.endsWith('/assurance-actions')){
    if(!paid&&(!expired||r.request().method()!=='GET'))return r.fulfill({status:403,json:{error:'entitlement_required'}});
@@ -139,6 +140,9 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#workspace-nav [data-target="operations"]').isVisible(),true);
  assert.equal(await page.locator('#workspace-nav [data-target="decision-register"]').isVisible(),true);
  await page.getByRole('button',{name:'Manage test billing'}).click();await page.getByText('Invalid billing destination.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'View test receipt on Stripe'}).click();
+ await page.getByText(/Receipt unavailable/).waitFor();
+ assert.ok(page.url().endsWith('customer.html'));
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  await page.locator('#project-code').fill('Customer service AI pilot – phase 1');await page.locator('#control-A01').selectOption('documented');
  await page.getByRole('button',{name:'Save decision snapshot'}).click();

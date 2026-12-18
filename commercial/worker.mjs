@@ -1,6 +1,6 @@
 import {exportWorkspace,requestDeletion,operationsSummary} from './privacy.mjs';
 import {retentionReview} from './retention.mjs';
-import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal} from './test-checkout.mjs';
+import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal,purchaseReceipt} from './test-checkout.mjs';
 import {listActions,saveAction} from './assurance-actions.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
@@ -51,11 +51,12 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
    if(path==='/api/operations/summary'&&request.method==='GET')return reply(await operationsSummary(store,principal,env));
    if(path==='/api/operations/retention-review'&&request.method==='GET')return reply(await retentionReview(store,principal,env,url.searchParams.get('after')));
-   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal|live-portal)$/.exec(path);
+   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal|live-portal|test-receipt|live-receipt)$/.exec(path);
    if(privacy){
     if(privacy[2]==='workspace-export'&&request.method==='GET')return reply(await exportWorkspace(store,principal,privacy[1],billingMode));
     if(privacy[2]==='deletion-request'&&request.method==='POST')return reply({request:await requestDeletion(store,principal,privacy[1],request)},202);
     if(privacy[2]===billingMode+'-portal'&&request.method==='POST')return reply(await createTestPortal(store,principal,privacy[1],env,stripeFetch));
+    if(privacy[2]===billingMode+'-receipt'&&request.method==='POST')return reply(await purchaseReceipt(store,principal,privacy[1],env,stripeFetch));
    }
    const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/(test-checkout|live-checkout)$/.exec(path);
    if(checkout&&checkout[2]!==billingMode+'-checkout')return fail(404,'not_found');

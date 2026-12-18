@@ -214,7 +214,37 @@ export async function testBillingStatus(store,principal,account,env){
  const canCheckout=enabled&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU);
  if(canCheckout&&seller)await store.requireOwner(principal,account);
  return {mode,enabled,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout,
+  canReceipt:configured&&Boolean(row?.has_session)&&row.fulfilled_at!==null,
   ...(canCheckout&&seller?{seller}:{}),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+}
+
+// A one-time charge need not have an invoice. Resolve its private receipt only
+// on request. Never store the URL, return it in billing history or send email.
+export async function purchaseReceipt(store,principal,account,env,fetcher=fetch){
+ const cfg=configuration(env);
+ requireSandboxOperator(principal,env);
+ await store.requireOwner(principal,account);
+ const order=await store.statement(`SELECT o.id,o.payment_intent_id,o.stripe_customer_id,o.stripe_session_id
+  FROM test_checkout_orders o
+  JOIN billing_customers c ON c.account_id=o.account_id AND c.stripe_customer_id=o.stripe_customer_id
+  JOIN checkout_requests r ON r.id=o.id AND r.account_id=o.account_id AND r.sku=o.sku AND r.stripe_session_id=o.stripe_session_id
+  WHERE o.account_id=? AND o.sku=? AND o.amount=? AND o.currency=? AND o.fulfilled_at IS NOT NULL AND `+ownerSql,
+  account,SKU,AMOUNT,CURRENCY,account,principal.issuer,principal.subject).first();
+ if(!order||!identifier(order.payment_intent_id,'pi_')||!identifier(order.stripe_customer_id,'cus_')||!identifier(order.stripe_session_id,cfg.sessionPrefix))
+  throw new HttpError(404,'receipt_unavailable');
+ const pi=await stripe(cfg,fetcher,'payment_intents/'+order.payment_intent_id+'?expand%5B%5D=latest_charge');
+ const ch=pi.latest_charge;
+ if(pi.id!==order.payment_intent_id||pi.livemode!==cfg.live||pi.status!=='succeeded'||pi.metadata?.el_order!==order.id||
+    pi.customer!==order.stripe_customer_id||pi.amount_received!==AMOUNT||pi.currency!==CURRENCY||
+    !identifier(ch?.id,'ch_')||ch.livemode!==cfg.live||ch.paid!==true||ch.payment_intent!==pi.id||
+    ch.customer!==pi.customer||ch.amount!==AMOUNT||ch.currency!==CURRENCY)
+  throw new HttpError(409,'payment_not_verified');
+ let url;
+ try{url=new URL(ch.receipt_url)}catch{throw new HttpError(503,'receipt_unavailable')}
+ if(url.origin!=='https://pay.stripe.com'||url.username||url.password||!/^\/receipts\/.+/.test(url.pathname))
+  throw new HttpError(503,'receipt_unavailable');
+ await store.requireOwner(principal,account);
+ return {mode:cfg.mode,url:url.href};
 }
 
 export async function createTestPortal(store,principal,account,env,fetcher=fetch){

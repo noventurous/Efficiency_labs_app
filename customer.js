@@ -383,7 +383,29 @@ async function loadBilling(account,run){
  const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
  $('billing-status').textContent=(billingMode==='live'?(r.enabled?'Pilot checkout available. ':'New sales paused. '):(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
  $('purchase-history').replaceChildren();
- if(r.purchase){const p=document.createElement('p');p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);$('purchase-history').append(p)}
+ if(r.purchase){
+  const p=document.createElement('p');
+  p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);
+  $('purchase-history').append(p);
+  if(r.canReceipt===true&&Number.isSafeInteger(r.purchase.fulfilledAt)){
+   const button=document.createElement('button');
+   button.type='button';button.className='secondary';
+   button.textContent=billingMode==='live'?'View receipt on Stripe':'View test receipt on Stripe';
+   button.onclick=async()=>{
+    button.disabled=true;
+    try{
+     const receipt=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-receipt','POST');
+     if(run!==generation||!clerk?.session||$('account').value!==account)return;
+     const url=new URL(receipt.url);
+     if(receipt.mode!==billingMode||url.origin!=='https://pay.stripe.com'||url.username||url.password||!/^\/receipts\/.+/.test(url.pathname))throw Error();
+     location.assign(url.href);
+    }catch{
+     if(run===generation)$('billing-status').textContent='Receipt unavailable. Refresh purchase status or contact support. Do not pay again.';
+    }finally{button.disabled=false}
+   };
+   $('purchase-history').append(button);
+  }
+ }
 }
 $('billing-refresh').onclick=()=>productAccess().catch(()=>status('Unable to refresh purchase status.'));
 $('checkout-start').onclick=async()=>{
