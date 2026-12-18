@@ -18,7 +18,7 @@ export async function recoveryExercise(source){
  });
  try{
   const expected=state(source);
-  for(const name of ['accounts','entitlements','payment_events','test_checkout_orders','test_payment_holds','assurance_snapshots','assurance_actions','privacy_requests']){
+  for(const name of ['accounts','entitlements','payment_events','test_checkout_orders','test_payment_holds','assurance_snapshots','assurance_actions','privacy_requests','retention_activity','retention_review_evidence']){
    assert.ok(source.prepare('SELECT count(*) AS n FROM '+quote(name)).get().n>0,'Missing synthetic recovery fixture '+name);
   }
   const path=join(dir,'backup.sqlite');
@@ -43,6 +43,14 @@ export async function recoveryExercise(source){
   assert.deepEqual(restored.prepare('PRAGMA integrity_check').all().map(r=>r.integrity_check),['ok']);
   assert.deepEqual(restored.prepare('PRAGMA foreign_key_check').all(),[]);
   assert.equal(restored.prepare("SELECT state FROM entitlements WHERE source_id='pi_fixture'").get().state,'revoked');
+  // Check the restored review view and triggers, including the deployment barrier.
+  const pending=restored.prepare('SELECT * FROM retention_review_v3 WHERE deletion_requested=1').get();
+  assert.equal(pending.invalid_through,123);
+  assert.equal(pending.legal_hold,1);
+  assert.equal(pending.last_activity_at,pending.created_at);
+  assert.throws(()=>restored.exec('UPDATE retention_review_evidence SET invalid_through=NULL'),/retention_boundary_regression/);
+  assert.throws(()=>restored.exec("INSERT INTO deployment_boundary VALUES(1,'production','https://app.example.test','https://id.example.test')"),/production_requires_fresh_database/);
+  assert.deepEqual(state(restored),expected);
   assert.deepEqual(state(source),expected);
   console.log('Recovery exercise PASS: isolated SQLite backup and restore, all schema/rows matched, foreign keys and integrity verified, refunded entitlement stayed revoked. No remote data accessed.');
  }finally{restored?.close();await rm(dir,{recursive:true,force:true})}

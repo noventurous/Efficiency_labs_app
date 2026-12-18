@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {generateKeyPair,SignJWT} from 'jose';
 import {createWorker} from './worker.mjs';
@@ -343,6 +343,11 @@ assert.equal(op.status,200);assert.equal((await op.json()).summary.deletion_requ
 console.log('Test billing portal, account export, idempotent deletion requests and deny-by-default aggregate operator controls passed.');
 
 // Exercise recovery only against the populated synthetic in-memory fixture.
+const migrations=new URL('./migrations/',import.meta.url);
+for(const file of readdirSync(migrations).filter(f=>f.endsWith('.sql')&&f>='0008').sort())
+ db.exec(readFileSync(new URL(file,migrations),'utf8'));
+db.prepare('INSERT INTO retention_activity SELECT id,created_at FROM accounts WHERE id=?').run(bb[0].id);
+db.prepare('INSERT INTO retention_review_evidence(account_id,invalid_through) VALUES (?,?)').run(bb[0].id,123);
 const {recoveryExercise}=await import('./recovery-exercise.mjs');
 await recoveryExercise(db);
 

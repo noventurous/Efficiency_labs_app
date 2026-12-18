@@ -170,3 +170,11 @@ R04 verified on PR #2 at 7a20129. All five workflows passed. Run 50197257216 art
 Depends on C02–C04. A signed dispute with matching order metadata but no matching checkout intent previously returned 200. Before fulfillment, adverse events now require an independent match against the stored checkout session. The mismatched fixture returns 409 without a hold. A verified early dispute remains effective through replay and delayed fulfillment.
 
 `node commercial/test-live-pilot.mjs`, `npm test --prefix commercial` and `node commercial/test-stripe-signature.mjs` passed locally. Four expired, failed and cancelled event fixtures grant no access. Retrying an expired checkout creates no replacement. Synthetic evidence only. Actual provider dispute, portal, browser denial and lifecycle checks remain open.
+
+C06a verified on PR #2 at b6045b5. All five workflows passed. Run 50197646489 artifact 17181283611 matched 77 local files.
+
+### D05a recovery of current safeguards
+
+Depends on D05 and R04. `npm test --prefix commercial` passed with all 12 migrations, populated synthetic records, retention evidence, protected withdrawal cutoff and rejected production marker after restore. `python3 scripts/test_d1_recovery.py` passed with Wrangler 4.171.0. Two disposable local databases produced byte-identical exports. Checked the restored hold and cutoff in D1. Direct integrity_check failed under local Wrangler, so SQLite verified integrity and foreign keys on the re-export. Protected staging backup, actual restore exercise and owner recovery targets remain open.
+
+D02 public header check, 2026-12-17. Chromium GET with scripts disabled followed /customer.html to /customer on efficiencylabs.ca. HTTP 200 with no-store, noindex/nofollow, nosniff, DENY, frame-ancestors none, object-src none, base-uri self, strict-origin-when-cross-origin and camera, microphone and geolocation disabled. No authentication or account data accessed.
