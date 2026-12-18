@@ -7,7 +7,7 @@ withBrowser(async(page,url,assert)=>{
  await page.unroute('**/api/config');
  const issuer='https://identity.example.test',key='pk_test_'+Buffer.from('identity.example.test$').toString('base64');
  const ui='window.__internal_ClerkUICtor=function(){};';
- const sdk="window.Clerk={session:null,async load(){},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};";
+ const sdk="window.Clerk={session:null,async load(options){this.telemetry=options.telemetry},addListener(cb){this.cb=cb},mountSignIn(el){const b=document.createElement('button');b.textContent='Fixture sign in';b.onclick=()=>{this.session={id:'sess_test',getToken:async()=> 'fixture'};this.cb()};el.append(b)},unmountSignIn(el){el.replaceChildren()},mountUserButton(el){el.textContent='Fixture user'},unmountUserButton(el){el.replaceChildren()},async signOut(){this.session=null;this.cb()}};";
  const digest=body=>'sha384-'+require('node:crypto').createHash('sha384').update(body).digest('base64');
  let integrity,requests=0;
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,publishableKey:key,integrity}}));
@@ -17,6 +17,7 @@ withBrowser(async(page,url,assert)=>{
  });
  await page.goto(url+'customer.html');
  await page.getByText('Fixture sign in').waitFor();
+ assert.equal(await page.evaluate(()=>window.Clerk.telemetry),false);
  for(const [pins,count] of [[{ui:digest(ui)},0],[{ui:digest('changed'),js:digest(sdk)},1],[{ui:digest(ui),js:digest('changed')},2]]){
   integrity=pins;requests=0;
   await page.goto(url+'customer.html');

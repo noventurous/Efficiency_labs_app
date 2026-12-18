@@ -331,3 +331,9 @@ Local `node commercial/test-live-pilot.mjs`, `node commercial/test-api.mjs` and 
 On 2026-12-18 the Cloudflare GET inventory covered all four listed Workers, custom domains, binding metadata and both listed D1 databases. Only efficiency-labs-staging had a D1 binding. It serves efficiencylabs.ca and uses the staging-named database. The production-named database had no matching binding in those settings. None of the four settings showed production deployment mode, both rate-limit bindings, a live Stripe binding or the designated operator subject. No row queries, secret inspection, migration or deployment. Owner-reported production marker and Clerk setup remain separate evidence. E02 lacks an isolated acceptance target and E05 lacks a verified production Worker.
 
 Both connected Stripe contexts, including Prod, returned livemode=false. No live catalogue, webhook, receipt or payout verification was possible. Preserve the existing owner-reported product. The [owner action queue](LAUNCH.md#owner-action-queue) uses live Workbench reads without reauthorization or a new key. C07 and E05 remain open.
+
+### D01, D02 and V02 · December 18, 2026
+
+Matched both staging Clerk entry scripts to their npm package bytes and recorded [versions, digests and the scoped advisory review](BROWSER_DEPENDENCIES.md#development-issuer-observation-on-december-18-2026). The managed URLs redirect to versioned assets. No tenant or integrity settings changed. One moderate advisory applied to the mapped fflate package version. No affected unzipSync mappings were present in the shipped jsPDF map.
+
+The workspace now requests the SDK telemetry opt-out. The updated customer browser fixture verified the option and passed. Signed-in traffic, additional chunks, recovery, production identity settings and provider processing remain open. No authenticated session or claim of zero provider traffic.

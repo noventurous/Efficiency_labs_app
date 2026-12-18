@@ -477,7 +477,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   if(pins!==undefined&&![pins?.ui,pins?.js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))throw Error();
   await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js',null,pins?.ui);
   await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key,pins?.js);
-  clerk=window.Clerk;await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  clerk=window.Clerk;await clerk.load({telemetry:false,ui:{ClerkUI:window.__internal_ClerkUICtor}});
   clerk.addListener(()=>changed().catch(()=>status('Unable to initialize the session.')),{skipInitialEmit:true});
   await changed();
  }catch{clearWorkspace();status('Customer accounts are unavailable. No purchase or account data has been submitted.')}
