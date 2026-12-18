@@ -2,17 +2,13 @@
 from contextlib import redirect_stdout
 from io import BytesIO, StringIO
 import json
-from pathlib import Path
-from textwrap import dedent
 import urllib.error
 from unittest.mock import patch
 
-workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/staging-connectivity.yml").read_text()
-block = dedent(workflow.split("python3 - <<'PY'\n", 1)[1].split("          PY", 1)[0])
-scope = {}
-exec(block.split("account = os.environ", 1)[0], scope)
+import staging_probe as staging
+
 url = "https://example.invalid/count"
-assert scope["NoRedirect"]().redirect_request(None, None, 302, "", {}, url) is None
+assert staging.NoRedirect().redirect_request(None, None, 302, "", {}, url) is None
 
 
 def check(body, expected, cloudflare=False, status=200, destination=url, headers=None, kind="other", error_body=b"private"):
@@ -20,12 +16,12 @@ def check(body, expected, cloudflare=False, status=200, destination=url, headers
     response.status = status
     response.geturl = lambda: destination
     output = StringIO()
-    with patch.object(scope["client"], "open") as request, redirect_stdout(output):
+    with patch.object(staging.client, "open") as request, redirect_stdout(output):
         if status == 403:
             request.side_effect = urllib.error.HTTPError(url, 403, "private", headers or {}, BytesIO(error_body))
         else:
             request.return_value = response
-        assert scope["probe"]("fixture", url, "private", cloudflare) is expected
+        assert staging.probe("fixture", url, "private", cloudflare) is expected
         assert request.call_count == 1
         assert request.call_args.args[0].get_method() == "GET"
         assert request.call_args.args[0].get_header("User-agent") == "EfficiencyLabs-Staging-Preflight/1.0"
@@ -61,7 +57,7 @@ import base64
 import hashlib
 
 issuer = 'https://fixture.clerk.accounts.dev'
-scope['staging_issuer_hash'] = hashlib.sha256(issuer.encode()).hexdigest()
+staging.staging_issuer_hash = hashlib.sha256(issuer.encode()).hexdigest()
 public = 'pk_test_' + base64.b64encode(b'fixture.clerk.accounts.dev$').decode().rstrip('=')
 secret = 'sk_test_private'
 rsa = dict(kty='RSA', kid='fixture', n='modulus', e='AQAB')
@@ -85,8 +81,8 @@ def pairing_test(expected, calls, pk=public, sk=secret, frontend=(rsa,), backend
         return response
 
     output = StringIO()
-    with patch.object(scope['client'], 'open', side_effect=respond) as request, redirect_stdout(output):
-        assert scope['pairing'](pk, sk) is expected
+    with patch.object(staging.client, 'open', side_effect=respond) as request, redirect_stdout(output):
+        assert staging.pairing(pk, sk) is expected
         assert request.call_count == calls
     assert all(value not in output.getvalue() for value in [pk, sk, 'private', 'modulus', issuer])
 

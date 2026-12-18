@@ -12,121 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 5
-    env:
-      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLERK_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-      CLERK_PUBLIC: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/staging_probe.py
+          sparse-checkout-cone-mode: false
       - name: Read-only provider probes
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import base64, hashlib, os, json, urllib.request, urllib.error, sys, re
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, *args, **kwargs):
-                  return None
-
-          client = urllib.request.build_opener(NoRedirect)
-          # Pin the existing public staging issuer independently of the two GitHub keys.
-          staging_issuer_hash = "c16b395c80fcc7074297340ff02231e19d7acef58b914af873516e8cb05e4d54"
-
-          def signing_keys(url, token=None):
-              headers = {'Accept':'application/json', 'User-Agent':'EfficiencyLabs-Staging-Preflight/1.0'}
-              if token is not None:
-                  if url != 'https://api.clerk.com/v1/jwks':
-                      raise ValueError()
-                  headers['Authorization'] = 'Bearer ' + token
-              req = urllib.request.Request(url, headers=headers)
-              with client.open(req, timeout=20) as response:
-                  if response.status != 200 or response.geturl() != url:
-                      raise ValueError()
-                  keys = json.load(response)['keys']
-              return {(k['kid'], k['n'], k['e']) for k in keys
-                      if k.get('kty') == 'RSA' and k.get('use', 'sig') == 'sig'
-                      and k.get('alg', 'RS256') == 'RS256'
-                      and all(isinstance(k.get(f), str) and k[f] for f in ('kid','n','e'))}
-
-          def pairing(public, secret):
-              stage = 'development issuer'
-              try:
-                  if not public.startswith('pk_test_') or not secret.startswith('sk_test_'):
-                      raise ValueError()
-                  raw = public[8:]
-                  host = base64.b64decode(raw + '=' * (-len(raw) % 4), validate=True).decode('ascii')
-                  if not re.fullmatch(r'[a-z0-9-]+[.]clerk[.]accounts[.]dev[$]', host):
-                      raise ValueError()
-                  issuer = 'https://' + host[:-1]
-                  if hashlib.sha256(issuer.encode()).hexdigest() != staging_issuer_hash:
-                      raise ValueError()
-                  stage = 'public signing keys'
-                  frontend = signing_keys(issuer + '/.well-known/jwks.json')
-                  if not frontend:
-                      raise ValueError()
-                  stage = 'backend signing keys'
-                  backend = signing_keys('https://api.clerk.com/v1/jwks', secret)
-                  if not backend:
-                      raise ValueError()
-                  stage = 'signing key overlap'
-                  if frontend.isdisjoint(backend):
-                      raise ValueError()
-                  print('Clerk development key pairing PASS')
-                  return True
-              except urllib.error.HTTPError as e:
-                  print('Clerk ' + stage + ' FAIL HTTP ' + str(e.code))
-                  e.close()
-              except Exception:
-                  print('Clerk ' + stage + ' FAIL')
-              return False
-
-          def probe(label, url, token, cloudflare=False):
-              try:
-                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+token, 'Accept':'application/json', 'User-Agent':'EfficiencyLabs-Staging-Preflight/1.0'})
-                  with client.open(req, timeout=20) as response:
-                      if response.status != 200 or response.geturl() != url:
-                          raise ValueError()
-                      data = json.load(response)
-                  if cloudflare:
-                      ok = data.get('success') is True and isinstance(data.get('result'), list)
-                  else:
-                      ok = (data.get('object') == 'total_count' and
-                            type(data.get('total_count')) is int and data['total_count'] >= 0)
-                  print(label + (': PASS' if ok else ': FAIL'))
-                  return ok
-              except urllib.error.HTTPError as e:
-                  # Report only fixed categories. Never print headers or provider error bodies.
-                  headers = e.headers or {}
-                  mime = headers.get('Content-Type', '').partition(';')[0].strip().lower()
-                  kind = {'application/json':'json', 'text/html':'html'}.get(mime, 'other')
-                  if headers.get('cf-mitigated') == 'challenge':
-                      kind = 'challenge'
-                  elif e.code == 403 and not cloudflare:
-                      # A gateway can reject the HTTP client before Clerk authenticates it.
-                      try:
-                          body = e.read(4096).lower()
-                          if b'1010' in body and re.search(rb'user[- ]?agent', body):
-                              kind = 'client-filter'
-                      except OSError:
-                          pass
-                  print(label + ': FAIL HTTP ' + str(e.code) + ' response=' + kind)
-                  e.close()
-              except Exception:
-                  print(label + ': FAIL request or response')
-              return False
-          account = os.environ.get('CF_ACCOUNT','')
-          token = os.environ.get('CF_TOKEN','')
-          clerk = os.environ.get('CLERK_KEY','')
-          public = os.environ.get('CLERK_PUBLIC','')
-          cf_ok = bool(re.fullmatch(r'[a-fA-F0-9]{32}',account) and token)
-          clerk_ok = clerk.startswith('sk_test_') and public.startswith('pk_test_')
-          print('Cloudflare credential format: ' + ('PASS' if cf_ok else 'FAIL'))
-          print('Clerk development key format: ' + ('PASS' if clerk_ok else 'FAIL'))
-          results = [cf_ok, clerk_ok]
-          if cf_ok:
-              base = 'https://api.cloudflare.com/client/v4/accounts/'+account
-              results += [probe('Workers list',base+'/workers/scripts',token,True),probe('D1 list',base+'/d1/database',token,True)]
-          if clerk_ok:
-              results.append(pairing(public, clerk))
-              results.append(probe('Clerk development user count','https://api.clerk.com/v1/users/count',clerk))
-          sys.exit(0 if all(results) else 1)
-          PY
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLERK_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          CLERK_PUBLIC: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+        run: python3 -I scripts/staging_probe.py --ci
