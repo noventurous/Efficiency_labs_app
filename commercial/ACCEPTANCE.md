@@ -223,3 +223,13 @@ V03b passed five workflows at c0c3b7e. Run 50199778400 artifact 17184130040 matc
 Owner-authorized GitHub Actions run 50203445922 on unified-studio e9e2b0e failed with exit 1 after the staging secrets were updated. Both credential format checks and Cloudflare Workers and D1 list checks passed. Clerk GET /v1/users/count returned HTTP 403. The old probe did not capture enough information to distinguish an API denial from a gateway response. No credential change or provider write was attempted.
 
 The development probe now identifies itself and logs only fixed response categories. Offline `python3 scripts/test_staging_probe.py` passed 16 response cases and redirect rejection. `python3 scripts/test_publishing.py` passed. A future approved run must verify actual access. Keep provider secrets and response content private.
+
+### V05c staging identity diagnosis
+
+Run 50203445922 used unified-studio e9e2b0e and Python's default HTTP client. The GitHub Staging environment contains both expected Clerk names. Key format checks passed before and after the December 11 updates. Earlier run 48695602587 failed on the instance request and 48699402003 failed on the count request. No secret values were obtained.
+
+Credential-free control GETs to the same Clerk count endpoint returned HTTP 403 with an explicit user-agent denial and code 1010 for the default Python client, and HTTP 401 for the named client in 87c74ef. This strongly supports filtering but the original response body was unavailable. Neither control authenticates the stored key. Reuse the existing staging credentials first. Verify the identified client on an approved run before considering any credential changes. A count response alone cannot prove instance pairing.
+
+All 13 staging configurations agree with the staging Worker's public development issuer and publishable key. Public config and signing keys returned 200. Apex config returned 503 identity_not_configured, consistent with the staging origin boundary. Preserve origin checks. B04 records previous staging sign-in, provisioning and sign-out. Browser session verification uses public signing keys, independently of administrative access. No new authenticated session or production verification performed.
+
+V05b passed five PR workflows at 87c74ef and artifact 17185088269 matched all 78 files. For V05c, `python3 scripts/test_staging_probe.py` passed 19 offline cases plus redirect rejection including client identification, redaction and negative controls. `python3 scripts/test_publishing.py` passed.

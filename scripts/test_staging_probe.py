@@ -15,19 +15,20 @@ url = "https://example.invalid/count"
 assert scope["NoRedirect"]().redirect_request(None, None, 302, "", {}, url) is None
 
 
-def check(body, expected, cloudflare=False, status=200, destination=url, headers=None, kind="other"):
+def check(body, expected, cloudflare=False, status=200, destination=url, headers=None, kind="other", error_body=b"private"):
     response = BytesIO(json.dumps(body).encode())
     response.status = status
     response.geturl = lambda: destination
     output = StringIO()
     with patch.object(scope["client"], "open") as request, redirect_stdout(output):
         if status == 403:
-            request.side_effect = urllib.error.HTTPError(url, 403, "private", headers or {}, BytesIO(b"private"))
+            request.side_effect = urllib.error.HTTPError(url, 403, "private", headers or {}, BytesIO(error_body))
         else:
             request.return_value = response
         assert scope["probe"]("fixture", url, "private", cloudflare) is expected
         assert request.call_count == 1
         assert request.call_args.args[0].get_method() == "GET"
+        assert request.call_args.args[0].get_header("User-agent") == "EfficiencyLabs-Staging-Preflight/1.0"
     assert "private" not in output.getvalue()
     if status == 403:
         assert output.getvalue().strip() == "fixture: FAIL HTTP 403 response=" + kind
@@ -46,8 +47,11 @@ for headers, kind in [
     ({"Content-Type": "private", "cf-mitigated": "private"}, "other"),
 ]:
     check(valid, False, status=403, headers=headers, kind=kind)
+check(valid, False, status=403, error_body=b"private Error 1010 User-Agent denied", kind="client-filter")
+check(valid, False, status=403, error_body=b"private Error 1010")
+check(valid, False, status=403, error_body=b"private user agent")
 check(valid, False, destination="https://other.invalid/")
 check({"success": True, "result": []}, True, cloudflare=True)
 check({"success": True}, False, cloudflare=True)
 check({"success": False, "result": []}, False, cloudflare=True)
-print("Sixteen staging response cases and redirect rejection passed offline.")
+print("Nineteen staging response cases and redirect rejection passed offline.")

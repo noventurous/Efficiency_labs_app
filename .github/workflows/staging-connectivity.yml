@@ -49,6 +49,14 @@ jobs:
                   kind = {'application/json':'json', 'text/html':'html'}.get(mime, 'other')
                   if headers.get('cf-mitigated') == 'challenge':
                       kind = 'challenge'
+                  elif e.code == 403 and not cloudflare:
+                      # A gateway can reject the HTTP client before Clerk authenticates it.
+                      try:
+                          body = e.read(4096).lower()
+                          if b'1010' in body and re.search(rb'user[- ]?agent', body):
+                              kind = 'client-filter'
+                      except OSError:
+                          pass
                   print(label + ': FAIL HTTP ' + str(e.code) + ' response=' + kind)
                   e.close()
               except Exception:
