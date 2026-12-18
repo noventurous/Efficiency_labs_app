@@ -194,3 +194,9 @@ D01a verified on PR #2 at 8846b95. Five workflows passed. Run 50198737355 artifa
 Depends on V05. The previous probe would accept any successful JSON response from Clerk. The new probe refuses redirects and checks the [Clerk TotalCount response](https://github.com/clerk/openapi-specs/blob/main/bapi/2021-02-05.yml) and Cloudflare list envelopes. No change to workflow triggers, permissions or secrets. `python3 scripts/test_staging_probe.py` passed 12 response fixtures and redirect rejection offline. `python3 scripts/test_publishing.py` passed.
 
 The staging 403 is unresolved. The owner must verify the existing Clerk development instance and matching staging environment secrets privately, then authorize a read-only preflight on unified-studio after review. No live preflight was dispatched.
+
+V05a verified on PR #2 at 1bdf336. All five workflows passed. Run 50199082725 artifact 17183626337 matched 78 local files. Real staging preflight remains gated.
+
+### R05 operator notice clearance
+
+Depends on R04 and B08. Missing identity, active owner, hold, dispute, privacy or delivery status evidence at the calendar threshold now requires clearance. The read-only queue rejects a missing safeguard with HTTP 503. `npm test --prefix commercial` and `node commercial/test-retention.mjs` passed, including six missing facts, verified dates and a 101-workspace pagination test. No communications or erasure enabled. The current operator procedure supersedes the original migration 0009 notes.

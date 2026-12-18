@@ -34,16 +34,20 @@ export function retentionDecision(row,now){
  if(row.legal_hold===1||row.dispute_clear===0||row.privacy_clear===0||row.identity_verified===0)
   return review('manual_hold');
  if(row.notice_status==='undeliverable')return review('notice_blocked');
+ const cleared=row.verified_owner_active===1&&row.identity_verified===1&&row.legal_hold===0&&row.dispute_clear===1&&row.privacy_clear===1;
  if(row.notice_status==='verified'){
   if(!valid(row.notice_at)||row.notice_at<=anchor||row.notice_at<noticeNotBefore)
    return {...dates,state:'notice_invalidated'};
   if(row.invalid_through!=null&&(!Number.isSafeInteger(row.invalid_through)||row.notice_at<=row.invalid_through))
    return {...dates,state:'notice_invalidated'};
-  if(row.verified_owner_active!==1||row.identity_verified!==1||row.legal_hold!==0||row.dispute_clear!==1||row.privacy_clear!==1)
+  if(!cleared)
    return review('manual_hold');
   const reviewAfter=Math.max(anniversary,row.notice_at+30*86400);
   return {noticeNotBefore,reviewAfter,state:now<reviewAfter?'notice_wait':'final_manual_review'};
  }
+ // A calendar deadline alone cannot place an unverified owner in the notice queue.
+ if(now>=noticeNotBefore&&(!cleared||row.notice_status!=='none'))
+  return {...dates,state:'clearance_required'};
  return {...dates,state:now>=anniversary?'notice_and_legal_review_required':now>=noticeNotBefore?'notice_review_due':'retained'};
 }
 export async function observeActivity(store,principal,account=null,now=Math.floor(Date.now()/1000)){
@@ -58,7 +62,12 @@ export async function retentionReview(store,principal,env,after){
  if(env.OPERATIONS_ENABLED!=='true'||env.RETENTION_TRACKING_ENABLED!=='true'||typeof env.OPERATOR_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.OPERATOR_SUBJECT)||principal.subject!==env.OPERATOR_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'operator_required');
  if(after!==null&&!/^[0-9a-f-]{36}$/.test(after))throw new HttpError(400,'invalid_cursor');
  const now=Math.floor(Date.now()/1000);
- const rows=(await store.statement("SELECT * FROM retention_review_v3 WHERE account_id>? ORDER BY account_id LIMIT 101",after||'').all()).results||[];
+ // The v3 view predates the withdrawal guards. A partially migrated database is unsafe.
+ const guards=await store.statement("SELECT count(*) AS n FROM sqlite_schema WHERE type='trigger' AND name IN ('retention_notice_withdrawn','retention_notice_boundary','retention_clearance_changed','retention_owner_changed','retention_owner_removed','retention_identity_changed','retention_privacy_opened','retention_privacy_changed','retention_suspension')").first();
+ if(guards?.n!==9)throw new HttpError(503,'retention_review_unavailable');
+ const result=await store.statement("SELECT * FROM retention_review_v3 WHERE account_id>? ORDER BY account_id LIMIT 101",after||'').all();
+ if(result?.success===false||!Array.isArray(result?.results))throw new HttpError(503,'retention_review_unavailable');
+ const rows=result.results;
  const page=rows.slice(0,100);
  return {asOf:now,records:page.map(row=>({account:row.account_id,...retentionDecision(row,now)})),next:rows.length>100?page[99].account_id:null,noticeSent:false,deletionEnabled:false};
 }
