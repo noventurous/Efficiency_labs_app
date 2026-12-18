@@ -233,3 +233,11 @@ Credential-free control GETs to the same Clerk count endpoint returned HTTP 403 
 All 13 staging configurations agree with the staging Worker's public development issuer and publishable key. Public config and signing keys returned 200. Apex config returned 503 identity_not_configured, consistent with the staging origin boundary. Preserve origin checks. B04 records previous staging sign-in, provisioning and sign-out. Browser session verification uses public signing keys, independently of administrative access. No new authenticated session or production verification performed.
 
 V05b passed five PR workflows at 87c74ef and artifact 17185088269 matched all 78 files. For V05c, `python3 scripts/test_staging_probe.py` passed 19 offline cases plus redirect rejection including client identification, redaction and negative controls. `python3 scripts/test_publishing.py` passed.
+
+### V05d verify staging instance pairing independently of user count
+
+V05c at f814ac2 passed all five PR workflows. Run 50205918095 artifact 17184754786 matched 78 local files. GitHub environment branch policies permit only unified-studio for Staging. Preserve that restriction.
+
+The preflight compares the development publishable key's issuer to the SHA-256 of the existing public staging issuer, then compares RSA signing key identifiers, moduli and exponents with the authenticated [Clerk instance key set](https://github.com/clerk/openapi-specs/blob/main/bapi/2021-02-05.yml). Only the fixed Clerk API origin receives its bearer token. Key overlap allows rotation. A mismatch requires investigation of instance selection and rotation before any key change. A successful pairing with a denied count isolates the failure to the count operation. The original count check remains required.
+
+Local validation passed with python3 scripts/test_staging_probe.py (19 response cases, redirect rejection and 10 pairing cases) and python3 scripts/test_publishing.py. A credential-free GET confirmed the existing issuer pin and public signing key parser with a simulated backend. No authenticated pairing result yet. This requires the reviewed workflow on the authorized branch.
