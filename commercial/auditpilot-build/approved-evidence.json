@@ -11,7 +11,7 @@
     },
     {
       "path": "vendor/jspdf.umd.min.js",
-      "sha256": "e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54"
+      "sha256": "f53373f23970a4dc93732f1df2efbab7c9fa36e4128d41a06d7c69e746fc992e"
     },
     {
       "path": "vendor/ocr/core/tesseract-core-lstm.wasm",

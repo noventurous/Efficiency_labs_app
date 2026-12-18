@@ -1,11 +1,17 @@
 Efficiency Labs — AuditPilot third-party software and model attribution (development candidate)
-jsPDF 4.2.1: MIT; package license at LICENSE. https://github.com/parallax/jsPDF
+jsPDF 4.2.1 (MIT). Package license at LICENSE. https://github.com/parallax/jsPDF
+Efficiency Labs modified the distribution for AuditPilot to omit the optional
+PDF encryption extension and its md5.js and rc4.js components. Encryption
+requests are unsupported. The original copyright and package license remain.
 Tesseract.js 5.1.1 and Tesseract.js-core 5.1.1: Apache-2.0; bundled package licenses in ocr/licenses/. https://github.com/naptha/tesseract.js and https://github.com/naptha/tesseract.js-core
 English model: @tesseract.js-data/eng 1.0.0, 4.0.0_best_int; package metadata declares MIT, but underlying Tesseract model source is Apache-2.0. See https://github.com/naptha/tessdata/tree/gh-pages and https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE. The Apache-2.0 text is included in ocr/licenses/tesseract.js-LICENSE.md. Model integerization was performed upstream; Efficiency Labs has not altered the model bytes.
 
 English model archive SHA-256
 45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91
 Distributor revision 806cd9adc8c6e8abc11c782db1818c990576bebc, 4.0.0_best_int/eng.traineddata.gz.
+The uncompressed model matches the result of integerizing the English data at
+https://github.com/tesseract-ocr/tessdata_best/blob/95593f0b017280f55c77c8a40765c53336de179d/eng.traineddata
+with Tesseract 5.5.0 combine_tessdata -c.
 The upstream tessdata_best license text is reproduced below.
 
 The following notices correspond to source dependencies referenced by the

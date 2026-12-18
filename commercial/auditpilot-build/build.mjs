@@ -15,7 +15,27 @@ assert.equal(original.split(old).length,2,'Unexpected PDF module source');
 const lib=join(here,'node_modules','jspdf');
 assert.equal(JSON.parse(readFileSync(join(lib,'package.json'),'utf8')).version,'4.2.1');
 mkdirSync(vendor);
-copyFileSync(join(lib,'dist','jspdf.umd.min.js'),join(vendor,'jspdf.umd.min.js'));
+// The optional PDFSecurity extension includes md5.js with unresolved terms.
+// These UTF-16 ranges come from the 4.2.1 source map and apply to this input
+// only. Retain both the upstream digest here and the derived release digest.
+function reportPDF(bytes){
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),
+  'e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54','Unreviewed jsPDF input');
+ const lines=bytes.toString('utf8').split('\n');
+ const core=lines[85];
+ assert.ok(lines[57]==='/**'&&lines[62].includes('/md5.js'));
+ assert.ok(core.startsWith('function C(',504)&&core.startsWith('I.prototype.lsbFirstWord=',53280)
+  &&core.startsWith(',E.prototype.equals=',53913)&&core.includes('new I('));
+ // Omit md5, rc4 and PDFSecurity (including its later prototype assignments).
+ // Reject encryption requests instead of silently writing an unprotected PDF.
+ const reject='function I(){throw new Error("PDF encryption is unavailable in the AuditPilot build")}';
+ lines[85]=reject+core.slice(504,53280)+core.slice(53914);
+ lines.splice(57,28,'/* Modified by Efficiency Labs for AuditPilot. PDF encryption modules omitted. */');
+ assert.equal(lines.at(-2),'//# sourceMappingURL=jspdf.umd.min.js.map');
+ lines.splice(-2,1);
+ return lines.join('\n');
+}
+writeFileSync(join(vendor,'jspdf.umd.min.js'),reportPDF(readFileSync(join(lib,'dist','jspdf.umd.min.js'))));
 const notices=readdirSync(lib).filter(n=>/^(licen[sc]e|notice|copying)(\.|$)/i.test(n));
 assert.ok(notices.length,'Missing jsPDF license text');
 for(const n of notices)copyFileSync(join(lib,n),join(vendor,n));
