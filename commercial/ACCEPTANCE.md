@@ -162,3 +162,11 @@ V04a verified on PR #2 at f26632d. Nine GitHub checks passed. Run 50196107871 ar
 Depends on R03 and migration 0012. Reproduced final manual review after withdrawing and replaying a verified timestamp. The withdrawal now invalidates that timestamp and older evidence. Updates cannot clear or reduce the cutoff. No notice delivery, erasure or remote migration.
 
 Local checks passed with `npm test --prefix commercial` (nine invalidation scenarios, cutoff rollback attempts and fresh delivery waits), `python3 commercial/test_schema.py`, `node commercial/test-live-pilot.mjs` and `node_modules/.bin/wrangler d1 migrations apply DB --config wrangler.local.json --local --persist-to "$d"` with a new temporary directory and all 12 migrations.
+
+R04 verified on PR #2 at 7a20129. All five workflows passed. Run 50197257216 artifact 17181532902 matched 77 local files.
+
+### C06a negative payment lifecycle and early adverse events
+
+Depends on C02–C04. A signed dispute with matching order metadata but no matching checkout intent previously returned 200. Before fulfillment, adverse events now require an independent match against the stored checkout session. The mismatched fixture returns 409 without a hold. A verified early dispute remains effective through replay and delayed fulfillment.
+
+`node commercial/test-live-pilot.mjs`, `npm test --prefix commercial` and `node commercial/test-stripe-signature.mjs` passed locally. Four expired, failed and cancelled event fixtures grant no access. Retrying an expired checkout creates no replacement. Synthetic evidence only. Actual provider dispute, portal, browser denial and lifecycle checks remain open.

@@ -162,6 +162,16 @@ async function applyPaymentHold(store,event,cfg,fetcher){
  if(!order)return {received:true,ignored:true};
  const ch=pi.latest_charge;
  if(!order.stripe_session_id||pi.customer!==order.stripe_customer_id||pi.currency!==order.currency||pi.amount_received!==order.amount||!ch||ch.payment_intent!==piId||!identifier(ch.id,'ch_')||(order.payment_intent_id&&order.payment_intent_id!==piId))throw new HttpError(409,'payment_not_verified');
+ // Before fulfillment there is no immutable local intent binding yet.
+ if(!order.payment_intent_id){
+  if(!identifier(order.stripe_session_id,cfg.sessionPrefix))throw new HttpError(409,'payment_not_verified');
+  const session=await stripe(cfg,fetcher,'checkout/sessions/'+order.stripe_session_id);
+  if(session.id!==order.stripe_session_id||session.livemode!==cfg.live||session.mode!=='payment'||
+     session.customer!==order.stripe_customer_id||session.client_reference_id!==order.id||
+     session.metadata?.el_order!==order.id||session.payment_intent!==piId||
+     session.currency!==order.currency||session.amount_total!==order.amount)
+   throw new HttpError(409,'payment_not_verified');
+ }
  const reason=event.type==='charge.refunded'?'refund':'dispute';
  // Verify the adverse event relates to the current charge. A signed dispute-created
  // event is retained even if the dispute has since closed; restoration is manual.

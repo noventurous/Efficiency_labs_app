@@ -7,12 +7,13 @@ import {createWorker} from './worker.mjs';
 const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
 for(const f of readdirSync(new URL('./migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL('./migrations/'+f,import.meta.url),'utf8'));
 class Statement{constructor(sql,args=[]){this.sql=sql;this.args=args}bind(...args){return new Statement(this.sql,args)}async first(){return db.prepare(this.sql).get(...this.args)||null}async all(){return {results:db.prepare(this.sql).all(...this.args)}}run(){return db.prepare(this.sql).run(...this.args)}}
-const binding={prepare:s=>new Statement(s),async batch(list){db.exec('BEGIN');try{const res=list.map(s=>s.sql.startsWith('SELECT ')?{results:db.prepare(s.sql).all(...s.args)}:s.run());db.exec('COMMIT');return res}catch(e){db.exec('ROLLBACK');throw e}}};
+const binding={prepare:s=>new Statement(s),async batch(list){db.exec('SAVEPOINT batch');try{const res=list.map(s=>s.sql.startsWith('SELECT ')?{results:db.prepare(s.sql).all(...s.args)}:s.run());db.exec('RELEASE batch');return res}catch(e){db.exec('ROLLBACK TO batch; RELEASE batch');throw e}}};
 const {privateKey,publicKey}=await generateKeyPair('RS256');
 const issuer='https://production-id.example.test',origin='https://production-app.example.test';
 const t=Math.floor(Date.now()/1000),jwt=await new SignJWT({sub:'user_pilot',sid:'sess_fixture',iss:issuer,aud:'efficiency-labs-api',azp:origin,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
 const outsider=await new SignJWT({sub:'user_outside',sid:'sess_other',iss:issuer,aud:'efficiency-labs-api',azp:origin,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
 const env={DEPLOYMENT_MODE:'production',AUTH_ISSUER:issuer,APP_ORIGIN:origin,AUTH_AUDIENCE:'efficiency-labs-api',CLERK_PUBLISHABLE_KEY:'pk_live_'+btoa('production-id.example.test$'),ACCOUNTS_ENABLED:'true',DB:binding,ACCOUNT_RATE_LIMIT_MODE:'required',ACCOUNT_READ_LIMIT:{async limit(){return {success:true}}},ACCOUNT_WRITE_LIMIT:{async limit(){return {success:true}}},STRIPE_LIVE_ENABLED:'true',STRIPE_LIVE_WEBHOOKS_ENABLED:'true',STRIPE_LIVE_APPROVED_AMOUNT:'14900',STRIPE_LIVE_TAX_POLICY:'approved_fixed_total',STRIPE_LIVE_COHORT:'user_pilot',STRIPE_LIVE_SECRET_KEY:'sk_live_fixture_only',STRIPE_LIVE_WEBHOOK_SECRET:'whsec_live_fixture_not_real',STRIPE_LIVE_PRICE_PROFESSIONAL:'price_livefixture',STRIPE_LIVE_PRODUCT_PROFESSIONAL:'prod_livefixture'};
+let expired=false,sessionCreates=0;
 let calls=0,order=null,account=null,paid=false,refunded=false;
 const stripeMock=async(url,opt)=>{
  calls++;assert.equal(new URL(url).origin,'https://api.stripe.com');assert.equal(opt.headers.Authorization,'Bearer sk_live_fixture_only');
@@ -21,8 +22,8 @@ const stripeMock=async(url,opt)=>{
  if(path==='/v1/products/prod_livefixture')return Response.json({id:'prod_livefixture',livemode:true,active:true});
  if(path==='/v1/customers'&&opt.method==='POST'){assert.match(opt.headers['Idempotency-Key'],/^el-live-customer-/);return Response.json({id:'cus_livefixture',livemode:true,metadata:{el_account:account}})}
  if(path==='/v1/customers/cus_livefixture')return Response.json({id:'cus_livefixture',livemode:true,metadata:{el_account:account}});
- if(path==='/v1/checkout/sessions'&&opt.method==='POST'){assert.match(opt.headers['Idempotency-Key'],/^el-live-checkout-/);order=body.get('client_reference_id');assert.equal(body.get('line_items[0][price]'),'price_livefixture');return Response.json({id:'cs_live_fixture',livemode:true,customer:'cus_livefixture',client_reference_id:order,metadata:{el_order:order},mode:'payment',currency:'cad',amount_total:14900,status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/pay/cs_live_fixture'})}
- if(path==='/v1/checkout/sessions/cs_live_fixture')return Response.json({id:'cs_live_fixture',livemode:true,customer:'cus_livefixture',client_reference_id:order,metadata:{el_order:order},mode:'payment',currency:'cad',amount_total:14900,status:paid?'complete':'open',payment_status:paid?'paid':'unpaid',payment_intent:paid?'pi_livefixture':null});
+ if(path==='/v1/checkout/sessions'&&opt.method==='POST'){sessionCreates++;assert.match(opt.headers['Idempotency-Key'],/^el-live-checkout-/);order=body.get('client_reference_id');assert.equal(body.get('line_items[0][price]'),'price_livefixture');return Response.json({id:'cs_live_fixture',livemode:true,customer:'cus_livefixture',client_reference_id:order,metadata:{el_order:order},mode:'payment',currency:'cad',amount_total:14900,status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/pay/cs_live_fixture'})}
+ if(path==='/v1/checkout/sessions/cs_live_fixture')return Response.json({id:'cs_live_fixture',livemode:true,customer:'cus_livefixture',client_reference_id:order,metadata:{el_order:order},mode:'payment',currency:'cad',amount_total:14900,status:paid?'complete':expired?'expired':'open',payment_status:paid?'paid':'unpaid',payment_intent:paid?'pi_livefixture':null});
  if(path==='/v1/checkout/sessions/cs_live_fixture/line_items')return Response.json({has_more:false,data:[{price:{id:'price_livefixture'},quantity:1,amount_total:14900}]});
  if(path==='/v1/payment_intents/pi_livefixture')return Response.json({id:'pi_livefixture',livemode:true,status:'succeeded',customer:'cus_livefixture',currency:'cad',amount_received:14900,metadata:{el_order:order},latest_charge:{id:'ch_livefixture',paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_livefixture'}});
  throw Error('Unexpected synthetic provider path');
@@ -61,7 +62,34 @@ const event=async(id,type='checkout.session.completed',obj={id:'cs_live_fixture'
  return app.fetch(new Request(origin+'/api/stripe/live-webhook',{method:'POST',headers:{'stripe-signature':'t='+time+',v1='+sign},body}),environment);
 };
 assert.equal((await event('evt_wrong_mode','checkout.session.completed',{id:'cs_live_fixture'},false)).status,400);
-assert.equal((await event('evt_unpaid')).status,409);paid=true;
+assert.equal((await event('evt_unpaid')).status,409);
+const dispute={id:'dp_livefixture',charge:'ch_livefixture',payment_intent:'pi_livefixture'};
+const held=()=>db.prepare('SELECT count(*) n FROM test_payment_holds').get().n;
+const access=async()=> (await (await req('/api/accounts/'+account+'/access/assurance-professional')).json()).allowed;
+expired=true;
+for(const type of ['checkout.session.expired','checkout.session.async_payment_failed','payment_intent.payment_failed','payment_intent.canceled']){
+ const response=await event('evt_'+type.replaceAll('.','_'),type,{id:type.startsWith('checkout')?'cs_live_fixture':'pi_livefixture'});
+ assert.equal((await response.json()).ignored,true);
+ assert.equal(await access(),false);
+}
+assert.equal((await req(path,'POST')).status,409);
+assert.equal(sessionCreates,1);
+assert.equal(db.prepare('SELECT count(*) n FROM payment_events').get().n,0);
+expired=false;
+// Matching metadata alone cannot tie a disputed intent to the bound checkout.
+assert.equal((await event('evt_wrong_intent','charge.dispute.created',dispute)).status,409);
+assert.equal(held(),0);
+paid=true;
+db.exec("SAVEPOINT before_hold");
+const early=await event('evt_early','charge.dispute.created',dispute);
+assert.equal((await early.json()).held,true);
+assert.equal(held(),1);
+assert.equal((await (await event('evt_early','charge.dispute.created',dispute)).json()).duplicate,true);
+assert.equal((await event('evt_delayed')).status,200);
+assert.equal(await access(),false);
+assert.equal(db.prepare('SELECT state FROM entitlements WHERE account_id=?').get(account).state,'revoked');
+db.exec("ROLLBACK TO before_hold; RELEASE before_hold");
+
 assert.equal((await event('evt_paid')).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional')).json()).allowed,true);
 assert.equal((await (await event('evt_paid')).json()).duplicate,true);
