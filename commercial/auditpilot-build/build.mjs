@@ -35,7 +35,9 @@ if(offline){
   for(const n of notices)copyFileSync(join(base,n),join(licenses,name.replaceAll('/','_')+'-'+n));
  }
  const t=join(modules,'tesseract.js','dist'),c=join(modules,'tesseract.js-core');
- for(const name of ['tesseract.esm.min.js','worker.min.js'])copyFileSync(join(t,name),join(ocr,name));
+ // The ESM bundle retains the original tesseract.min.js notice filename.
+ for(const name of ['tesseract.esm.min.js','worker.min.js','tesseract.min.js.LICENSE.txt','worker.min.js.LICENSE.txt'])
+  copyFileSync(join(t,name),join(ocr,name));
  for(const variant of ['tesseract-core','tesseract-core-simd','tesseract-core-lstm','tesseract-core-simd-lstm']){
   const name=variant+'.wasm.js';
   copyFileSync(join(c,name),join(core,name));

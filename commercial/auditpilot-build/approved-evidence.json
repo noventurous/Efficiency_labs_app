@@ -78,8 +78,16 @@
       "sha256": "2537be686335e4b2637e933cdc85a52dd80267a592689c1bd63235c8591540ae"
     },
     {
+      "path": "vendor/ocr/tesseract.min.js.LICENSE.txt",
+      "sha256": "cdf963ced7d25a0f98901a547647b4d6e2dbe0197fd78c87a059a87b0e542fe2"
+    },
+    {
       "path": "vendor/ocr/worker.min.js",
       "sha256": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
+    },
+    {
+      "path": "vendor/ocr/worker.min.js.LICENSE.txt",
+      "sha256": "45f54171aeaa1d10c0c1a66f374b7bba1f02472b1487fbe892eec04f840002ac"
     },
     {
       "path": "vendor/pdf-module.js",

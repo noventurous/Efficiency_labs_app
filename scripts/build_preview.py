@@ -68,7 +68,9 @@ MEDIA_EXTRA=(
  "auditpilot/vendor/ocr/licenses/tesseract.js-metadata.json",
  "auditpilot/vendor/ocr/ocr-module.js",
  "auditpilot/vendor/ocr/tesseract.esm.min.js",
+ "auditpilot/vendor/ocr/tesseract.min.js.LICENSE.txt",
  "auditpilot/vendor/ocr/worker.min.js",
+ "auditpilot/vendor/ocr/worker.min.js.LICENSE.txt",
  "auditpilot/vendor/pdf-module.js",
  "auditpilot/vendor/THIRD_PARTY_NOTICE.txt",
 )
@@ -171,7 +173,15 @@ def build(compiled_guide=None,local_media=None):
             raise RuntimeError("Invalid or missing public asset: "+name)
         target=dest/name
         target.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copyfile(source,target)
+        if media and name=="auditpilot/index.html":
+            page=source.read_text()
+            anchor='<nav aria-label="Footer navigation">'
+            if page.count(anchor)!=1:
+                raise RuntimeError("Missing unique AuditPilot footer navigation")
+            link='<a href="vendor/THIRD_PARTY_NOTICE.txt">Third-party notices</a>'
+            target.write_text(page.replace(anchor,anchor+link))
+        else:
+            shutil.copyfile(source,target)
     if candidate:
         # Only compiled release routes receive this report-only policy. The old guide
         # needs CDN scripts, and identity/OCR routes require separate review.

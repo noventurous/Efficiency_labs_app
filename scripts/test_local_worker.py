@@ -77,7 +77,7 @@ if os.environ.get("LOCAL_MEDIA_DIR"):
     assert get("/commercial/auditpilot-build/notice-sources.json")[0]==404
     for path in ("/commercial/auditpilot-build/approved-evidence.json","/commercial/auditpilot-build/package-lock.json","/commercial/auditpilot-build/build.mjs","/auditpilot/vendor/candidate-evidence.json"):
         assert get(path)[0]==404,path
-    print("Local Worker served all 21 exact reviewed media assets; private build files excluded.")
+    print(f"Local Worker served all {len(evidence['files'])} reviewed media files; private build files excluded.")
 
 if os.environ.get("LOCAL_MEDIA_DIR"):
     from pathlib import Path
