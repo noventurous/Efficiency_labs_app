@@ -14,7 +14,7 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 | V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
 | V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Optional paired integrity checks d06dd6f. Managed Clerk review remains open. |
 | V03 | Approved policy links | Open | D03 | Approved wording. V03a checks links in the candidate. Publication withheld. |
-| V04 | Support exercises | Open | D06 | B, internal targets approved |
+| V04 | Support exercises | Open | D06 | V04a offline checklist. Operator coverage and capacity remain open. |
 | V05 | Staging connectivity | Open | B04, authorized development credentials | Last failed run 48699402003. No remote retest authorized. |
 
 ## Release verifier V06
@@ -148,3 +148,9 @@ V02b remote evidence for `d06dd6fb690cba8d4381e13f26548aedde6c0624` passed five 
 ### V03a customer policy navigation
 
 Depends on V03 and D03. In the combined build, `node policy-browser.test.cjs` passed four round trips from Home and Account at 390 and 1280 pixels. Checks cover nine headings, refund, privacy, retention and support topics, visible contact text matching its email link and return navigation. External requests blocked. No email sent or policy published. Added to the existing PR candidate workflow. `python3 scripts/test_publishing.py` passed.
+
+V03a verified on PR #2 at `54cfccadfb70b4a37cb3c6a9b87a614ad91765d6`. All nine checks passed. Run 50148634776 artifact 17158359432 matched all 77 local files.
+
+### V04a offline support checklist
+
+Depends on D06 and the approved internal targets. Synthetic scope only. Run `node commercial/test-support.mjs` and `npm test --prefix commercial`. Seven categories and four invalid inputs exercise triage, scope checks and escalation instructions. Real inbox handling, staffing, response times and operational sign-off remain open.

@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --experimental-sqlite test-api.mjs && node --experimental-sqlite test-retention.mjs"
+    "test": "node --experimental-sqlite test-api.mjs && node --experimental-sqlite test-retention.mjs && node test-support.mjs"
   },
   "dependencies": {
     "jose": "6.2.15"
