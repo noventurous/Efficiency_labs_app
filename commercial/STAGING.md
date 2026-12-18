@@ -17,7 +17,22 @@ The [example configuration](../wrangler.acceptance.example.json) disables routes
 - Confirm the exact [hostname Access policy](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) first. The only permitted origin is the HTTPS address of the dedicated acceptance Worker on the account's workers.dev subdomain. Set `APP_ORIGIN`, `ACCEPTANCE_ACCESS_ISSUER` (the team's HTTPS cloudflareaccess.com origin) and `ACCEPTANCE_ACCESS_AUDIENCE` (the application's AUD tag) only after approval. Leave preview URLs disabled. A first release without a previous version needs an approved way to withdraw its route while preserving Access.
 - Cloudflare's static asset router does not forward `ctx.access`. The [private Worker](acceptance-worker.mjs) validates the [signed assertion](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) for assets and APIs, then strips cookies and Access headers. Customer API requests allow same-origin cookies only on this dedicated hostname pattern. Clerk still authenticates every workspace request. Use the development `AUTH_ISSUER` and matching `CLERK_PUBLISHABLE_KEY` from the private preflight. No Clerk secret belongs in this Worker.
 - Verify the fresh database name and ID privately. After separate authorization, use only `ACCEPTANCE_DB` with migrations 0001 through 0012 followed by [acceptance-only.sql](acceptance-only.sql) on that empty database. The marker distinguishes it from unmarked customer-facing staging. Never put this file into the shared migrations or apply it to any existing, production or restored database. An unexpected marker, missing guard or failed statement stops setup.
-- Only after approval, enable accounts with the distinct rate limits and set `OPERATIONS_ENABLED` and the private `OPERATOR_SUBJECT` for the designated fixture operator. Keep payment credentials, live switches, optional logs and retention settings out. The wrapper passes only required settings. An owner-approved fixture grant is separate from checkout.
+- Only after approval, enable accounts with the distinct rate limits and set `OPERATIONS_ENABLED` and the private `OPERATOR_SUBJECT` for the designated fixture operator. Keep payment credentials, live switches, optional logs and retention settings out. The wrapper passes only required settings.
+
+### Isolated workspace fixtures
+
+The [fixture SQL](acceptance-only.sql) installs an empty marker. It creates no users or grants. The following transitions require explicit authorization for that session and the exact fixture database, including the temporary Professional flag, sharing and shutdown. Never run them on an existing customer, production or recovered database. There is no HTTP control for these updates. Stop on a missing row, unexpected state or extra identity. Do not reset or replace a marker.
+
+Use one statement at the appropriate point in the session, for example `UPDATE acceptance_fixture SET phase='active' WHERE worker='efficiency-labs-acceptance' RETURNING phase`. Require one returned phase. Use the next approved value only after observing the preceding result.
+
+| Phase | When and what to observe |
+|---|---|
+| active | Provision only the designated first synthetic owner. This grants up to an hour of Professional edits. Save a fictional assessment and task. Expect exactly one unmatched grant in the operator panel. There is no Stripe order. Provision the second owner now and confirm cross-workspace denial before sharing. |
+| shared | The second identity becomes a member of the first workspace. Check protected access and owner-only export denial. As the first owner, use the existing member list and revocation endpoints to revoke that membership. Verify denial of the member's reads and writes and continued access to their own workspace. Keep identifiers private. |
+| expired | Requires the member revocation above. The first owner retains history and reports. Check edit denial. Elapsed time alone also ends edits. |
+| revoked | End the session. Expect protected access denied, both personal workspaces preserved, all products disabled and zero payment exceptions. The owner export retains the recorded grant state. An early stop from active or shared also closes any temporary member access. Record skipped observations as incomplete. |
+
+The fixture exercises authorization and operator review only. It cannot establish a payment, the 12-month term calculation, a real refund or delivery of a signed event. Escalate any other discrepancy under the [normal reconciliation procedure](LAUNCH_OPERATIONS.md#daily-pilot-reconciliation).
 
 ### One coordinated session
 

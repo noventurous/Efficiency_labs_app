@@ -423,3 +423,9 @@ December 18 · D05 and B08. The [runbook](RECOVERY.md) now keeps local import an
 ### December 18 · private account browser policy
 
 D01, D02 and V02. Chromium rendered the combined customer page at both /customer and /customer.html through the acceptance handler with a synthetic Access signature and simulated Clerk. The [report-only policy](BROWSER_DEPENDENCIES.md#clerk-script-integrity) preserved the enforced header, excluded API and asset responses and produced no violations on fixture sign-in rendering. A deliberate inline script ran and generated a local script-src-elem report. All browser traffic was intercepted with zero unexpected requests. Actual managed scripts, sign-in, recovery and provider origins still need isolated review. No production header or reporting endpoint changed.
+
+### December 18 · isolated workspace access
+
+B05, B06, B08, D07 and E02. In disposable local Wrangler D1 the [fixture session](STAGING.md#isolated-workspace-fixtures) used the acceptance handler and two synthetic signed identities. Independent owners could not export each other's work. The second owner could read the first assessment and task only while a member. Revoking membership through the owner endpoint denied protected reads and writes. Expiry preserved owner history and export while preventing edits. Revocation denied protected routes, left the grant state in the owner export and cleared the single expected operator exception. No checkout, billing customer, payment event or retention rows were created.
+
+The isolated section of the existing pilot fixture passed with the changed schema. A separate local early stop from shared left two owners, one revoked member, zero enabled products and zero visible grants. No shared migration or customer route changed. Remote evidence still requires the private target and authorization.
