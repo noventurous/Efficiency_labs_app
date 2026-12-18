@@ -8,6 +8,17 @@ export function identityKeyValid(env,key,issuer){
  const prefix=production(env)?'pk_live_':'pk_test_';
  try{return typeof key==='string'&&key.startsWith(prefix)&&/^[A-Za-z0-9_+=/-]+$/.test(key)&&atob(key.slice(prefix.length)).replace(/\$$/,'')===new URL(issuer).host}catch{return false}
 }
+// Validate the interactive account settings before advertising sign-in or
+// accepting a customer request. Signed billing events use their own controls.
+export function verifyAccountSettings(env){
+ if(production(env)&&env.AUTH_AUDIENCE!=='efficiency-labs-api')
+  throw new HttpError(503,'production_boundary_denied');
+ if(env.ACCOUNT_RATE_LIMIT_MODE==='required'){
+  const read=env.ACCOUNT_READ_LIMIT,write=env.ACCOUNT_WRITE_LIMIT;
+  if(typeof read?.limit!=='function'||typeof write?.limit!=='function'||read===write)
+   throw new HttpError(503,'rate_limit_unavailable');
+ }
+}
 export async function verifyDeployment(env){
  const mode=deploymentMode(env),cfg=authConfig(env);
  const db=env.DB;

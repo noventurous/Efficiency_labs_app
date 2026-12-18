@@ -1,11 +1,12 @@
 import {exportWorkspace,requestDeletion,operationsSummary} from './privacy.mjs';
-import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal} from './test-checkout.mjs';
+import {retentionReview} from './retention.mjs';
+import {createTestCheckout,fulfillTestCheckout,testBillingStatus,createTestPortal,purchaseReceipt} from './test-checkout.mjs';
 import {listActions,saveAction} from './assurance-actions.mjs';
 import {listSnapshots,saveSnapshot} from './assurance-snapshots.mjs';
 import {authenticate,authConfig,HttpError} from './identity.mjs';
 import {CustomerStore} from './store.mjs';
 import {enforceAccountRateLimit} from './rate-limit.mjs';
-import {deploymentMode,identityKeyValid,verifyDeployment} from './deployment-boundary.mjs';
+import {identityKeyValid,verifyAccountSettings,verifyDeployment} from './deployment-boundary.mjs';
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'permissions-policy':'camera=(), microphone=(), geolocation=()'}});
 const fail=(status,code)=>reply({error:code},status);
 export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.fetch(input,init)}={}){
@@ -15,15 +16,24 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(env.ASSETS)return env.ASSETS.fetch(request);
    return fail(404,'not_found');
   }
-  if(path==='/api/health'&&request.method==='GET')return reply({service:'efficiency-labs',status:'ok',commerce:'disabled'});
+  if(path==='/api/health'&&request.method==='GET'){
+   // Liveness cannot establish purchase authorization or provider readiness.
+   const configured=[env.STRIPE_LIVE_ENABLED,env.STRIPE_LIVE_WEBHOOKS_ENABLED,env.STRIPE_TEST_ENABLED].includes('true');
+   return reply({service:'efficiency-labs',status:'ok',commerce:configured?'restricted':'disabled'});
+  }
   if(path==='/api/config'&&request.method==='GET'){
    if(env.ACCOUNTS_ENABLED!=='true')return reply({enabled:false});
    try{
+    verifyAccountSettings(env);
     const cfg=authConfig(env),key=env.CLERK_PUBLISHABLE_KEY;
     if(url.origin!==cfg.origin||!identityKeyValid(env,key,cfg.issuer))
      return fail(503,'identity_not_configured');
     const mode=await verifyDeployment(env);
-    return reply({enabled:true,issuer:cfg.issuer,publishableKey:key,...(mode==='production'?{mode:'production'}:{})});
+    const ui=env.CLERK_UI_INTEGRITY,js=env.CLERK_JS_INTEGRITY;
+    const pinned=ui!==undefined||js!==undefined;
+    if(pinned&&![ui,js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))
+     return fail(503,'identity_not_configured');
+    return reply({enabled:true,...(pinned?{integrity:{ui,js}}:{}),issuer:cfg.issuer,publishableKey:key,...(mode==='production'?{mode:'production'}:{})});
    }catch{return fail(503,'identity_not_configured')}
   }
   try{
@@ -34,6 +44,7 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
     if(request.method!=='POST'||url.origin!==authConfig(env).origin)return fail(403,'webhook_denied');
     return reply(await fulfillTestCheckout(new CustomerStore(env.DB),request,env,stripeFetch));
    }
+   verifyAccountSettings(env);
    const cfg=authConfig(env);
    if(url.origin!==cfg.origin|| (request.headers.has('origin')&&request.headers.get('origin')!==cfg.origin))
     return fail(403,'origin_denied');
@@ -41,20 +52,22 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(request.method==='POST'&&request.headers.get('origin')!==cfg.origin)return fail(403,'origin_required');
    const principal=await authenticate(request,env,keyResolver);
    await enforceAccountRateLimit(env,principal,request.method);
-   const store=new CustomerStore(env.DB);
+   const store=new CustomerStore(env.DB,{trackActivity:env.RETENTION_TRACKING_ENABLED==='true'});
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
    if(path==='/api/operations/summary'&&request.method==='GET')return reply(await operationsSummary(store,principal,env));
-   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal|live-portal)$/.exec(path);
+   if(path==='/api/operations/retention-review'&&request.method==='GET')return reply(await retentionReview(store,principal,env,url.searchParams.get('after')));
+   const privacy=/^\/api\/accounts\/([0-9a-f-]{36})\/(workspace-export|deletion-request|test-portal|live-portal|test-receipt|live-receipt)$/.exec(path);
    if(privacy){
     if(privacy[2]==='workspace-export'&&request.method==='GET')return reply(await exportWorkspace(store,principal,privacy[1],billingMode));
     if(privacy[2]==='deletion-request'&&request.method==='POST')return reply({request:await requestDeletion(store,principal,privacy[1],request)},202);
     if(privacy[2]===billingMode+'-portal'&&request.method==='POST')return reply(await createTestPortal(store,principal,privacy[1],env,stripeFetch));
+    if(privacy[2]===billingMode+'-receipt'&&request.method==='POST')return reply(await purchaseReceipt(store,principal,privacy[1],env,stripeFetch));
    }
    const checkout=/^\/api\/accounts\/([0-9a-f-]{36})\/(test-checkout|live-checkout)$/.exec(path);
    if(checkout&&checkout[2]!==billingMode+'-checkout')return fail(404,'not_found');
    if(checkout&&request.method==='GET')return reply(await testBillingStatus(store,principal,checkout[1],env));
-   if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch));
+   if(checkout&&request.method==='POST')return reply(await createTestCheckout(store,principal,checkout[1],env,stripeFetch,request.headers.get('x-offer-version')));
    const snapshots=/^\/api\/accounts\/([0-9a-f-]{36})\/assurance-snapshots$/.exec(path);
    if(snapshots&&request.method==='GET')return reply({snapshots:await listSnapshots(store,principal,snapshots[1])});
    if(snapshots&&request.method==='POST')return reply({snapshot:await saveSnapshot(store,principal,snapshots[1],request)},201);

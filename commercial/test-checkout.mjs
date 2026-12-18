@@ -15,6 +15,18 @@ function configuration(env,{webhook=false}={}){
  if(!identifier(key,live?'sk_live_':'sk_test_')||typeof secret!=='string'||!secret.startsWith('whsec_')||secret.length<16||!identifier(price,'price_')||!identifier(product,'prod_'))throw new HttpError(503,'stripe_not_configured');
  return {key,secret,price,product,origin:authConfig(env).origin,live,mode,sessionPrefix:live?'cs_live_':'cs_test_',portal:env[prefix+'PORTAL_CONFIGURATION']};
 }
+// Internal operator view only. A switch cannot prove that Stripe has delivered
+// events, or that a previously issued Checkout session has expired.
+export function pilotControls(env){
+ if(!production(env))return;
+ const checkout=env.STRIPE_LIVE_ENABLED==='true'?'on':env.STRIPE_LIVE_ENABLED==='false'?'off':'unknown';
+ let webhook=env.STRIPE_LIVE_WEBHOOKS_ENABLED==='false'?'off':'incomplete';
+ try{
+  configuration(env,{webhook:true});
+  webhook='configured';
+ }catch{ /* Report only the state. Never expose which credential is missing. */ }
+ return {checkout,webhook};
+}
 async function stripe(cfg,fetcher,path,fields,key){
  const headers={Authorization:'Bearer '+cfg.key,'Stripe-Version':'2025-09-30.clover'};
  if(fields){headers['Content-Type']='application/x-www-form-urlencoded';headers['Idempotency-Key']=key}
@@ -58,10 +70,44 @@ export function hostedCheckoutURL(value){
  return u.href;
 }
 
-export async function createTestCheckout(store,principal,account,env,fetcher=fetch){
+// Supplied privately after review. Never include seller details in public config,
+// event metadata, redirects, logs or the browser's checkout request.
+async function pilotSeller(env,account){
+ let seller;
+ try{seller=JSON.parse(env.APPROVED_PILOT_SELLER)}catch{return null}
+ const {name,contact}=seller??{};
+ if(![name,contact].every(s=>typeof s==='string'&&s.trim()&&s.length<=500&&!/[<>\u0000-\u001f\u007f]/.test(s)))return null;
+ const offer=JSON.stringify([account,SKU,env.STRIPE_LIVE_PRICE_PROFESSIONAL,AMOUNT,CURRENCY,name,contact]);
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(offer));
+ const version=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+ return {name,contact,version};
+}
+
+// Look only at catalog and schema metadata. A production marker (0008)
+// predates the required review tables, view and withdrawal guards (0009–0012).
+// These checks gate new sales only. They never read or start a retention queue.
+async function offerAvailable(store,live){
+ const safeguards=live?`
+  AND NOT EXISTS(SELECT 1 FROM products other WHERE other.sku<>p.sku AND other.enabled=1)
+  AND (SELECT count(*) FROM sqlite_schema WHERE
+    (type='table' AND name IN ('retention_activity','retention_review_evidence'))
+    OR (type='view' AND name='retention_review_v3')
+    OR (type='trigger' AND name IN ('retention_notice_withdrawn','retention_notice_boundary',
+      'retention_clearance_changed','retention_owner_changed','retention_owner_removed',
+      'retention_identity_changed','retention_privacy_opened','retention_privacy_changed','retention_suspension'))
+  )=12`:'';
+ const product=await store.statement('SELECT enabled,billing_mode FROM products p WHERE p.sku=?'+safeguards,SKU).first();
+ return product?.enabled===1&&product.billing_mode==='payment';
+}
+
+export async function createTestCheckout(store,principal,account,env,fetcher=fetch,offerVersion=null){
  const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
- const product=await store.statement("SELECT enabled,billing_mode FROM products WHERE sku=?",SKU).first();
- if(!product||product.enabled!==1||product.billing_mode!=='payment')throw new HttpError(403,'product_disabled');
+ if(cfg.live){
+  const seller=await pilotSeller(env,account);
+  if(!seller)throw new HttpError(503,'live_checkout_disabled');
+  if(offerVersion!==seller.version)throw new HttpError(412,'offer_refresh_required');
+ }
+ if(!await offerAvailable(store,cfg.live))throw new HttpError(403,'product_disabled');
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
  // No client-supplied price, amount, destination, account metadata or return URL.
  const p=await stripe(cfg,fetcher,'prices/'+cfg.price);
@@ -162,6 +208,16 @@ async function applyPaymentHold(store,event,cfg,fetcher){
  if(!order)return {received:true,ignored:true};
  const ch=pi.latest_charge;
  if(!order.stripe_session_id||pi.customer!==order.stripe_customer_id||pi.currency!==order.currency||pi.amount_received!==order.amount||!ch||ch.payment_intent!==piId||!identifier(ch.id,'ch_')||(order.payment_intent_id&&order.payment_intent_id!==piId))throw new HttpError(409,'payment_not_verified');
+ // Before fulfillment there is no immutable local intent binding yet.
+ if(!order.payment_intent_id){
+  if(!identifier(order.stripe_session_id,cfg.sessionPrefix))throw new HttpError(409,'payment_not_verified');
+  const session=await stripe(cfg,fetcher,'checkout/sessions/'+order.stripe_session_id);
+  if(session.id!==order.stripe_session_id||session.livemode!==cfg.live||session.mode!=='payment'||
+     session.customer!==order.stripe_customer_id||session.client_reference_id!==order.id||
+     session.metadata?.el_order!==order.id||session.payment_intent!==piId||
+     session.currency!==order.currency||session.amount_total!==order.amount)
+   throw new HttpError(409,'payment_not_verified');
+ }
  const reason=event.type==='charge.refunded'?'refund':'dispute';
  // Verify the adverse event relates to the current charge. A signed dispute-created
  // event is retained even if the dispute has since closed; restoration is manual.
@@ -170,7 +226,7 @@ async function applyPaymentHold(store,event,cfg,fetcher){
  const t=now();
  try{await store.db.batch([
   store.statement("INSERT INTO payment_events(event_id,event_type,stripe_created_at,processed_at,outcome) VALUES (?,?,?,?,'applied')",event.id,event.type,event.created,t),
-  store.statement("INSERT INTO test_payment_holds(order_id,payment_intent_id,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET payment_intent_id=CASE WHEN test_payment_holds.payment_intent_id=excluded.payment_intent_id THEN test_payment_holds.payment_intent_id ELSE NULL END",order.id,piId,reason,t),
+  store.statement("INSERT INTO test_payment_holds(order_id,payment_intent_id,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET reason=CASE WHEN excluded.reason='dispute' THEN 'dispute' ELSE test_payment_holds.reason END,payment_intent_id=CASE WHEN test_payment_holds.payment_intent_id=excluded.payment_intent_id THEN test_payment_holds.payment_intent_id ELSE NULL END",order.id,piId,reason,t),
   store.statement("UPDATE entitlements SET state='revoked',updated_at=? WHERE account_id=? AND sku=? AND source_kind='payment' AND source_id=?",t,order.account_id,SKU,piId)
  ])}catch(e){if(await store.statement('SELECT event_id FROM payment_events WHERE event_id=?',event.id).first())return {received:true,duplicate:true};throw e}
  return {received:true,held:true};
@@ -179,9 +235,43 @@ export async function testBillingStatus(store,principal,account,env){
  await store.requireOwner(principal,account);
  const row=await store.statement("SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku AND e.source_kind='payment' AND e.source_id=o.payment_intent_id WHERE o.account_id=? AND "+ownerSql,account,account,principal.issuer,principal.subject).first();
  let configured=false;const mode=production(env)?'live':'test';let portal;try{const cfg=configuration(env);requireSandboxOperator(principal,env);configured=true;portal=cfg.portal}catch{}
- const product=await store.statement("SELECT enabled FROM products WHERE sku=?",SKU).first();
  const status=row?(row.hold_reason||row.entitlement_state==='revoked'?'review_required':row.fulfilled_at!==null?'paid':now()-row.created_at>=3600?'review_required':row.has_session?'checkout_pending':'reserved'):'not_started';
- return {mode,enabled:configured&&product?.enabled===1,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout:configured&&product?.enabled===1&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+ const seller=configured&&mode==='live'?await pilotSeller(env,account):null;
+ const enabled=configured&&(mode==='test'||seller!==null)&&await offerAvailable(store,mode==='live');
+ const canCheckout=enabled&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU);
+ if(canCheckout&&seller)await store.requireOwner(principal,account);
+ return {mode,enabled,sku:SKU,amount:AMOUNT,currency:CURRENCY,status,canPortal:configured&&Boolean(row?.has_session)&&identifier(portal,'bpc_'),canCheckout,
+  canReceipt:configured&&Boolean(row?.has_session)&&row.fulfilled_at!==null,
+  ...(canCheckout&&seller?{seller}:{}),purchase:row?{amount:row.amount,currency:row.currency,createdAt:row.created_at,fulfilledAt:row.fulfilled_at,status}:null};
+}
+
+// A one-time charge need not have an invoice. Resolve its private receipt only
+// on request. Never store the URL, return it in billing history or send email.
+export async function purchaseReceipt(store,principal,account,env,fetcher=fetch){
+ const cfg=configuration(env);
+ requireSandboxOperator(principal,env);
+ await store.requireOwner(principal,account);
+ const order=await store.statement(`SELECT o.id,o.payment_intent_id,o.stripe_customer_id,o.stripe_session_id
+  FROM test_checkout_orders o
+  JOIN billing_customers c ON c.account_id=o.account_id AND c.stripe_customer_id=o.stripe_customer_id
+  JOIN checkout_requests r ON r.id=o.id AND r.account_id=o.account_id AND r.sku=o.sku AND r.stripe_session_id=o.stripe_session_id
+  WHERE o.account_id=? AND o.sku=? AND o.amount=? AND o.currency=? AND o.fulfilled_at IS NOT NULL AND `+ownerSql,
+  account,SKU,AMOUNT,CURRENCY,account,principal.issuer,principal.subject).first();
+ if(!order||!identifier(order.payment_intent_id,'pi_')||!identifier(order.stripe_customer_id,'cus_')||!identifier(order.stripe_session_id,cfg.sessionPrefix))
+  throw new HttpError(404,'receipt_unavailable');
+ const pi=await stripe(cfg,fetcher,'payment_intents/'+order.payment_intent_id+'?expand%5B%5D=latest_charge');
+ const ch=pi.latest_charge;
+ if(pi.id!==order.payment_intent_id||pi.livemode!==cfg.live||pi.status!=='succeeded'||pi.metadata?.el_order!==order.id||
+    pi.customer!==order.stripe_customer_id||pi.amount_received!==AMOUNT||pi.currency!==CURRENCY||
+    !identifier(ch?.id,'ch_')||ch.livemode!==cfg.live||ch.paid!==true||ch.payment_intent!==pi.id||
+    ch.customer!==pi.customer||ch.amount!==AMOUNT||ch.currency!==CURRENCY)
+  throw new HttpError(409,'payment_not_verified');
+ let url;
+ try{url=new URL(ch.receipt_url)}catch{throw new HttpError(503,'receipt_unavailable')}
+ if(url.origin!=='https://pay.stripe.com'||url.username||url.password||!/^\/receipts\/.+/.test(url.pathname))
+  throw new HttpError(503,'receipt_unavailable');
+ await store.requireOwner(principal,account);
+ return {mode:cfg.mode,url:url.href};
 }
 
 export async function createTestPortal(store,principal,account,env,fetcher=fetch){

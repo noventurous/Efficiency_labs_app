@@ -1,4 +1,5 @@
 import {HttpError} from './identity.mjs';
+import {observeActivity} from './retention.mjs';
 const now=()=>Math.floor(Date.now()/1000);
 // The view already excludes revoked grants, inactive memberships and disabled products.
 export const historyAccessSql = `EXISTS (
@@ -8,7 +9,7 @@ export const historyAccessSql = `EXISTS (
       (v.sku='assurance-transformation' AND (v.valid_until IS NULL OR v.valid_until>?)))
 )`;
 export class CustomerStore{
- constructor(db){if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw new HttpError(503,'database_not_configured');this.db=db}
+ constructor(db,{trackActivity=false}={}){if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw new HttpError(503,'database_not_configured');this.db=db;this.trackActivity=trackActivity}
  statement(sql,...args){return this.db.prepare(sql).bind(...args)}
  async identity(principal){
   return this.statement('SELECT id FROM identities WHERE issuer=? AND subject=?',principal.issuer,principal.subject).first();
@@ -30,11 +31,13 @@ export class CustomerStore{
  }
  async accounts(principal){
   const result=await this.statement("SELECT a.id,m.role FROM identities i JOIN memberships m ON m.identity_id=i.id JOIN accounts a ON a.id=m.account_id WHERE i.issuer=? AND i.subject=? AND m.status='active' AND a.status='active' ORDER BY a.id",principal.issuer,principal.subject).all();
+  if(this.trackActivity)await observeActivity(this,principal);
   return result.results||[];
  }
  async membership(principal,account){
   const row=await this.statement("SELECT m.role FROM identities i JOIN memberships m ON m.identity_id=i.id JOIN accounts a ON a.id=m.account_id WHERE i.issuer=? AND i.subject=? AND a.id=? AND m.status='active' AND a.status='active'",principal.issuer,principal.subject,account).first();
   if(!row)throw new HttpError(403,'account_access_denied');
+  if(this.trackActivity)await observeActivity(this,principal,account);
   return row.role;
  }
  async access(principal,account,sku){
@@ -49,6 +52,7 @@ export class CustomerStore{
  async canReadHistory(principal,account){
   const time=now();
   const row=await this.statement('SELECT '+historyAccessSql+' AS allowed',principal.issuer,principal.subject,account,time,time).first();
+  if(row.allowed&&this.trackActivity)await observeActivity(this,principal,account);
   return Boolean(row.allowed);
  }
  // Customer account owner is not a platform administrator. No role can be

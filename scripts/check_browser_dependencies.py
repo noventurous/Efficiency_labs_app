@@ -22,8 +22,11 @@ expected=[
     "https://unpkg.com/lucide@"+manifest["lucide"],
 ]
 assert sorted(guide.urls)==sorted(expected), "Guide external script inventory changed; update manifest/review"
+demo=Scripts()
+demo.feed((ROOT/"demo.html").read_text())
+assert sorted(demo.urls)==sorted(expected[1:4]), "Unexpected demo dependency"
 config=(ROOT/"auditpilot/config.js").read_text()
 for pkg, suffix in [("tesseract.js","/dist/tesseract.esm.min.js"),("jspdf","/+esm")]:
     assert "https://cdn.jsdelivr.net/npm/"+pkg+"@"+manifest[pkg]+suffix in config, pkg
 assert set(manifest)=={"react","react-dom","@babel/standalone","lucide","tesseract.js","jspdf"}
-print("Six pinned browser entry points match manifest. Unpinned Tailwind and managed Clerk runtime remain unresolved.")
+print("Six pinned browser entry points match manifest. Static builds use compiled Tailwind. Managed Clerk runtime remains under review.")

@@ -1,14 +1,16 @@
 const $=id=>document.getElementById(id);
+// Only the private acceptance site needs an Access cookie alongside the Clerk bearer token.
+const accountCredentials=/^https:\/\/efficiency-labs-acceptance\.[a-z0-9-]+\.workers\.dev$/.test(location.origin)?'same-origin':'omit';
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
 let clerk=null,accounts=[],sessionId=null,generation=0,billingMode='test';
 function status(text){$('status').textContent=text}
 function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
-function script(src,key){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
-async function api(path,method='GET',body){
+function script(src,key,integrity){return new Promise((resolve,reject)=>{const s=document.createElement('script');if(integrity)s.integrity=integrity;s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
+async function api(path,method='GET',body,offerVersion){
  const active=clerk?.session,requestGeneration=generation;if(!active)throw Error('Sign in again.');
  const token=await active.getToken();
  if(!token||clerk.session?.id!==active.id)throw Error('Session changed. Sign in again.');
- const response=await fetch(path,{method,headers:{authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store',redirect:'error'});
+ const response=await fetch(path,{method,headers:{authorization:'Bearer '+token,...(offerVersion?{'x-offer-version':offerVersion}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,mode:'same-origin',credentials:accountCredentials,cache:'no-store',redirect:'error'});
  if(!response.ok){
   if([401,403].includes(response.status)&&requestGeneration===generation&&clerk?.session?.id===active.id&&path.startsWith('/api/accounts/'+encodeURIComponent($('account').value)+'/assurance-')){clearSnapshots();syncNavigation();status('Paid access could not be verified. Refresh product access to check again.');}
   if(response.status===401)throw Error('Session could not be verified. Sign out and sign in again.');
@@ -17,7 +19,7 @@ async function api(path,method='GET',body){
   if(match&&path.endsWith('/'+billingMode+'-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
   const actionErrors={invalid_action:'Check the task details and target date.',action_evidence_required:'Add an owner and an evidence reference before marking work done.',action_refresh_required:'This task or assessment changed in another window. Refresh the page before editing again.'};
   if(path.endsWith('/assurance-actions')&&Object.hasOwn(actionErrors,code))throw Error(actionErrors[code]);
-  const checkoutErrors={checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing order requires reconciliation; do not create another purchase.'};
+  const checkoutErrors={offer_refresh_required:'Refresh purchase status and review the current seller and terms before checkout.',checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing order requires reconciliation; do not create another purchase.'};
   if(path.endsWith('/'+billingMode+'-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
  }
@@ -36,6 +38,9 @@ async function productAccess(){
  const writable=list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'));
  historyReadOnly=!writable;
  $('snapshot-form').hidden=historyReadOnly;
+ $('snapshot-instructions').hidden=historyReadOnly;
+ $('retained-history').hidden=!historyReadOnly;
+ $('improve-instructions').hidden=historyReadOnly;
  if(writable||list.some(p=>p.historyAvailable)){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
  if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
  if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));syncNavigation();
@@ -103,7 +108,10 @@ $('workspace-nav').addEventListener('click',event=>{
  const b=event.target.closest('[data-target]');if(!b||b.hidden)return;
  const target=$(b.dataset.target);if(!target||target.hidden)return;
  for(const item of $('workspace-nav').querySelectorAll('[data-target]'))item.removeAttribute('aria-current');
- b.setAttribute('aria-current','true');target.scrollIntoView({block:'start'});
+ b.setAttribute('aria-current','true');
+ const heading=target.querySelector('h2');
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+ target.scrollIntoView({block:'start'});
 });
 
 
@@ -185,6 +193,7 @@ let historyReadOnly=false;
 let improvement=null,improvementSeq=0;
 function clearImprovements(){
  improvement=null;improvementSeq++;
+ $('improvement-plan').removeAttribute('data-project');
  $('improvement-plan').hidden=true;$('improve-project').replaceChildren();$('improve-metrics').replaceChildren();$('improve-board').replaceChildren();$('improve-trend').replaceChildren();$('improve-evidence').replaceChildren();$('improve-comparison').replaceChildren();$('improve-status').textContent='';$('improve-edit').reset();$('improve-edit').hidden=true;
 }
 function improvementPath(account){return '/api/accounts/'+encodeURIComponent(account)+'/assurance-actions'}
@@ -197,7 +206,7 @@ function taskList(snapshot){
   return {id,title:content[0],description:content[1],critical:controlGuidance[id][2],prior,state:prior?.state||'todo'}
  }).sort((a,b)=>Number(b.critical)-Number(a.critical)||a.id.localeCompare(b.id));
 }
-function taskLink(id){const a=reportNode('a','How to fix this','remediation-learn');a.href=new URL('learn-cheatsheets.html#guide-'+id.toLowerCase(),location.href).href;a.target='_blank';a.rel='noopener noreferrer';return a}
+function taskLink(id){const a=reportNode('a','How to fix this','remediation-learn');a.setAttribute('aria-label','How to fix this — '+plainControls[id][0]+' (opens in a new tab)');a.href=new URL('learn-cheatsheets.html#guide-'+id.toLowerCase(),location.href).href;a.target='_blank';a.rel='noopener noreferrer';return a}
 function overdue(task){return !!task.prior?.due_date&&task.prior.due_date<new Date().toISOString().slice(0,10)&&task.state!=='done'}
 function improvementMetrics(snapshot,tasks){
  const m=reportNode('div',undefined,'decision-metrics');
@@ -211,7 +220,7 @@ function trendGraphic(rows){
  if(!rows.length)return wrapper;
  const chronological=[...rows].reverse(),last=chronological.slice(-12),first=chronological[0],latest=chronological[chronological.length-1];
  const change=latest.score-first.score;
- wrapper.append(reportNode('p',rows.length===1?'First assessment — save another review to see change.':'Since first assessment: '+(change>=0?'+':'')+change+' percentage points across '+rows.length+' reviews.'));
+ wrapper.append(reportNode('p',rows.length===1?'One assessment on record. A trend requires two or more reviews.':'Since first assessment: '+(change>=0?'+':'')+change+' percentage points across '+rows.length+' reviews.'));
  const chart=reportNode('div',undefined,'trend-bars');chart.setAttribute('aria-label','Last '+last.length+' recorded readiness scores');
  last.forEach((r,i)=>{const col=reportNode('div',undefined,'trend-column'),track=reportNode('div',undefined,'trend-track'),bar=reportNode('span');bar.style.height=Math.max(0,Math.min(100,r.score))+'%';track.append(bar);col.append(reportNode('strong',r.score+'%'),track,reportNode('small',String(chronological.length-last.length+i+1)));col.title=new Date(r.created_at*1000).toISOString()+' · '+r.score+'%';chart.append(col)});
  wrapper.append(chart,reportNode('p','Review number (oldest to newest). Scores come only from saved assessments, not completed tasks.','fine-print'));
@@ -220,7 +229,7 @@ function trendGraphic(rows){
 function evidenceList(snapshot){
  const wrap=reportNode('div',undefined,'improve-evidence-list');
  const list=improvement.actions.filter(a=>a.project_code===snapshot.project_code&&a.evidence_ref);
- if(!list.length){wrap.append(reportNode('p','No evidence references saved yet. Add a document or test reference when editing a task.'));return wrap}
+ if(!list.length){wrap.append(reportNode('p',historyReadOnly?'No evidence references on record.':'No evidence references saved yet. Add a document or test reference when editing a task.'));return wrap}
  for(const a of list){
   const line=reportNode('div',undefined,'improve-evidence-row');
   line.append(reportNode('strong',plainControls[a.control_id][0]),reportNode('p',a.evidence_ref),reportNode('small',(a.owner_role||'No owner recorded')+' · '+actionStates[a.state]+(snapshot.controls[a.control_id]==='documented'?' · Not flagged in latest review':' · Still flagged in latest review')));
@@ -230,7 +239,7 @@ function evidenceList(snapshot){
 }
 function comparisonGraphic(){
  const wrap=reportNode('div',undefined,'improve-comparison-list');
- if(!improvement.projects.size){wrap.append(reportNode('p','Save an assessment to compare projects.'));return wrap}
+ if(!improvement.projects.size){wrap.append(reportNode('p','No saved projects to compare.'));return wrap}
  for(const [name,r] of improvement.projects){
   const row=reportNode('div',undefined,'improve-comparison-row'),track=reportNode('div',undefined,'coverage-track'),bar=reportNode('span');
   bar.style.width=r.score+'%';track.append(bar);
@@ -247,10 +256,18 @@ function startTaskEdit(t,snapshot){
 function renderImprovements(){
  if(!improvement)return;
  const snapshot=latestForProject();$('improve-edit').hidden=true;
+ $('improvement-plan').toggleAttribute('data-project',Boolean(snapshot));
  for(const id of ['improve-metrics','improve-board','improve-trend','improve-evidence','improve-comparison'])$(id).replaceChildren();
  $('improve-comparison').append(comparisonGraphic());
  $('improve-report').disabled=!snapshot;$('improve-print').disabled=!snapshot;
- if(!snapshot){$('improve-board').append(reportNode('p','Save your first assessment below to create your improvement plan.'));return}
+ if(!snapshot){
+  const board=$('improve-board');
+  if(historyReadOnly){board.append(reportNode('p','No saved improvement plan.'));return}
+  board.append(reportNode('p','For your first review, name a project such as “Help desk pilot”. Choose a status for each control. Leave “Not assessed” when you still need to check. Save the review to see your tasks here and a decision brief in Decision history.'));
+  const start=reportNode('button','Start first review','secondary');
+  start.type='button';start.onclick=()=>$('project-code').focus();board.append(start);
+  return;
+ }
  const tasks=taskList(snapshot),rows=improvement.rows.filter(r=>r.project_code===snapshot.project_code);
  $('improve-metrics').append(improvementMetrics(snapshot,tasks));$('improve-trend').append(trendGraphic(rows));$('improve-evidence').append(evidenceList(snapshot));
  if(!tasks.length)$('improve-board').append(reportNode('p','No outstanding gaps in the latest reported review. Confirm the supporting evidence before approving deployment.'));
@@ -265,7 +282,7 @@ function renderImprovements(){
    card.append(reportNode('p',(t.prior?.owner_role||'No owner yet')+' · '+(t.prior?.due_date||'No target date'),overdue(t)?'improve-overdue':'fine-print'));
    if(t.state==='done')card.append(reportNode('p','Marked done; still needs reassessment.','fine-print'));
    if(t.prior&&t.prior.snapshot_id!==snapshot.id)card.append(reportNode('p','Carried forward from a previous review.','fine-print'));
-   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.onclick=()=>startTaskEdit(t,snapshot);if(!historyReadOnly)card.append(btn);card.append(taskLink(t.id));lane.append(card);
+   const btn=reportNode('button','Edit task','secondary');btn.type='button';btn.setAttribute('aria-label','Edit task — '+t.title);btn.onclick=()=>startTaskEdit(t,snapshot);if(!historyReadOnly)card.append(btn);card.append(taskLink(t.id));lane.append(card);
   }
   $('improve-board').append(lane);
  }
@@ -285,16 +302,27 @@ async function loadImprovements(rows,account,run){
  }
 }
 $('improve-project').onchange=()=>{if(improvement){$('improve-status').textContent='';renderImprovements()}};
-$('improve-cancel').onclick=()=>{$('improve-edit').hidden=true;$('improve-status').textContent=''};
+function focusTask(id){
+ const card=[...$('improve-board').querySelectorAll('.improve-task')].find(item=>item.dataset.control===id);
+ card?.querySelector('button')?.focus();
+}
+$('improve-cancel').onclick=()=>{$('improve-edit').hidden=true;$('improve-status').textContent='';focusTask($('improve-edit').dataset.control)};
 $('improve-edit').onsubmit=async e=>{
  e.preventDefault();const ctx=improvement,form=$('improve-edit'),save=$('improve-save');if(!ctx||form.hidden)return;
  const x={snapshotId:form.dataset.snapshot,controlId:form.dataset.control,revision:Number(form.dataset.revision),ownerRole:$('improve-owner').value,dueDate:$('improve-due').value,state:$('improve-state').value,evidenceRef:$('improve-ref').value};
- if(x.state==='done'&&(!x.ownerRole.trim()||!x.evidenceRef.trim())){$('improve-status').textContent='Add an owner and an evidence reference before marking work done.';return}
+ if(x.state==='done'&&(!x.ownerRole.trim()||!x.evidenceRef.trim())){
+  $('improve-status').textContent='Add an owner and an evidence reference before marking work done.';
+  $(x.ownerRole.trim()?'improve-ref':'improve-owner').focus();return;
+ }
  save.disabled=true;
  try{
   const r=await api(improvementPath(ctx.account),'POST',x);
   if(improvement!==ctx||ctx.run!==generation||!clerk?.session)return;
-  const a=r.action;ctx.actions=ctx.actions.filter(old=>old.project_code!==a.project_code||old.control_id!==a.control_id);ctx.actions.push(a);renderImprovements();$('improve-status').textContent='Task saved. Your assessment score has not changed.';
+  const a=r.action;ctx.actions=ctx.actions.filter(old=>old.project_code!==a.project_code||old.control_id!==a.control_id);ctx.actions.push(a);
+  if(latestForProject()?.id!==x.snapshotId||(!form.hidden&&form.dataset.control!==x.controlId))return;
+  const editing=!form.hidden;
+  renderImprovements();$('improve-status').textContent='Task saved. Your assessment score has not changed.';
+  if(editing)focusTask(x.controlId);
  }catch(err){if(improvement===ctx&&ctx.run===generation)$('improve-status').textContent=err.message}
  finally{save.disabled=false}
 };
@@ -334,7 +362,7 @@ async function loadSnapshots(account,run){
   const delta=document.createElement('p');delta.textContent=previous?'Change from preceding snapshot: '+(r.score-previous.score>=0?'+':'')+(r.score-previous.score)+' percentage points':'Initial recorded snapshot';
   const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Control status and record reference';detail.append(summary);
   const body=document.createElement('p');body.textContent=controlNames.map(([id])=>id+': '+r.controls[id]).join(' · ')+' | '+r.methodology+' | '+r.id;detail.append(body);
-  const brief=decisionReport(r,previous);const expanded=reportNode('details',undefined,'decision-details');expanded.open=i===0;expanded.append(reportNode('summary','Decision brief & action plan'),brief);const exportButton=reportNode('button','Download decision brief','secondary');exportButton.type='button';exportButton.onclick=()=>downloadDecision(r,brief);card.append(h,p,delta,expanded,exportButton,detail);container.insertBefore(card,heading.nextSibling);
+  const brief=decisionReport(r,previous);const expanded=reportNode('details',undefined,'decision-details');expanded.open=i===0;expanded.append(reportNode('summary','Decision brief & action plan'),brief);const exportButton=reportNode('button','Download decision brief','secondary');exportButton.type='button';exportButton.setAttribute('aria-label','Download decision brief — '+h.textContent+' · review '+(rows.length-i));exportButton.onclick=()=>downloadDecision(r,brief);card.append(h,p,delta,expanded,exportButton,detail);container.insertBefore(card,heading.nextSibling);
  }
  if(!rows.length){const p=document.createElement('p');p.textContent='No snapshots saved yet.';container.append(p)}
  $('snapshot-save').disabled=rows.length>=100;
@@ -349,27 +377,81 @@ $('snapshot-form').onsubmit=async e=>{
 };
 
 
+let pilotOfferVersion=null;
+function clearSeller(){
+ pilotOfferVersion=null;
+ $('pilot-seller').textContent='';
+ $('billing-terms').hidden=true;
+ $('checkout-start').hidden=true;
+}
 function clearBilling(){
- $('billing-overview').textContent='Unavailable';$('billing').hidden=true;$('checkout-start').hidden=true;$('portal-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
+ clearSeller();
+ $('billing-overview').textContent='Unavailable';$('billing').hidden=true;$('portal-start').hidden=true;$('checkout-start').disabled=false;$('billing-status').textContent='';$('purchase-history').replaceChildren();
 }
 async function loadBilling(account,run){
  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout');
  if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!==billingMode)return;
- $('billing-overview').textContent=billingMode==='live'?(r.enabled?'Pilot sales ready':'Sales paused'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=r.canCheckout!==true;$('portal-start').hidden=r.canPortal!==true;
+ const eligible=r.enabled===true&&r.canCheckout===true;
+ $('billing-overview').textContent=billingMode==='live'?(eligible?'Checkout available':r.status==='paid'?'Purchase recorded':'Checkout unavailable'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=true;$('portal-start').hidden=r.canPortal!==true;
+ if(r.canCheckout===true){
+  const seller=r.seller;
+  const missingSeller=billingMode==='live'&&(![seller?.name,seller?.contact].every(s=>typeof s==='string'&&s.trim())||
+   typeof seller?.version!=='string'||!/^[0-9a-f]{64}$/.test(seller.version));
+  if(missingSeller||r.enabled!==true||r.sku!=='assurance-professional'||r.amount!==14900||r.currency!=='cad'||!['not_started','reserved','checkout_pending'].includes(r.status)){
+   $('billing-overview').textContent='Unavailable';
+   $('billing-status').textContent='Purchase terms could not be verified. Checkout is unavailable.';
+   return;
+  }
+  if(billingMode==='live'){
+   $('pilot-seller').textContent='Sold by '+seller.name+' · '+seller.contact;
+   pilotOfferVersion=seller.version;
+  }
+  $('billing-terms').hidden=false;
+  $('checkout-start').hidden=false;
+ }
  const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
- $('billing-status').textContent=(billingMode==='live'?(r.enabled?'Pilot checkout available. ':'New sales paused. '):(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
+ const availability=eligible?'Pilot checkout available. ':r.status==='paid'?'':'Checkout is unavailable for this workspace. ';
+ $('billing-status').textContent=(billingMode==='live'?availability:(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
  $('purchase-history').replaceChildren();
- if(r.purchase){const p=document.createElement('p');p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);$('purchase-history').append(p)}
+ if(r.purchase){
+  const p=document.createElement('p');
+  p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);
+  $('purchase-history').append(p);
+  if(r.canReceipt===true&&Number.isSafeInteger(r.purchase.fulfilledAt)){
+   const button=document.createElement('button');
+   button.type='button';button.className='secondary';
+   button.textContent=billingMode==='live'?'View receipt on Stripe':'View test receipt on Stripe';
+   button.onclick=async()=>{
+    button.disabled=true;
+    try{
+     const receipt=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-receipt','POST');
+     if(run!==generation||!clerk?.session||$('account').value!==account)return;
+     const url=new URL(receipt.url);
+     if(receipt.mode!==billingMode||url.origin!=='https://pay.stripe.com'||url.username||url.password||!/^\/receipts\/.+/.test(url.pathname))throw Error();
+     location.assign(url.href);
+    }catch{
+     if(run===generation)$('billing-status').textContent='Receipt unavailable. Refresh purchase status or contact support. Do not pay again.';
+    }finally{button.disabled=false}
+   };
+   $('purchase-history').append(button);
+  }
+ }
 }
 $('billing-refresh').onclick=()=>productAccess().catch(()=>status('Unable to refresh purchase status.'));
 $('checkout-start').onclick=async()=>{
  const account=$('account').value,run=generation,b=$('checkout-start');b.disabled=true;
  try{
-  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout','POST');
+  if(billingMode==='live'&&!pilotOfferVersion)return;
+  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout','POST',undefined,pilotOfferVersion);
   if(run!==generation||!clerk?.session)return;
   const u=new URL(r.url);if(r.mode!==billingMode||u.origin!=='https://checkout.stripe.com'||u.username||u.password)throw Error('Invalid checkout destination.');
   location.assign(u.href);
- }catch(e){if(run===generation)$('billing-status').textContent=e.message}
+ }catch(e){
+  if(run===generation){
+   if(billingMode==='live')clearSeller();
+   $('billing-status').textContent=e.message;
+  }
+ }
  finally{if(run===generation)b.disabled=false}
 };
 
@@ -380,7 +462,10 @@ function clearPrivacy(){
 $('workspace-export').onclick=async()=>{
  const account=$('account').value,run=generation;
  try{const value=await api('/api/accounts/'+encodeURIComponent(account)+'/workspace-export');
-  if(run!==generation||!clerk?.session)return;
+  if(run!==generation||!clerk?.session||account!==$('account').value)return;
+  const sections=['snapshots','entitlements','improvementActions','privacyRequests',billingMode==='live'?'purchases':'testPurchases'];
+  if(value?.workspace!==account||value.schema!=='efficiency-labs-workspace-export-v1'||sections.some(key=>!Array.isArray(value[key])))
+   throw Error('The workspace export could not be verified. Refresh and try again.');
   const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download='efficiency-labs-workspace.json';a.click();URL.revokeObjectURL(u);
   $('privacy-status').textContent='Workspace export prepared.';
@@ -404,15 +489,33 @@ $('portal-start').onclick=async()=>{
 };
 
 
-function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
+let operationsRequest=0;
+function clearOperations(){operationsRequest++;$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
 async function loadOperations(){
- const active=clerk?.session?.id;
- try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active||r.mode!==(billingMode==='live'?'production':'staging'))return;
- const names={active_accounts:'Active workspaces',...(billingMode==='live'?{pilot_orders:'Pilot orders'}:{test_orders:'Test orders'}),fulfilled_orders:billingMode==='live'?'Fulfilled pilot orders':'Fulfilled test orders',payment_holds:'Payment holds',deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
+ const active=clerk?.session?.id,request=++operationsRequest;
  $('operations-metrics').replaceChildren();
- for(const [key,label] of Object.entries(names)){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable';card.append(h,p);$('operations-metrics').append(card)}
+ $('operator-notice').textContent='Checking current settings and counts…';
+ try{const r=await api('/api/operations/summary');if(request!==operationsRequest||!active||clerk?.session?.id!==active)return;
+ if(r.mode!==(billingMode==='live'?'production':'staging'))return clearOperations();
+ const names={active_accounts:'Active workspaces',...(billingMode==='live'?{pilot_orders:'Pilot orders'}:{test_orders:'Test orders'}),fulfilled_orders:billingMode==='live'?'Fulfilled pilot orders':'Fulfilled test orders',payment_holds:'Payment holds',
+ overdue_checkouts:'Unfulfilled checkouts after 1 hour without a hold',payment_exceptions:'Workspaces with payment record mismatches',
+ deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
+ const metric=(label,value)=>{const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=value;card.append(h,p);$('operations-metrics').append(card)};
+ const live=billingMode==='live',checkout=r.controls?.checkout,webhook=r.controls?.webhook;
+ if(live){
+  metric('New checkout switch',checkout==='on'?'On':checkout==='off'?'Off':'Unconfirmed');
+  metric('Signed Stripe webhook',webhook==='configured'?'Configured':webhook==='off'?'Off':'Incomplete');
+ }
+ for(const [key,label] of Object.entries(names))metric(label,Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable');
+ const review=r.summary?.payment_exceptions,overdue=r.summary?.overdue_checkouts;
+ const note=$('operator-notice');
+ if(![review,overdue].every(n=>Number.isSafeInteger(n)&&n>=0))note.textContent='Payment checks unavailable. Verify records before making any changes.';
+ else if(review>0)note.textContent='Escalate payment mismatches immediately. Reconcile Stripe events and workspace access before retrying.';
+ else if(live&&(webhook!=='configured'||!['on','off'].includes(checkout)))note.textContent='Verify the sales switch and signed event configuration with the owner. Check refund and dispute delivery in Stripe.';
+ else if(overdue>0)note.textContent='Review outstanding orders in Stripe before retrying. Preserve the original orders.';
+ else note.textContent=live?'Worker settings only. Check existing sessions, event delivery and payouts in Stripe.':'Aggregate counts only. Test payments are not revenue.';
  $('operations').hidden=false;syncNavigation();
- }catch{if(clerk?.session?.id===active)clearOperations()}
+ }catch{if(request===operationsRequest&&clerk?.session?.id===active)clearOperations()}
 }
 $('operations-refresh').onclick=()=>loadOperations();
 
@@ -442,7 +545,7 @@ window.addEventListener('pagehide',clearWorkspace);
 window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccounts().catch(()=>status('Session must be verified again.'));loadOperations()}});
 (async()=>{
  try{
-  const res=await fetch('/api/config',{cache:'no-store',credentials:'omit',redirect:'error'});
+  const res=await fetch('/api/config',{cache:'no-store',mode:'same-origin',credentials:accountCredentials,redirect:'error'});
   if(!res.ok)throw Error();const cfg=await res.json();
   if(!cfg.enabled){status('Customer accounts are not activated in this preview.');return}
   const issuer=new URL(cfg.issuer),key=cfg.publishableKey;
@@ -450,11 +553,13 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccou
   const prefix=billingMode==='live'?'pk_live_':'pk_test_';
   if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$/,'')!==issuer.host)throw Error();
   if(billingMode==='live'){
-   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='Assurance Professional · CAD $149 once for 12 months. No automatic renewal. After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
+   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
   }
-  await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js');
-  await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key);
-  clerk=window.Clerk;await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  const pins=cfg.integrity;
+  if(pins!==undefined&&![pins?.ui,pins?.js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))throw Error();
+  await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js',null,pins?.ui);
+  await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key,pins?.js);
+  clerk=window.Clerk;await clerk.load({telemetry:false,ui:{ClerkUI:window.__internal_ClerkUICtor}});
   clerk.addListener(()=>changed().catch(()=>status('Unable to initialize the session.')),{skipInitialEmit:true});
   await changed();
  }catch{clearWorkspace();status('Customer accounts are unavailable. No purchase or account data has been submitted.')}

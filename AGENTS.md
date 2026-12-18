@@ -1,0 +1,13 @@
+# Efficiency Labs engineering
+
+- Work in this dedicated Codex session on launch-policy-review, draft PR #2 into unified-studio. Hourly assurance is read-only. Inspect status, upstream, PR head, deployment triggers and affected criteria before changing anything. Preserve unrelated changes, staging copies and owner decisions.
+- Read COMMERCIALISATION.md, commercial/LAUNCH.md, commercial/LAUNCH_OPERATIONS.md and commercial/ACCEPTANCE.md. Later explicit approvals supersede earlier proposals. Keep personal details, credentials, receipts and customer records out of source and logs.
+- Preserve free tools, AuditPilot preview, existing products, branding and data. Professional is CAD149 once for 12 months with no renewal. No payments, communications, erasure, expenses, production changes or deployment without explicit authorization. Never enable retention processing from tests. Use disposable fixtures and local Wrangler only.
+- For each criterion implement a cohesive change, run applicable baseline and regression tests, inspect the complete diff and commit validated files only. Check GitHub and external Workers Builds before pushing. Only push the explicit development ref without force or tags when safe and authorized. Never merge. Cloudflare inspection is GET only. Show the complete operation and endpoints before requesting access.
+- Verify remote SHA, same-commit checks, asset hashes and acceptance evidence. Update commercial/ACCEPTANCE.md. Local work, synthetic checks and owner reports have distinct scopes. Complete requires tested implementation, recorded evidence and remote availability. If blocked, continue independent work. Report owner decisions, owner-only actions, completed engineering and remaining gates separately.
+
+## Standing autonomous execution policy
+
+- After context compaction or a session restart, reread this file and the launch registers above. Resume the existing commercial launch goal from the verified branch and acceptance evidence. Preserve later owner instructions and the read-only hourly assurance exception.
+- Routine development, debugging, testing, dependency verification, documentation, commits and safe pushes to launch-policy-review are authorized. Work through mandatory requirements in dependency order. Do not ask whether to proceed, stop at milestones, repeat completed work or add unrelated enhancements.
+- Investigate safe alternatives when blocked, record the specific dependency and continue all independent work. Request owner approval only for actions outside this authorization, including production deployment, merges, expenses, credential changes, customer data changes and real payments. All deployment, communication, retention and branch safeguards above remain in force.

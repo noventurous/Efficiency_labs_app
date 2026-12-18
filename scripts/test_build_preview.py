@@ -1,13 +1,21 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
+from build_preview import verified_notice,build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
 import os
 candidate=os.environ.get('COMPILED_GUIDE_DIR')
 media=os.environ.get('LOCAL_MEDIA_DIR')
 root=build(candidate,media)
 files={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
-assert files==set(PUBLIC)|{".nojekyll"}|(set(COMPILED_EXTRA) if candidate else set())|(set(MEDIA_EXTRA) if media else set())
+assert files==set(PUBLIC)|{".nojekyll","field-guide.css"}|(set(COMPILED_EXTRA)|{"demo-app.js"} if candidate else set())|(set(MEDIA_EXTRA) if media else set())
+for page,css in [("demo","demo"),("readiness","readiness"),("field-guide-full","field-guide")]:
+    html=(root/(page+".html")).read_text()
+    assert f'href="{css}.css"' in html and (root/(css+".css")).stat().st_size>10000
+if candidate:
+    demo=(root/"demo.html").read_text()
+    assert "unpkg.com" not in demo and "text/babel" not in demo and 'src="demo-app.js"' in demo
+for page in root.rglob("*.html"):
+    assert "cdn.tailwindcss.com" not in page.read_text(),page
 assert not any(n.startswith(("commercial/",".github/","scripts/")) or (n.endswith((".cjs",".mjs",".sql",".md")) and n not in MEDIA_EXTRA) for n in files)
 assert (root/"auditpilot/config.js").read_text().count("STRIPE_")==4
 assert "buy.stripe.com/" not in (root/"auditpilot/config.js").read_text()
@@ -79,7 +87,17 @@ if media:
     config=(root/"auditpilot/config.js").read_text()
     assert "https://cdn.jsdelivr.net/" not in config
     assert "./vendor/ocr/ocr-module.js" in config and "./vendor/pdf-module.js" in config
-    assert (root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").is_file()
+    sources=Path(__file__).resolve().parent.parent/"commercial/auditpilot-build"
+    notice=(root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").read_bytes()
+    assert notice==verified_notice(sources)
+    assert b"Independent JPEG Group" in notice and b"tessdata_best-LICENSE" in notice
+    with tempfile.TemporaryDirectory() as tmp:
+        altered=Path(tmp)
+        shutil.copyfile(sources/"notice-sources.json",altered/"notice-sources.json")
+        (altered/"THIRD_PARTY_NOTICE.txt").write_bytes(notice[:-1])
+        try: verified_notice(altered)
+        except RuntimeError as exc: assert "attribution hash mismatch" in str(exc)
+        else: raise AssertionError("Accepted altered notice")
     with tempfile.TemporaryDirectory() as tmp:
         altered=Path(tmp)/"media"
         shutil.copytree(media,altered)

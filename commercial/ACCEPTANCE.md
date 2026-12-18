@@ -1,0 +1,411 @@
+# Launch evidence register
+
+COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The following register tracks dependencies and current scope. Local means tested but unpublished. Open includes partial implementation. Baseline B is 4e388389dbcf1248b7f1a2c27871818770ceace1. See BASELINE.md for test and run references. No production acceptance is implied.
+
+## Launch decision
+
+**Hold public release and paid sales as of December 18, 2026.** The target is a limited Assurance Professional cohort. Keep free tools and the AuditPilot preview available as they are. [One owner queue](LAUNCH.md#owner-action-queue) supersedes earlier handoffs. The original index and the evidence below preserve historical scope.
+
+Of the 24 open original criteria, 11 need engineering or acceptance evidence and 13 require owner intervention. Each has one primary classification. **Mandatory before launch** covers work engineering must validate against the authorized candidate. **Requires owner intervention** identifies a prerequisite that needs private access, a business decision or explicit authority. Both block the affected release stage. **Deferrable until after launch** applies only to the portions listed below. No original mandatory gate is waived.
+
+| Criterion | Classification | Remaining evidence |
+|---|---|---|
+| B05 | Mandatory before launch | Two identities on the isolated Worker, membership revocation and protected reads and writes denied after refund. |
+| B06 | Mandatory before launch | Paid fixture, action persistence, reports, learning links, expiry and UI refresh after revocation on the candidate. |
+| B08 | Mandatory before launch | Recovery, owner export and privacy request review, including hold, notice and provider handling. |
+| C01 | Requires owner intervention | Offer and price approved. Record actual value versus the free tools with the E04 pilot. |
+| C02 | Mandatory before launch | Match the existing live product, price and restricted cohort to the reviewed configuration. Keep checkout paused. |
+| C03 | Mandatory before launch | Verify the dedicated signed endpoint, event binding, replay and rejection on an authorized target. |
+| C04 | Mandatory before launch | Verify one-time expiry, refund, dispute and late-event handling. Preserve revoked access through a sales pause. |
+| C05 | Mandatory before launch | Confirm owner purchase history, receipt access and safe portal configuration for the offered billing flow. |
+| C06 | Mandatory before launch | Reconcile cancellation, expiry, failure, duplicate and out-of-order events. Verify the existing refund denial without another charge. |
+| C07 | Requires owner intervention | Live account, tax treatment, legacy destinations, receipts, refund handling and payout reconciliation. |
+| D01 | Requires owner intervention | Confirm provider agreements, processing countries and purposes. Engineering must verify authenticated network flows and retention boundaries. |
+| D02 | Mandatory before launch | Review managed identity scripts, session controls, dependency findings, CSP, endpoint isolation, edge protection and read/write limits. |
+| D03 | Requires owner intervention | Approved wording stands. Clear seller/contact disclosures, licensing and publication. |
+| D04 | Requires owner intervention | Resolve municipal outcome, seller obligations, jurisdictions, tax and accounting. Preserve the registration decision. |
+| D05 | Requires owner intervention | Approve loss and recovery targets, protected export and timed isolated restore. Reconcile restored holds and grants. |
+| D06 | Requires owner intervention | Confirm staffed coverage and exercise the existing playbook against approved internal targets. |
+| D07 | Mandatory before launch | Verify designated operator access, non-operator denial and exception handling on the isolated target. |
+| D08 | Requires owner intervention | Select error, quota and budget thresholds, alert recipients and log handling. Verify alerts and incident recovery without customer data. |
+| E01 | Mandatory before launch | Finish accessibility, mobile and desktop acceptance, onboarding and independent methodology review. |
+| E02 | Requires owner intervention | [Isolated acceptance](#isolated-acceptance-boundary) is prepared locally. The fixture D1 is absent, Access setup is pending and no deployment is approved. |
+| E03 | Requires owner intervention | Approve the free beta after privacy, licensing and security clearance. Collect genuine activation and support evidence. |
+| E04 | Requires owner intervention | Approve audience and recruitment. Observe willingness to pay without sending invitations or collecting payments here. |
+| E05 | Requires owner intervention | [Production D1 has migrations 0001–0008](#production-d1-migration-gap). Protect recovery first. Separately authorize changes, release, one transaction, lifecycle, rollback and settlement acceptance. |
+| E06 | Requires owner intervention | Approve the limited cohort after E05. Record the launch decision, reconcile first transactions and monitor the cohort before expanding. |
+
+### Existing supporting evidence
+
+| Scope | Classification | Dependency |
+|---|---|---|
+| V05 | Requires owner intervention | **Private Clerk pairing and count passed** per owner. Only the protected environment remains unverified. Its last run used older code. |
+| L01, V03 | Requires owner intervention | Clear the third-party notices and approved policy publication under D03. |
+| V02 | Mandatory before launch | Managed identity runtime and authenticated traffic under D01 and D02. |
+| V04 | Requires owner intervention | Operator coverage and timed exercise under D06. |
+| R01–R05, B08a | Mandatory before launch | Calendar, clearance, invalidation and export logic have PR evidence. Verify operational use under B08 and D05. No automatic erasure or live notice. |
+| V01, V06 | Mandatory before launch | Verify each changed release archive against the actual checkout. Reuse passing evidence for identical inputs. |
+| P00 | Requires owner intervention | The Pages guard exists on the PR only. Keep main frozen. Review legacy Pages and the [December 18 main deployment trigger](INFRASTRUCTURE.md#december-18-build-change) together. |
+| P01 | Mandatory before launch | Existing development exclusion applies only to this branch. Check external triggers before pushing and whenever deployment configuration changes. |
+
+### Deferrable until after launch
+
+| Scope | Reason |
+|---|---|
+| C02, C04, C05 · recurring billing, subscription portal operations and other paid SKUs | Professional is a single payment for 12 months. Preserve legacy subscriptions and verify their dependencies before changing anything. |
+| D06, D08 · public SLA, marketing analytics and automated CRM | Use the internal support targets, minimal operational monitoring and consent-aware beta evidence. |
+| E06 · wider rollout and long-term cohort analysis | First-cohort authorization, initial reconciliation and monitoring are required. Expansion needs a later decision. |
+| Previously deferred enterprise, mobile, raw receipt storage, paid AI and accounting integrations | Outside the approved offer. No additional launch criteria. |
+
+## Supporting evidence register
+
+| ID | Scope | Status | Dependency | Evidence / commit |
+|---|---|---|---|---|
+| P00 | Manual main-only Pages job | Remote PR only | Adoption on main by owner | b1b4522, test_publishing.py and test_build_preview.py passed |
+| P01 | External publishing boundary | Verified for launch-policy-review | Existing branch and trigger identities | [Infrastructure register](INFRASTRUCTURE.md), pre/post GET comparison and GitHub checks at 699ec86. |
+| R01 | Free and refunded calendar review | Remote review logic | B08, migrations 0009 and 0010 | 7753002, npm test --prefix commercial, python3 commercial/test_schema.py and node --experimental-sqlite commercial/test-live-pilot.mjs passed. No remote migration. |
+| R02 | Notice and hold review | Remote classification only | R01, D01 | 7753002, test-retention and test-api passed for renewed activity, late delivery, holds and dispute precedence. Evidence intake, delivery, export and erasure remain closed. |
+| R03 | Invalidate stale notices after ownership, privacy or hold changes | Verified on PR b4929db | R02, migration 0011 | See the notice guard tests below. No delivery or erasure capability. |
+| B08a | Consistent owner workspace export | Verified on PR 6738ca4 | B08, R02 | See export checks below. External provider records remain outside this export. |
+| L01 | OCR and WASM provenance | Review required | D03, upstream notices | [Source and binary comparison](#ocr-library-attribution) complete for the inspected inputs. Distribution clearance pending. |
+| V01 | Independently verify baseline artifact | Verified for B | B02 | Run 49865937070, artifact 17029854289, merge c6ca93a3fd2b6d1bfb512f2ca132ba9762c7e0da. All 75 SHA-256 entries equal local combined dist and archive. Repeat for every new candidate. |
+| V02 | Runtime dependencies | Open | D02 | Built pages use static CSS. The raw Guide compiler input retains a CDN tag. Optional paired integrity checks d06dd6f. Managed Clerk review remains open. |
+| V03 | Approved policy links | Open | D03 | Approved wording. V03a checks links in the candidate. Publication withheld. |
+| V04 | Support exercises | Open | D06 | V04a offline checklist. Operator coverage and capacity remain open. |
+| V05 | Staging connectivity | Private pass, protected job pending | B04, authorized integration | See [corrected preflight](#corrected-staging-preflight). The prior 403 is historical. |
+
+## Release verifier V06
+
+Remote archive verification passed at 699ec86. Depends on V01, L01 and B02. Run `python3 scripts/verify_release.py ARCHIVE COMBINED_DIST CHECKOUT_SHA` using the PR merge SHA for pull requests. The implementation commit is the one introducing scripts/verify_release.py. Verified artifact 17029854289 against the original combined build, 75/75. In-memory alterations rejected 7/7 (duplicate, unexpected traversal path, omitted file, modified bytes, symlink, wrong SHA and manifest mismatch). See the execution record below.
+
+V03 and V02 have partial verification in V06. Both home and customer policy links exist. The combined guide excludes the Tailwind CDN. Only generated output is intended to be served. L01 checks approved OCR bytes including model, WASM and package licenses. This cannot establish downstream notice sufficiency or legal clearance.
+
+## Original criteria index
+
+Scope and historical test evidence are in the corresponding numbered entries of COMMERCIALISATION.md at B. Status below preserves their stated scope. Production and human acceptance require separate evidence.
+
+| ID | Status | Dependency | Reference |
+|---|---|---|---|
+| A01 | Historical pass | Original assets | B / A01 |
+| A02 | Historical pass | Original assets | B / A02 |
+| A03 | Historical pass | Original assets | B / A03 |
+| A04 | Historical pass | Original assets | B / A04 |
+| A05 | Historical pass | Original assets | B / A05 |
+| A06 | Historical pass | Original assets | B / A06 |
+| B01 | Historical pass | A01–A06 | B / B01 |
+| B02 | Historical pass | A01–A06 | B / B02 |
+| B03 | Historical pass | A01–A06 | B / B03 |
+| B04 | Historical pass | A01–A06 | B / B04 |
+| B05 | Open | A01–A06 | B / B05 |
+| B06 | Open | A01–A06 | B / B06 |
+| B07 | Historical pass | A01–A06 | B / B07 |
+| B08 | Open | A01–A06 | B / B08 |
+| C01 | Open | B01, B05–B08 | B / C01 |
+| C02 | Open | B01, B05–B08 | B / C02 |
+| C03 | Open | B01, B05–B08 | B / C03 |
+| C04 | Open | B01, B05–B08 | B / C04 |
+| C05 | Open | B01, B05–B08 | B / C05 |
+| C06 | Open | B01, B05–B08 | B / C06 |
+| C07 | Open | B01, B05–B08 | B / C07 |
+| D01 | Open | Privacy and operations review | B / D01 |
+| D02 | Open | Privacy and operations review | B / D02 |
+| D03 | Open | Privacy and operations review | B / D03 |
+| D04 | Open | Privacy and operations review | B / D04 |
+| D05 | Open | Privacy and operations review | B / D05 |
+| D06 | Open | Privacy and operations review | B / D06 |
+| D07 | Open | Privacy and operations review | B / D07 |
+| D08 | Open | Privacy and operations review | B / D08 |
+| E01 | Open | B, C and D gates by release scope | B / E01 |
+| E02 | Open | B, C and D gates by release scope | B / E02 |
+| E03 | Open | B, C and D gates by release scope | B / E03 |
+| E04 | Open | B, C and D gates by release scope | B / E04 |
+| E05 | Open | B, C and D gates by release scope | B / E05 |
+| E06 | Open | B, C and D gates by release scope | B / E06 |
+
+## PR 2 synchronization evidence, 2026-12-17
+
+Five commits after 4e38838 through 699ec8659c3ba400d92520cce0137082ff9ac356 on launch-policy-review, draft against unified-studio. Successful runs at this head were Studio 50141510768, browser review 50141510824, guide 50141510805, runtime 50141511012 and consolidated release 50141510843. Verified artifact 17157087761 against merge 0915ec91f88d30f8d3fc37551737e505c7a11773, archive SHA-256 bf4b2d79fc6f45b59a7321070f577e73011098d432a7e56e28dfaeed20c19a2b and 75/75 local combined files using scripts/verify_release.py. No production acceptance or permission to send notices, erase data, deploy or enable billing.
+
+L01 follow-up 0a99154d57a263a24c492bffa0a38d795d921971. Verified ten local inputs, rejected one mutated model and reproduced approved-evidence.json exactly. The compressed and decoded English model matched the [integerized distributor file](https://github.com/naptha/tessdata/blob/806cd9adc8c6e8abc11c782db1818c990576bebc/4.0.0_best_int/eng.traineddata.gz). The original [floating-point source](https://github.com/tesseract-ocr/tessdata_best/tree/e12c65a915945e4c28e237a9b52bc4a8f39a0cec) differs. The [core license](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/LICENSE) matched the installed copy. Conversion reproducibility and bundled attribution obligations remain open.
+
+Isolated regression with pinned dependencies passed PDF export and synthetic OCR with zero external media requests.
+
+```bash
+python3 scripts/build_preview.py
+AUDITPILOT_LOCAL_OCR=1 node commercial/auditpilot-build/build.mjs
+python3 -c 'import json,pathlib; p=pathlib.Path("commercial/auditpilot-build"); assert json.loads((p/"approved-evidence.json").read_text()) == json.loads((p/"candidate-evidence.json").read_text())'
+AUDITPILOT_LOCAL_PDF=1 AUDITPILOT_LOCAL_OCR=1 AUDITPILOT_NETLOG="$PWD/net.json" node auditpilot-media.test.cjs
+python3 scripts/summarize_media_netlog.py "$PWD/net.json" "$PWD/summary.json" --offline-media
+```
+
+## R03 — notice guard tests
+
+Migration 0011 and the matching Worker must be reviewed together. Repeated clearance cannot reuse a notice dated on or before the invalidation time. Old evidence with no bound active owner cannot reach final manual review. Before considering a remote rollout, verify migrations 0009–0011 on a protected copy. Do not enable tracking until the view is available. No backfill, operator writes, delivery or deletion were performed on a remote system.
+
+The in-memory tests exercise a mismatched owner and eight state changes (legal hold, dispute, failed delivery, owner revocation, role change, identity change, suspension and privacy review). The old notice stays invalid and a fresh one requires another 30 days. A disposable Wrangler D1 applied 11 migrations with zero review rows and zero enabled products.
+
+```bash
+node --experimental-sqlite commercial/test-retention.mjs
+node --experimental-sqlite commercial/test-api.mjs
+node --experimental-sqlite commercial/test-live-pilot.mjs
+python3 commercial/test_schema.py
+state=$(mktemp -d)
+node_modules/.bin/wrangler d1 migrations apply DB --local --config wrangler.local.json --persist-to "$state"
+node_modules/.bin/wrangler d1 execute DB --command 'SELECT (SELECT COUNT(*) FROM d1_migrations) AS migrations, (SELECT COUNT(*) FROM retention_review_v3) AS reviews, SUM(enabled) AS enabled FROM products' --json --local --config wrangler.local.json --persist-to "$state"
+```
+
+### R03 remote checks
+
+Head b4929dbb60de300c1d93007d2382cc2dac8d6ed7 passed Studio 50145151600, guide 50145151767, runtime 50145151622, browser review 50145151630 and combined 50145151545. Independent verification of artifact 17156798455 matched the GitHub ZIP digest, merge 781a3c986f9a688a482db66761aca73f9b4790e1 and 75/75 local files. No remote schema change.
+
+### B08a export checks
+
+The owner export checks section counts in a single D1 batch. No partial success if results are missing. The browser rejects an unexpected workspace, schema or missing section. The export excludes provider-side identity, payment records and browser-local data. No deletion follows a download.
+
+- `node --experimental-sqlite commercial/test-api.mjs` passed with 1,001 additional synthetic entitlements and an intentionally shortened result. The latter returned 503 without a partial body.
+- `node --experimental-sqlite commercial/test-live-pilot.mjs` passed with a synthetic refunded account, paid records retained and outsider access denied.
+- `node --check customer.js` and `node customer-browser.test.cjs` passed, including wrong-workspace and missing-section rejection.
+- Combined build passed the guide and media tamper checks with 75 public files. Actual staging acceptance remains open.
+
+### B08a remote checks
+
+PR head 6738ca403d571b64ea964374fad4b33429db6fa8 passed Studio 50145669989, guide 50145670283, runtime 50145670458, browser 50145670163 and consolidated 50145670033. Verified artifact 17158847110, GitHub archive digest, merge 2ecb1efc2000a5264a01018c8ff2533deecdd27e and all 75 local files. No live payment or customer export performed.
+
+### L01a notice integrity — local candidate checks
+
+Depends on L01. The existing public notice now carries the tessdata_best license and nine native dependency notice sections covering eight components. See auditpilot-build/notice-sources.json for source revisions, raw SHA-256 values, included sections and text hashes after whitespace normalization. The [core build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build.sh) and its [submodules](https://github.com/naptha/tesseract.js-core/tree/027867a5ab2e2e5b3736757b199b39e07706cf99/third_party) establish build inputs. Exact linkage and distribution clearance remain open. OpenLibm is recorded as pending because its copyright text includes personal contact details. Do not publish this development candidate.
+
+Combined build and loopback Worker tests passed with COMPILED_GUIDE_DIR and LOCAL_MEDIA_DIR set as in BASELINE.md. Verified all 21 existing media hashes, rejected a shortened notice, verified served notice SHA-256 b3af1f1a76e39fe0088277ee00d1853b916f4e590a0cf79724bfeb06f399d955 and confirmed HTTP 404 for the source manifest. Compared all 75 files with B08a. Only the public notice changed.
+
+### L01a remote checks
+
+0e6484f2c85022d9fc929cd9af273380db77bff6 passed Studio 50146420919, guide 50146420549, runtime 50146422332, browser 50146420775 and consolidated 50146420665. Artifact 17159113781 matched its GitHub ZIP digest, merge 9f2d9f6873304bc0b0ad2432e332d9e6e80cdc49 and all 75 local files. This verifies notice packaging only.
+
+### V02a static CSS and demo script integrity
+
+Depends on V02 and the reviewed Guide lock. Default and combined preview tests found zero Tailwind Play CDN references in generated pages. The original Guide input is preserved for byte-for-byte source verification. Default preview uses the approved Guide CSS. Demo and readiness CSS are generated using the original palettes and locked Tailwind 3.4.17. Removed stray Markdown fences from readiness.html. All three demo CDN assets matched the locked React, React DOM and Babel bytes. Browser tests fulfill these requests from local npm files with other external requests blocked.
+
+- `node commercial/guide-build/static-css.mjs` and `python3 scripts/check_browser_dependencies.py` passed.
+- `python3 scripts/test_build_preview.py` passed for default and combined builds. Two added stylesheets bring the combined candidate to 77 files.
+- `node static-styles.test.cjs` passed at 390 and 1280 pixels after correcting an assertion to include the displayed step number.
+- `GUIDE_CANDIDATE=1 GUIDE_TEST_ROOT=dist GUIDE_CSP_ENFORCE=1 node guide-browser.test.cjs` and combined `python3 scripts/test_local_worker.py` passed with all six guide modules and exports.
+
+V02a remote evidence for `83e39fff227b54cfa769b1175e4fcdb04ceb0819` on draft PR #2 passed all five workflows (50147530814, 50147530824, 50147530663, 50147530709, 50147530817). Verified the GitHub digest of artifact 17158858706 from merge candidate `b57e7fd243f0e5500d5cc86b711e688897f12932` and matched 77 of 77 files locally.
+
+### V02b managed identity script integrity (partial)
+
+Depends on V02 and D02. Paired optional SHA-384 checks cover the two issuer scripts. No tenant configuration changed. Actual tenant bytes, upgrade procedures, transitive dependencies and sign-in recovery remain open.
+
+- `node commercial/test-api.mjs` passed with four invalid configurations, a valid pair and the existing unconfigured case.
+- `node customer-browser.test.cjs` passed in Chromium with managed and pinned fixtures. A partial pair requested zero scripts. UI and SDK mismatches stopped after one and two requests respectively. Neither loaded the SDK successfully.
+- `node commercial/test-live-pilot.mjs` passed using synthetic providers. Combined `python3 scripts/test_build_preview.py` passed with 77 files.
+
+V02b remote evidence for `d06dd6fb690cba8d4381e13f26548aedde6c0624` passed five workflows (50148249850, 50148249970, 50148249917, 50148249959, 50148249945). Verified GitHub digest for artifact 17159996490 from merge candidate `91385230e2dfabd2f26e4c0778ff69acb1fa7512` and matched 77 of 77 files locally.
+
+### V03a customer policy navigation
+
+Depends on V03 and D03. In the combined build, `node policy-browser.test.cjs` passed four round trips from Home and Account at 390 and 1280 pixels. Checks cover nine headings, refund, privacy, retention and support topics, visible contact text matching its email link and return navigation. External requests blocked. No email sent or policy published. Added to the existing PR candidate workflow. `python3 scripts/test_publishing.py` passed.
+
+V03a verified on PR #2 at `54cfccadfb70b4a37cb3c6a9b87a614ad91765d6`. All nine checks passed. Run 50148634776 artifact 17158359432 matched all 77 local files.
+
+### V04a offline support checklist
+
+Depends on D06 and the approved internal targets. Synthetic scope only. Run `node commercial/test-support.mjs` and `npm test --prefix commercial`. Seven categories and four invalid inputs exercise triage, scope checks and escalation instructions. Real inbox handling, staffing, response times and operational sign-off remain open.
+
+V04a verified on PR #2 at f26632d. Nine GitHub checks passed. Run 50196107871 artifact 17181926609 matched 77 local files. Operational capacity remains open.
+
+### R04 withdrawn notice replay
+
+Depends on R03 and migration 0012. Reproduced final manual review after withdrawing and replaying a verified timestamp. The withdrawal now invalidates that timestamp and older evidence. Updates cannot clear or reduce the cutoff. No notice delivery, erasure or remote migration.
+
+Local checks passed with `npm test --prefix commercial` (nine invalidation scenarios, cutoff rollback attempts and fresh delivery waits), `python3 commercial/test_schema.py`, `node commercial/test-live-pilot.mjs` and `node_modules/.bin/wrangler d1 migrations apply DB --config wrangler.local.json --local --persist-to "$d"` with a new temporary directory and all 12 migrations.
+
+R04 verified on PR #2 at 7a20129. All five workflows passed. Run 50197257216 artifact 17181532902 matched 77 local files.
+
+### C06a negative payment lifecycle and early adverse events
+
+Depends on C02–C04. A signed dispute with matching order metadata but no matching checkout intent previously returned 200. Before fulfillment, adverse events now require an independent match against the stored checkout session. The mismatched fixture returns 409 without a hold. A verified early dispute remains effective through replay and delayed fulfillment.
+
+`node commercial/test-live-pilot.mjs`, `npm test --prefix commercial` and `node commercial/test-stripe-signature.mjs` passed locally. Four expired, failed and cancelled event fixtures grant no access. Retrying an expired checkout creates no replacement. Synthetic evidence only. Actual provider dispute, portal, browser denial and lifecycle checks remain open.
+
+C06a verified on PR #2 at b6045b5. All five workflows passed. Run 50197646489 artifact 17181283611 matched 77 local files.
+
+### D05a recovery of current safeguards
+
+Depends on D05 and R04. `npm test --prefix commercial` passed with all 12 migrations, populated synthetic records, retention evidence, protected withdrawal cutoff and rejected production marker after restore. `python3 scripts/test_d1_recovery.py` passed with Wrangler 4.171.0. Two disposable local databases produced byte-identical exports. Checked the restored hold and cutoff in D1. Direct integrity_check failed under local Wrangler, so SQLite verified integrity and foreign keys on the re-export. Protected staging backup, actual restore exercise and owner recovery targets remain open.
+
+D02 public header check, 2026-12-17. Chromium GET with scripts disabled followed /customer.html to /customer on efficiencylabs.ca. HTTP 200 with no-store, noindex/nofollow, nosniff, DENY, frame-ancestors none, object-src none, base-uri self, strict-origin-when-cross-origin and camera, microphone and geolocation disabled. No authentication or account data accessed.
+
+D05a verified on PR #2 at 8f4cf39. Five workflows passed. Run 50198259051 artifact 17182402444 matched 77 local files.
+
+### D01a initial page network audit
+
+Depends on D01 and V02a. Initial local observation found unpkg scripts on the demo and a Google Fonts stylesheet on readiness. The assembled release now uses the locked compiler and local assets. No change to reviewed Guide or media hashes. One generated demo-app.js brings the combined inventory to 78 files.
+
+`node candidate-network.test.cjs` passed for 18 signed-out pages with no external requests observed. `node static-styles.test.cjs` passed at 390 and 1280 pixels. `node commercial/guide-build/static-css.mjs`, `python3 scripts/test_publishing.py` and combined `python3 scripts/test_build_preview.py` passed. Authenticated network review remains open.
+
+D01a verified on PR #2 at 8846b95. Five workflows passed. Run 50198737355 artifact 17183057626 matched 78 local files.
+
+### V05a staging preflight response validation
+
+Depends on V05. The previous probe would accept any successful JSON response from Clerk. The new probe refuses redirects and checks the [Clerk TotalCount response](https://github.com/clerk/openapi-specs/blob/main/bapi/2021-02-05.yml) and Cloudflare list envelopes. No change to workflow triggers, permissions or secrets. `python3 scripts/test_staging_probe.py` passed 12 response fixtures and redirect rejection offline. `python3 scripts/test_publishing.py` passed.
+
+The staging 403 is unresolved. The owner must verify the existing Clerk development instance and matching staging environment secrets privately, then authorize a read-only preflight on unified-studio after review. No live preflight was dispatched.
+
+V05a verified on PR #2 at 1bdf336. All five workflows passed. Run 50199082725 artifact 17183626337 matched 78 local files. Real staging preflight remains gated.
+
+### R05 operator notice clearance
+
+Depends on R04 and B08. Missing identity, active owner, hold, dispute, privacy or delivery status evidence at the calendar threshold now requires clearance. The read-only queue rejects a missing safeguard with HTTP 503. `npm test --prefix commercial` and `node commercial/test-retention.mjs` passed, including six missing facts, verified dates and a 101-workspace pagination test. No communications or erasure enabled. The current operator procedure supersedes the original migration 0009 notes.
+
+R05 verified on PR #2 at 09c74e4. Five workflows passed. Run 50199409076 artifact 17182084154 matched 78 local files.
+
+### V03b approved offer and policy access
+
+Depends on V03, C01 and C05. `node customer-browser.test.cjs` passed against synthetic billing. Checkout stayed hidden for five inconsistent offers with zero purchase requests. The approved terms and refund window precede checkout. Keyboard navigation from policies to checkout and viewport checks passed at 320 and 1280 pixels. Combined `node policy-browser.test.cjs` passed four return paths. `node commercial/test-live-pilot.mjs` passed. No live seller disclosures or payment activation.
+
+V03b passed five workflows at c0c3b7e. Run 50199778400 artifact 17184130040 matched all 78 local files.
+
+### V05b staging access still blocked
+
+Owner-authorized GitHub Actions run 50203445922 on unified-studio e9e2b0e failed with exit 1 after the staging secrets were updated. Both credential format checks and Cloudflare Workers and D1 list checks passed. Clerk GET /v1/users/count returned HTTP 403. The old probe did not capture enough information to distinguish an API denial from a gateway response. No credential change or provider write was attempted.
+
+The development probe now identifies itself and logs only fixed response categories. Offline `python3 scripts/test_staging_probe.py` passed 16 response cases and redirect rejection. `python3 scripts/test_publishing.py` passed. A future approved run must verify actual access. Keep provider secrets and response content private.
+
+### V05c staging identity diagnosis
+
+Run 50203445922 used unified-studio e9e2b0e and Python's default HTTP client. The GitHub Staging environment contains both expected Clerk names. Key format checks passed before and after the December 11 updates. Earlier run 48695602587 failed on the instance request and 48699402003 failed on the count request. No secret values were obtained.
+
+Credential-free control GETs to the same Clerk count endpoint returned HTTP 403 with an explicit user-agent denial and code 1010 for the default Python client, and HTTP 401 for the named client in 87c74ef. This strongly supports filtering but the original response body was unavailable. Neither control authenticates the stored key. Reuse the existing staging credentials first. Verify the identified client on an approved run before considering any credential changes. A count response alone cannot prove instance pairing.
+
+All 13 staging configurations agree with the staging Worker's public development issuer and publishable key. Public config and signing keys returned 200. Apex config returned 503 identity_not_configured, consistent with the staging origin boundary. Preserve origin checks. B04 records previous staging sign-in, provisioning and sign-out. Browser session verification uses public signing keys, independently of administrative access. No new authenticated session or production verification performed.
+
+V05b passed five PR workflows at 87c74ef and artifact 17185088269 matched all 78 files. For V05c, `python3 scripts/test_staging_probe.py` passed 19 offline cases plus redirect rejection including client identification, redaction and negative controls. `python3 scripts/test_publishing.py` passed.
+
+### V05d verify staging instance pairing independently of user count
+
+V05c at f814ac2 passed all five PR workflows. Run 50205918095 artifact 17184754786 matched 78 local files. GitHub environment branch policies permit only unified-studio for Staging. Preserve that restriction.
+
+The preflight compares the development publishable key's issuer to the SHA-256 of the existing public staging issuer, then compares RSA signing key identifiers, moduli and exponents with the authenticated [Clerk instance key set](https://github.com/clerk/openapi-specs/blob/main/bapi/2021-02-05.yml). Only the fixed Clerk API origin receives its bearer token. Key overlap allows rotation. A mismatch requires investigation of instance selection and rotation before any key change. A successful pairing with a denied count isolates the failure to the count operation. The original count check remains required.
+
+Local validation passed with python3 scripts/test_staging_probe.py (19 response cases, redirect rejection and 10 pairing cases) and python3 scripts/test_publishing.py. A credential-free GET confirmed the existing issuer pin and public signing key parser with a simulated backend. No authenticated pairing result yet. This requires the reviewed workflow on the authorized branch.
+
+### V05d checkpoint and B05/D02 concurrent account limits
+
+Draft PR #2 at a453c17 passed all nine jobs across five workflows. Run 50206826564 artifact 17187331226 matched all 78 independently assembled files at merge checkout bc7dfd307a017a7d9aa99a39a9220866667f637f. The staging environment still permits only unified-studio. Its latest preflight remains 50203445922 at e9e2b0e, without the corrected client or pairing check. The local session has no injected development pair. Keep V05 open pending an authorized run with the existing keys. Do not rerun the old probe or widen branch access.
+
+The commercial suite passed before and after adding a 64-request concurrent Worker test. Two synthetic identities each received two successful reads and two successful provisioning responses for their own workspace. All 56 excess responses returned 429 with a 60-second retry header. Resetting only the simulated read window restored both reads while writes stayed blocked. Two workspaces remained. This exercises local SQLite and deterministic bindings only. Provider capacity, binding configuration, public traffic limits and staging acceptance remain open.
+
+### Corrected staging preflight
+
+V05 · 2026-12-18
+
+At 13c5d317d949731849423f3c0055b234b9457224 all nine PR jobs passed. Consolidated run 50364210337 produced artifact 17257346991. Its GitHub digest matched and scripts/verify_release.py matched 78 files against the local combined build for merge checkout 1c85fb35ea9f9c9597c595701492e3a71016d4d1.
+
+The latest staging run is still 50203445922, a failure on unified-studio at e9e2b0e. PR checks cannot authenticate with the protected environment. No Clerk development pair is available in this session. The named client, pinned issuer, signing-key comparison and count check now share one implementation between the guarded workflow and a private terminal. The local route needs no GitHub permission changes, Cloudflare token or merge. A local pass verifies that pair only. The protected secrets remain unverified until the corrected job runs on its permitted branch.
+
+**Owner evidence, December 18.** The owner reports pairing PASS and count PASS from `python3 -I scripts/staging_probe.py --clerk-only` with the existing development pair and corrected code on this branch. This closes the private preflight. The probe compares the pinned issuer's signing keys with the authenticated backend before checking the user count. Keep keys, counts and provider responses private. No repeat, rotation or change to branch access is needed.
+
+Local validation of the moved code passed the 19 existing response cases, redirect rejection and ten pairing cases in scripts/test_staging_probe.py. Verified the workflow ref and step-scoped secrets, closed input refusal, invalid-key refusal before network access and Clerk-only routing with simulated input. The agent did not access private credentials.
+
+### Bundled redistribution evidence
+
+L01 · 2026-12-18
+
+The [Tesseract WASM link step](https://github.com/Balearica/tesseract/blob/e20b1c6553c8f68c4bbff1feef0a64064959a427/CMakeLists.txt#L1099-L1124) names libopenlibm.a for the shared core. The [build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build-scripts/build-openlibm.sh) requests install-static. The [library and test targets](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/Makefile#L56-L95) are separate. The candidate includes the library notices with the personal email omitted from the ISC line. The copyright holder, year and permission text remain. Review that omission against the [original](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md) before distribution. Exact object inclusion in the optimized binaries is unproven.
+
+The OCR bundles referenced two absent LICENSE.txt files. Both now ship beside the scripts. Matched all 29 node_modules source entries across worker.min.js.map, tesseract.esm.min.js.map and jspdf.umd.min.js.map to 14 package archives verified against the upstream [Tesseract.js](https://github.com/naptha/tesseract.js/blob/v5.1.1/package-lock.json) and [jsPDF](https://github.com/parallax/jsPDF/blob/v4.2.1/package-lock.json) locks. The package versions embedded in the bundles can differ from a fresh npm installation. Added their license texts and the additional PDF component notices to the [notice](auditpilot-build/THIRD_PARTY_NOTICE.txt). For tarball URLs in [notice-sources.json](auditpilot-build/notice-sources.json), sha256 covers the member indicated by scope, including the full map for source excerpts. textSha256 covers the included section. Source maps and tarballs stay outside dist.
+
+The jsPDF package ships an MIT license but the [bundled md5.js header](https://github.com/parallax/jsPDF/blob/v4.2.1/src/libs/md5.js) records no specific upstream license. The [derived release below](#model-provenance-and-pdf-distribution) removes that component. The original npm package still contains it. No clearance or publication implied.
+
+The combined allowlist and tamper checks passed. Local Wrangler served the new AuditPilot footer link, notice SHA-256 969c6ea016aedbd1118e417909b74a9e8989de70fa1785a6981d7c09a7d82e94 and both referenced notices byte-for-byte. Compared with 13c5d31, only the assembled AuditPilot page and notice changed and two license files were added (80 files). All previous 21 media digests and both release locks are unchanged.
+
+### 2026-12-18 · D07 and D08 operator reconciliation
+
+The operator summary now distinguishes unfulfilled orders past the existing one-hour limit from mismatches in checkout, customer, payment, hold or entitlement records. Returns aggregate counts only. The [daily procedure](LAUNCH_OPERATIONS.md#daily-pilot-reconciliation) includes escalation, provider comparison and privacy review.
+
+Local `node commercial/test-live-pilot.mjs`, `node commercial/test-api.mjs` and `node customer-browser.test.cjs` passed. The synthetic expired order triggered review, a valid early hold and properly revoked refund did not trigger mismatches, and an inconsistent active entitlement after refund triggered one workspace warning. The browser displayed the operator warning and cleared the dashboard on sign-out. No event delivery, payment, access change or provider alert configured. Counts cannot establish external settlement or detect undelivered events. Operator configuration, staffing and provider alerts remain open.
+
+### Production and isolation findings
+
+On 2026-12-18 the Cloudflare GET inventory covered all four listed Workers, custom domains, binding metadata and both listed D1 databases. Only efficiency-labs-staging had a D1 binding. It serves efficiencylabs.ca and uses the staging-named database. The production-named database had no matching binding in those settings. None of the four settings showed production deployment mode, both rate-limit bindings, a live Stripe binding or the designated operator subject. No row queries, secret inspection, migration or deployment. Owner-reported production marker and Clerk setup remain separate evidence. E02 lacks an isolated acceptance target and E05 lacks a verified production Worker.
+
+Both connected Stripe contexts, including Prod, returned livemode=false. No live catalogue, webhook, receipt or payout verification was possible. Preserve the existing owner-reported product. The [owner action queue](LAUNCH.md#owner-action-queue) uses live Workbench reads without reauthorization or a new key. C07 and E05 remain open.
+
+### D01, D02 and V02 · December 18, 2026
+
+Matched both staging Clerk entry scripts to their npm package bytes and recorded [versions, digests and the scoped advisory review](BROWSER_DEPENDENCIES.md#development-issuer-observation-on-december-18-2026). The managed URLs redirect to versioned assets. No tenant or integrity settings changed. One moderate advisory applied to the mapped fflate package version. No affected unzipSync mappings were present in the shipped jsPDF map.
+
+The workspace now requests the SDK telemetry opt-out. The updated customer browser fixture verified the option and passed. Signed-in traffic, additional chunks, recovery, production identity settings and provider processing remain open. No authenticated session or claim of zero provider traffic.
+
+### C02 and D03 · private pilot disclosure · December 18, 2026
+
+The live offer can show the approved seller name and contact to a signed-in, eligible pilot owner before checkout without embedding them in public assets or configuration responses. The server checks a version tied to the workspace, SKU, price ID, amount, currency and displayed seller fields before any Stripe request. A matching version indicates the current offer was requested. It cannot establish that a buyer read or accepted the terms.
+
+Updated `node commercial/test-live-pilot.mjs`, `node commercial/test-api.mjs` and `node customer-browser.test.cjs` passed locally. Missing seller data disabled live checkout, a missing or stale version returned 412 and a non-cohort owner received no seller fields. The synthetic browser showed the disclosure and cleared it on a stale response. Refund handling while paused remained available without the seller setting. No seller data, new secret, checkout session or publication was configured. Legal sufficiency, approved values, final policy publication, receipts and existing hosted sessions still require owner review.
+
+### December 18 PR evidence and C05 receipt access
+
+At 8b9db55e09ac7c90da79fbf05c0556e47706946e all nine jobs passed across Studio 50368456031, Guide 50368456051, media 50368456069, browser 50368456044 and [release 50368456034](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50368456034). Downloaded artifact 17259140752 matched GitHub SHA-256 `5d78d49a1a9254319f64e16e7ce1acb7efe9dbfac97ebfba137dd8a57d682a0a`. The release verifier matched all 80 local files for merge checkout 45df32fb53c1ddaffd6bba382ce5cacf29e349df. Browser artifact 17256859560 contained 43 packages with license metadata, none missing and zero advisories for its resolved lock. The [embedded package finding](BROWSER_DEPENDENCIES.md#bundled-browser-advisory-review) remains distinct.
+
+After that checkpoint, C05 adds a separate [Stripe receipt](https://docs.stripe.com/receipts#receipt-urls) action for the fulfilled one-time charge. Portal invoice history alone cannot establish receipt access. Only a currently eligible workspace owner can request a link. The server rechecks the recorded order, customer, payment and latest charge. It never requests invoice creation or receipt delivery. The link is absent from history, logs and exports. The existing billing switch also disables retrieval during a pause. Refer unavailable receipts to support without a new order.
+
+Local pilot, API and customer browser fixtures passed for the change. The synthetic owner received a no-store response. Requests for the wrong account or environment, an unfulfilled order, a mismatched customer, a missing link and an untrusted host failed. No provider call, payment, receipt download or communication. C05 and C07 still require authorized receipt and portal acceptance.
+
+### Model provenance and PDF distribution
+
+December 18 · L01 technical evidence. Downloaded [tessdata_best English 4.0.0](https://github.com/tesseract-ocr/tessdata_best/blob/95593f0b017280f55c77c8a40765c53336de179d/eng.traineddata) with SHA-256 `8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba`. Ran [combine_tessdata -c](https://github.com/tesseract-ocr/tesseract/blob/5.5.0/src/training/combine_tessdata.cpp#L193-L211) on a disposable copy with Ubuntu Tesseract 5.5.0-1build1. The result matched **every one of the 5,199,098 bytes** in the decompressed distributor model, SHA-256 `5dc5d8d640a212c9d6184921ba103b186f50e0fed9ee716c53e6b312b400d747`. This resolves the upstream content comparison. The similarly named legacy-plus-LSTM tessdata archive has a different LSTM component.
+
+The combined candidate now [excludes PDF encryption](AUDITPILOT_RUNTIME.md#pdf-distribution-for-the-combined-release). Compared with the original pinned jsPDF release, a six-page synthetic report with fixed file ID and creation time was identical across all 34,619 bytes. Encryption requests threw an error. The updated build passed the existing allowlist and tamper checks. Chromium exported the AuditPilot sample under the candidate CSP with no external requests and recognized the synthetic OCR input. The JS distribution and third-party notice are the only changed media files. Neither package lock changed.
+
+OpenLibm remains a review decision. In the pinned [source list](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/src/Make.files#L63-L74), 16 complex math files carry the relevant ISC credit. The four optimized WASM files lack a name section. Absence from named exports cannot rule out internal linkage. Retain the draft notice and obtain review of the omitted email, attribution and overall distribution before publication. The approved hash now excludes the unmodified npm bundle from the combined build.
+
+### Production configuration safeguards
+
+December 18 · D02, C02 and E05. The production account boundary enforces the agreed audience. Required rate limiting needs separate callable bindings before sign-in or customer requests. New pilot checkout also requires Professional to be the sole enabled product and checks the two review tables, current view and nine guard triggers from migrations 0009–0012. This is a read of schema names only. It neither validates definitions or migration history nor enables retention. Health reports `restricted` when billing or webhook switches are set. Use the authenticated account and provider records to determine availability.
+
+Local `node commercial/test-live-pilot.mjs` and `node commercial/test-api.mjs` passed. Wrong audience, missing bindings and a shared binding blocked account configuration and access. In the in-memory database, a missing withdrawal guard or additional enabled SKU blocked both the offer and the checkout request before any provider call. The signed refund fixture still revoked access during a sales pause with a missing read limiter. No real D1 data or settings changed. Inspect the actual namespace IDs, schema, deployment boundary, flags and provider settings privately before live acceptance.
+
+### December 18 · E01 and B06 workspace navigation
+
+The customer fixture passed against the combined build. Keyboard activation moved focus to the billing heading, then Tab reached its first available control. The first-review action focused the project field. Incomplete task evidence focused the missing field. Saving a task moved focus to its new lane and cancelling returned focus to its edit button. Expired access offered retained reports without editing instructions. Inspected the first-review panel at 320 and 1280 pixels. The existing account and task width checks passed. This covers simulated identity and Chromium only. Isolated acceptance, assistive technology review and independent review of the methodology remain open.
+
+### December 18 · release checkpoint and D01 provider evidence
+
+PR head df33198b7ca8117475584e653f4c1713ae079efc passed nine jobs across Studio 50371614879, Guide 50371614948, media 50371614932, browser 50371614912 and [release 50371614902](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50371614902). Artifact 17261070358 matched GitHub SHA-256 `d7593f61ec442660da6411b787ae43df0f0463719ea8c80703eed2e174d21081`. All 80 files matched the local combined build for checkout 7a38fe5c1b157e2e4df00c1e6323574bda760fa9.
+
+The subsequent notice appears in the initial account HTML above the identity widget. It points to the existing privacy wording and the Privacy Officer. The policy text is unchanged. In the local combined build, both links reached their respective headings at 390 and 1280 pixels with external requests blocked. This establishes static access to the disclosure. It does not delay third-party requests until acknowledgement or establish consent.
+
+The [provider review](LAUNCH_OPERATIONS.md#service-provider-review) distinguishes the public terms from the GET results for both D1 databases. Replication was disabled and neither response established a country. No records accessed. Account-specific agreements, foreign processing inventory, authenticated traffic and adequacy of notice still require review.
+
+### Isolated acceptance boundary
+
+December 18 · E02, B05 and D02. The preceding PR head 26fdcade15a9ec0a30d9b82e74e3c2785c5eefa9 passed all nine jobs across Studio 50372597167, browser 50372597221, Guide 50372597195, media 50372597059 and [release 50372597080](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50372597080). Artifact 17260726863 matched GitHub SHA-256 `dff0e72735c0dbc5467694572a30154b4c6adee1f28b1f2a24605ffdc6521edd` and all 80 local files for merge checkout ac8fd9464731f98f7a6a3d9390b129381540c7e9.
+
+**Provider evidence.** The owner authorized one no-cost creation attempt for the empty, unbound `efficiency-labs-acceptance` D1. Cloudflare rejected the POST with HTTP 401, code 10000, missing D1 write scope. A complete GET inventory immediately afterward returned two databases and zero exact matches. The authorization is spent. No retry, migration, binding or deployment. Zero Trust was available with zero Access applications listed. The owner reports private setup pending. See the [owner queue](LAUNCH.md#owner-action-queue).
+
+**Local evidence.** Wrangler 4.171.0 applied the 12 shared migrations and the separate acceptance SQL in disposable storage. One fixture marker, zero production markers, zero accounts and zero enabled products. The disabled [template](../wrangler.acceptance.example.json) returned an empty 403 with private no-store caching for /, /customer.js, /api/config and /api/health. The existing pilot fixture verified signature, audience, expiry, separate Clerk authorization, asset credential removal, database isolation and disabled commerce. The customer browser fixture passed on the combined build. Chromium with intercepted origins confirmed both API requests carried a synthetic cookie only on the acceptance hostname, with a separate bearer token on the account request. This does not establish remote enforcement, provider limits, managed sign-in or recovery.
+
+### December 18 · sales pause and operator verification
+
+D07, D08 and E05. The private production summary reports the new checkout switch separately from the local signed webhook configuration. Buyer eligibility no longer implies a global sales pause. The [reconciliation procedure](LAUNCH_OPERATIONS.md#daily-pilot-reconciliation) covers outstanding hosted sessions and independent delivery checks. Existing checkout, receipt and signed event gates are unchanged.
+
+Local API and pilot fixtures passed. A non-operator received 403. Missing sales and signing settings returned unknown and incomplete. During a simulated pause the operator saw off and configured, and a signed refund still revoked access. Chromium verified both operator indicators and the workspace-specific buyer message in the combined build. No Stripe call, live event or production setting was used. The [Stripe session example](https://docs.stripe.com/api/customer_portal/sessions/create) matches the existing portal URL path. Actual portal settings and access remain open.
+
+### Production D1 migration gap
+
+December 18 · E05, D05 and C02. The owner authorized one metadata SELECT through the [D1 query API](https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/query/). The exact production database name resolved once. Cloudflare reported **70 rows read, zero written, unchanged**. Only migration history, deployment boundary, product configuration and schema metadata were read. This authorization is spent.
+
+- All eight recorded [migration names](migrations) matched 0001–0008 in order. All 24 expected application and migration objects were present by type and name. No fixture marker. The production marker matched the expected public site and Clerk origins. Five products, all disabled, with Professional set to one-time payment. This establishes configuration metadata only. Stored SQL definitions, account contents, live issuer sessions and deployed bindings were outside the query.
+- All 14 additional objects expected from 0009–0012 were absent. New paid checkout remains blocked. No production Worker binding was verified in the [earlier inventory](#production-and-isolation-findings).
+- Local Wrangler 4.171.0 rehearsed the upgrade in disposable D1 with migrations 0001–0008, a synthetic production marker and the disabled catalogue. Applying only 0009–0012 preserved the prior 24 object definitions, marker and five product rows. The 14 additional objects appeared, both review tables were empty, and foreign key and SQLite integrity checks passed. No tracking was activated. The [migration review](LAUNCH_OPERATIONS.md#production-migration-review) records the decision boundary.
+
+### OCR library attribution
+
+December 18 · L01 and D03. All four Tesseract core WASM files and four corresponding JavaScript wrappers in the locked npm package matched the [pinned source release](https://github.com/naptha/tesseract.js-core/tree/027867a5ab2e2e5b3736757b199b39e07706cf99) byte for byte. Each wrapper's embedded binary also matched its standalone WASM. The native notice files in the downloaded dependency archives matched the raw digests in [notice-sources.json](auditpilot-build/notice-sources.json).
+
+The [wasm32 source selection](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/src/Make.files#L31-L78) includes 16 files with the disputed credit. Searched for direct identifiers for cpow, cacos, cacosh, casin, casinh, catan, catanh and clog, including float variants. Found none outside those files in the other 143 selected src files, three bsdsrc files or 1,801 native source and header files scanned across the core, Tesseract, Leptonica, giflib, libjpeg, libpng, libtiff, libwebp and zlib archives. This is a source scan. Compiler-generated references, macros and final link selection remain unproven. Neither binary equivalence nor this scan substitutes for a linker map.
+
+Additional licence references in libjpeg's ansi2knr.c converter and twelve libpng contrib/gregbook example files fall outside the listed [JPEG library sources](https://github.com/LuaDist/libjpeg/blob/6c0fcb8ddee365e7abc4d332662b06900612e923/CMakeLists.txt#L30-L41) and [PNG library sources](https://github.com/glennrp/libpng/blob/a37d4836519517bdce6cb9d956092321eca3e73b/CMakeLists.txt#L469-L491). The [core build](https://github.com/naptha/tesseract.js-core/blob/027867a5ab2e2e5b3736757b199b39e07706cf99/build-scripts/build-libpng.sh) disables PNG tests.
+
+Keep the [draft notice](auditpilot-build/THIRD_PARTY_NOTICE.txt#L766) intact pending review. The reviewer must decide whether retaining the holder, year and permission text while omitting the contact email satisfies the [upstream credit](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md). Include the [model and modified PDF evidence](#model-provenance-and-pdf-distribution) in the same decision. Distribution remains on hold.

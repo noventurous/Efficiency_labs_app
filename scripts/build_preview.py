@@ -1,6 +1,7 @@
 """Build an explicitly allowlisted preview; never copy the repository wholesale."""
 import shutil
 import argparse
+import subprocess
 import hashlib
 import json
 from pathlib import Path
@@ -10,8 +11,8 @@ PUBLIC=(
  "index.html","customer.html","customer.js","customer.css","gap-risks.js","site-navigation.css","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
  "field-guide-full.html","learn-cheatsheets.html","learn-cheatsheets.css","learn-cheatsheets.js",
  "learning-templates/a01.csv","learning-templates/a02.csv","learning-templates/a03.csv","learning-templates/a04.csv","learning-templates/a05.csv","learning-templates/a06.csv","learning-templates/o01.csv","learning-templates/o02.csv","learning-templates/o03.csv","learning-templates/o04.csv",
- "methodology.html","portfolio.html","readiness.html",
- "dailyspark.html","demo.html","sample-report.html","success.html","tier-1.html",
+ "methodology.html","policies.html","portfolio.html","readiness.html",
+ "dailyspark.html","demo.css","readiness.css","demo.html","sample-report.html","success.html","tier-1.html",
  "tier-2.html","tier-3.html","auditpilot/index.html","auditpilot/app.js",
  "auditpilot/demo.js","auditpilot/config.js","auditpilot/style.css",
  "auditpilot/assets/logo.svg","auditpilot/assets/hero.svg","auditpilot/robots.txt",
@@ -67,11 +68,24 @@ MEDIA_EXTRA=(
  "auditpilot/vendor/ocr/licenses/tesseract.js-metadata.json",
  "auditpilot/vendor/ocr/ocr-module.js",
  "auditpilot/vendor/ocr/tesseract.esm.min.js",
+ "auditpilot/vendor/ocr/tesseract.min.js.LICENSE.txt",
  "auditpilot/vendor/ocr/worker.min.js",
+ "auditpilot/vendor/ocr/worker.min.js.LICENSE.txt",
  "auditpilot/vendor/pdf-module.js",
  "auditpilot/vendor/THIRD_PARTY_NOTICE.txt",
 )
 MEDIA_NOTICE="auditpilot/vendor/THIRD_PARTY_NOTICE.txt"
+def verified_notice(directory):
+    notice=directory/"THIRD_PARTY_NOTICE.txt"
+    manifest=directory/"notice-sources.json"
+    if any(p.is_symlink() or not p.is_file() for p in (notice,manifest)):
+        raise RuntimeError("Missing or linked media attribution")
+    expected=json.loads(manifest.read_text())["noticeSha256"]
+    data=notice.read_bytes()
+    if hashlib.sha256(data).hexdigest()!=expected:
+        raise RuntimeError("Media attribution hash mismatch")
+    return data
+
 def verified_media(candidate):
     candidate=Path(candidate)
     if candidate.is_symlink() or not candidate.is_dir():
@@ -101,19 +115,51 @@ def verified_media(candidate):
     if original!=(candidate/"config.js").read_text():
         raise RuntimeError("Local media config does not match current source")
     return candidate
+def static_guide():
+    # Keep the reviewed compiler input byte-identical. Never serve its Play CDN script.
+    directory=ROOT/"commercial/guide-build"
+    evidence=json.loads((directory/"approved-evidence.json").read_text())
+    source=ROOT/"field-guide-full.html"
+    css=directory/"preview-guide.css"
+    if source.is_symlink() or css.is_symlink():
+        raise RuntimeError("Unexpected preview guide symlink")
+    html=source.read_bytes()
+    style=css.read_bytes()
+    expected=next(x["sha256"] for x in evidence["files"] if x["path"]=="field-guide.css")
+    if hashlib.sha256(html).hexdigest()!=evidence["sourceSha256"] or hashlib.sha256(style).hexdigest()!=expected:
+        raise RuntimeError("Preview guide source or styles changed")
+    tag=b'<script src="https://cdn.tailwindcss.com"></script>'
+    if html.count(tag)!=1:
+        raise RuntimeError("Unexpected guide stylesheet configuration")
+    return html.replace(tag,b'<link rel="stylesheet" href="field-guide.css">'),style
+
 def build(compiled_guide=None,local_media=None):
     # Validate before touching existing dist; no unreviewed fallback in compiled mode.
     candidate=verified_guide(compiled_guide) if compiled_guide is not None else None
     media=verified_media(local_media) if local_media is not None else None
+    notice=verified_notice(ROOT/"commercial/auditpilot-build") if media else None
+    fallback=None if candidate else static_guide()
+    if candidate:
+        demo=json.loads(subprocess.check_output(["node",ROOT/"commercial/guide-build/compile-demo.mjs"]))
     dest=ROOT/"dist"
     if media and (media==dest.resolve() or media.is_relative_to(dest.resolve())):
         raise RuntimeError("Copy verified media outside dist before assembly")
     if dest.is_symlink(): raise RuntimeError("Refusing symlinked output directory")
     if dest.exists(): shutil.rmtree(dest)
     for name in PUBLIC+(COMPILED_EXTRA if candidate else ())+(MEDIA_EXTRA if media else ()):
+        if candidate and name=="demo.html":
+            (dest/name).write_text(demo["html"])
+            (dest/"demo-app.js").write_text(demo["js"])
+            continue
+        if fallback and name=="field-guide-full.html":
+            (dest/name).write_bytes(fallback[0])
+            (dest/"field-guide.css").write_bytes(fallback[1])
+            continue
         if media and name==MEDIA_NOTICE:
-            base=ROOT
-            source=ROOT/"commercial/auditpilot-build/THIRD_PARTY_NOTICE.txt"
+            target=dest/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(notice)
+            continue
         elif media and (name=="auditpilot/config.js" or name in MEDIA_EXTRA):
             base=media
             source=media/name.removeprefix("auditpilot/")
@@ -127,7 +173,15 @@ def build(compiled_guide=None,local_media=None):
             raise RuntimeError("Invalid or missing public asset: "+name)
         target=dest/name
         target.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copyfile(source,target)
+        if media and name=="auditpilot/index.html":
+            page=source.read_text()
+            anchor='<nav aria-label="Footer navigation">'
+            if page.count(anchor)!=1:
+                raise RuntimeError("Missing unique AuditPilot footer navigation")
+            link='<a href="vendor/THIRD_PARTY_NOTICE.txt">Third-party notices</a>'
+            target.write_text(page.replace(anchor,anchor+link))
+        else:
+            shutil.copyfile(source,target)
     if candidate:
         # Only compiled release routes receive this report-only policy. The old guide
         # needs CDN scripts, and identity/OCR routes require separate review.

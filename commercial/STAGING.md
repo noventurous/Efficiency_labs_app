@@ -1,5 +1,35 @@
-# Staging setup — owner handoff
-No production cutover; all paid products remain disabled. Do not deploy with the dummy database ID in wrangler.local.json. The test config is intended only for local development and CI.
+# Staging acceptance
+
+## Isolated acceptance
+
+**No approved remote target exists yet.** Use the [owner queue](LAUNCH.md#owner-action-queue) for authorization. On December 18 the one authorized D1 creation attempt [failed with HTTP 401](ACCEPTANCE.md#isolated-acceptance-boundary). The subsequent inventory showed only two databases. The staging-named database is bound to the Worker serving efficiencylabs.ca. The production-named database is unbound in the four inspected Worker settings. Neither database is available for fixture testing. The AuditPilot domain and existing workers.dev endpoints are also outside scope.
+
+| Boundary | Required for the coordinated session |
+|---|---|
+| Target | Separate Worker and fresh fixture-only D1. No customer domain, production binding, shared preview, automatic build or public access. Confirm access restriction, origin, rollback version and prior state privately before any deployment. |
+| Release | Exact successful combined release and corresponding backend. Run the acceptance Worker before every asset and API request. Serve only dist. Never deploy wrangler.local.json or repurpose the historical installer. |
+| Database | Review all migrations through 0012 against a fresh isolated database. No production marker, customer copy or historical order import. Keep the protected recovery copy offline. |
+| Identity | Staging mode, exact isolated HTTPS origin, development Clerk issuer with matched key pair, regular session audience efficiency-labs-api and two authorized synthetic identities. No production credentials. |
+| Access | Confirm independent read and write limit bindings, operator allowlist and restricted access before the session. No notices, live secrets, enabled checkout, customer changes or retention activation. Use only separately approved fixture grants. |
+
+The [example configuration](../wrangler.acceptance.example.json) disables routes, version URLs, observability and accounts. The database ID is fictional and the [rate limits](SECURITY_REVIEW.md#authenticated-api-resource-limits-development-increment) are proposals. Keep any actual configuration private. No deployment, migration or binding is authorized by this guide.
+
+- Confirm the exact [hostname Access policy](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) first. The only permitted origin is the HTTPS address of the dedicated acceptance Worker on the account's workers.dev subdomain. Set `APP_ORIGIN`, `ACCEPTANCE_ACCESS_ISSUER` (the team's HTTPS cloudflareaccess.com origin) and `ACCEPTANCE_ACCESS_AUDIENCE` (the application's AUD tag) only after approval. Leave preview URLs disabled. A first release without a previous version needs an approved way to withdraw its route while preserving Access.
+- Cloudflare's static asset router does not forward `ctx.access`. The [private Worker](acceptance-worker.mjs) validates the [signed assertion](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) for assets and APIs, then strips cookies and Access headers. Customer API requests allow same-origin cookies only on this dedicated hostname pattern. Clerk still authenticates every workspace request. Use the development `AUTH_ISSUER` and matching `CLERK_PUBLISHABLE_KEY` from the private preflight. No Clerk secret belongs in this Worker.
+- Verify the fresh database name and ID privately. After separate authorization, use only `ACCEPTANCE_DB` with migrations 0001 through 0012 followed by [acceptance-only.sql](acceptance-only.sql) on that empty database. The marker distinguishes it from unmarked customer-facing staging. Never put this file into the shared migrations or apply it to any existing, production or restored database. An unexpected marker, missing guard or failed statement stops setup.
+- Only after approval, enable accounts with the distinct rate limits and set `OPERATIONS_ENABLED` and the private `OPERATOR_SUBJECT` for the designated fixture operator. Keep payment credentials, live switches, optional logs and retention settings out. The wrapper passes only required settings. An owner-approved fixture grant is separate from checkout.
+
+### One coordinated session
+
+- Verify sign-in, sign-out, session revocation, recovery and role separation. Sending a recovery message requires explicit authorization. Verify denial between the two synthetic workspaces on reads, writes and exports.
+- Use the approved fixture for active, expired and revoked access. Check UI refresh, action history and reports, privacy request review and operator-only counts. Keep the original refunded workspace untouched. Actual refunded-account denial is a separate authorized read-only observation. Verify activity tracking is off before any observation that might update activity.
+- Verify final response headers, non-public paths, managed script origins, rate limits, error handling and the free tools on desktop and mobile. Check the learning library, report downloads, local media and notices. Record limitations and arrange independent review of the methodology.
+- Record only sanitized outcomes by existing criterion, including blocked provider cases. Recovery evidence stays private. A fixture cannot establish a real provider event, payment, refund or approval.
+
+## Historical setup only
+
+The prior instructions below document earlier deployments. They do not authorize reusing the customer-facing Worker, repeating a transaction, creating credentials or applying a migration.
+
 ## Owner action 1: identity development instance
 At https://dashboard.clerk.com/ create a development application named Efficiency Labs Staging, email sign-in with verification and personal accounts enabled. In Sessions customize the regular session token to add {"aud":"efficiency-labs-api"}; do not use a separate JWT template. Copy the **test publishable key** (pk_test_...) and the exact Frontend API HTTPS origin. These are public configuration; never send sk_test_, a login code or a session token. Do not purchase a plan or configure a production domain yet.
 ## Owner action 2: staging database
