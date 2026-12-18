@@ -267,3 +267,9 @@ The OCR bundles referenced two absent LICENSE.txt files. Both now ship beside th
 The jsPDF package ships an MIT license but the [bundled md5.js header](https://github.com/parallax/jsPDF/blob/v4.2.1/src/libs/md5.js) records no specific upstream license. Require distribution review of that component, the OpenLibm draft, model lineage and overall notice sufficiency. No clearance or publication implied.
 
 The combined allowlist and tamper checks passed. Local Wrangler served the new AuditPilot footer link, notice SHA-256 969c6ea016aedbd1118e417909b74a9e8989de70fa1785a6981d7c09a7d82e94 and both referenced notices byte-for-byte. Compared with 13c5d31, only the assembled AuditPilot page and notice changed and two license files were added (80 files). All previous 21 media digests and both release locks are unchanged.
+
+### 2026-12-18 · D07 and D08 operator reconciliation
+
+The operator summary now distinguishes unfulfilled orders past the existing one-hour limit from mismatches in checkout, customer, payment, hold or entitlement records. Returns aggregate counts only. The [daily procedure](LAUNCH_OPERATIONS.md#daily-pilot-reconciliation) includes escalation, provider comparison and privacy review.
+
+Local `node commercial/test-live-pilot.mjs`, `node commercial/test-api.mjs` and `node customer-browser.test.cjs` passed. The synthetic expired order triggered review, a valid early hold and properly revoked refund did not trigger mismatches, and an inconsistent active entitlement after refund triggered one workspace warning. The browser displayed the operator warning and cleared the dashboard on sign-out. No event delivery, payment, access change or provider alert configured. Counts cannot establish external settlement or detect undelivered events. Operator configuration, staffing and provider alerts remain open.

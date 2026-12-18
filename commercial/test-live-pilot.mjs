@@ -39,6 +39,12 @@ const ops=await (await req('/api/operations/summary','GET',opsEnv)).json();
 assert.equal(ops.mode,'production');
 assert.equal(ops.summary.pilot_orders,0);
 assert.equal(ops.summary.test_orders,undefined);
+async function checkOperations(overdue,exceptions){
+ const result=await (await req('/api/operations/summary','GET',opsEnv)).json();
+ assert.equal(result.summary.overdue_checkouts,overdue);
+ assert.equal(result.summary.payment_exceptions,exceptions);
+ assert.ok(Object.values(result.summary).every(Number.isSafeInteger));
+}
 assert.equal((await req('/api/accounts','GET',{...env,DEPLOYMENT_MODE:'staging'})).status,503);
 assert.equal((await req('/api/accounts','GET',{...env,STRIPE_TEST_ENABLED:'true'})).status,503);
 assert.equal((await req('/api/accounts','GET',{...env,ACCOUNT_RATE_LIMIT_MODE:'disabled'})).status,503);
@@ -74,6 +80,10 @@ for(const type of ['checkout.session.expired','checkout.session.async_payment_fa
 }
 assert.equal((await req(path,'POST')).status,409);
 assert.equal(sessionCreates,1);
+db.exec("SAVEPOINT overdue");
+db.prepare("UPDATE test_checkout_orders SET created_at=?").run(t-3600);
+await checkOperations(1,0);
+db.exec("ROLLBACK TO overdue; RELEASE overdue");
 assert.equal(db.prepare('SELECT count(*) n FROM payment_events').get().n,0);
 expired=false;
 // Matching metadata alone cannot tie a disputed intent to the bound checkout.
@@ -84,6 +94,7 @@ db.exec("SAVEPOINT before_hold");
 const early=await event('evt_early','charge.dispute.created',dispute);
 assert.equal((await early.json()).held,true);
 assert.equal(held(),1);
+await checkOperations(0,0);
 assert.equal((await (await event('evt_early','charge.dispute.created',dispute)).json()).duplicate,true);
 assert.equal((await event('evt_delayed')).status,200);
 assert.equal(await access(),false);
@@ -93,9 +104,15 @@ db.exec("ROLLBACK TO before_hold; RELEASE before_hold");
 assert.equal((await event('evt_paid')).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional')).json()).allowed,true);
 assert.equal((await (await event('evt_paid')).json()).duplicate,true);
+await checkOperations(0,0);
 refunded=true;const paused={...env,STRIPE_LIVE_ENABLED:'false'};
 assert.equal((await event('evt_refund','charge.refunded',{id:'ch_livefixture',payment_intent:'pi_livefixture',amount_refunded:14900},true,paused)).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
+await checkOperations(0,0);
+db.exec("SAVEPOINT mismatch");
+db.exec("UPDATE entitlements SET state='active'");
+await checkOperations(0,1);
+db.exec("ROLLBACK TO mismatch; RELEASE mismatch");
 refunded=false;assert.equal((await event('evt_late','checkout.session.completed',{id:'cs_live_fixture'},true,paused)).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
 assert.equal((await req('/api/stripe/test-webhook','POST')).status,404);

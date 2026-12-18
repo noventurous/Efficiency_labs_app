@@ -50,7 +50,40 @@ export async function requestDeletion(store,principal,account,request){
 export async function operationsSummary(store,principal,env){
  // Deny by default; platform operator is distinct from a customer account owner.
  if(env.OPERATIONS_ENABLED!=='true'||typeof env.OPERATOR_SUBJECT!=='string'||!/^user_[A-Za-z0-9_-]{1,180}$/.test(env.OPERATOR_SUBJECT)||principal.subject!==env.OPERATOR_SUBJECT||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'operator_required');
- const row=await store.statement("SELECT (SELECT count(*) FROM accounts WHERE status='active') AS active_accounts,(SELECT count(*) FROM test_checkout_orders) AS test_orders,(SELECT count(*) FROM test_checkout_orders WHERE fulfilled_at IS NOT NULL) AS fulfilled_orders,(SELECT count(*) FROM test_payment_holds) AS payment_holds,(SELECT count(*) FROM privacy_requests WHERE state='requested') AS deletion_requests,(SELECT count(*) FROM assurance_snapshots) AS snapshots").first();
+ // One snapshot of local exceptions. An early hold can precede fulfillment.
+ // Count each affected workspace once and never return the matching identifiers.
+ const row=await store.statement(`SELECT
+  (SELECT count(*) FROM accounts WHERE status='active') AS active_accounts,
+  (SELECT count(*) FROM test_checkout_orders) AS test_orders,
+  (SELECT count(*) FROM test_checkout_orders WHERE fulfilled_at IS NOT NULL) AS fulfilled_orders,
+  (SELECT count(*) FROM test_payment_holds) AS payment_holds,
+  (SELECT count(*) FROM privacy_requests WHERE state='requested') AS deletion_requests,
+  (SELECT count(*) FROM assurance_snapshots) AS snapshots,
+  (SELECT count(*) FROM test_checkout_orders o
+   WHERE o.fulfilled_at IS NULL AND o.created_at<=?
+    AND NOT EXISTS(SELECT 1 FROM test_payment_holds h WHERE h.order_id=o.id)) AS overdue_checkouts,
+  (SELECT count(*) FROM (
+   SELECT o.account_id FROM test_checkout_orders o
+    LEFT JOIN checkout_requests r ON r.id=o.id AND r.account_id=o.account_id AND r.sku=o.sku
+    LEFT JOIN billing_customers c ON c.account_id=o.account_id
+    LEFT JOIN test_payment_holds h ON h.order_id=o.id
+    LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku
+     AND e.source_kind='payment' AND e.source_id=o.payment_intent_id
+   WHERE r.id IS NULL OR r.stripe_session_id IS NOT o.stripe_session_id
+    OR (o.stripe_session_id IS NOT NULL AND
+        (o.stripe_customer_id IS NULL OR c.stripe_customer_id IS NOT o.stripe_customer_id))
+    OR (o.fulfilled_at IS NULL AND o.payment_intent_id IS NOT NULL)
+    OR (o.fulfilled_at IS NOT NULL AND (
+        o.stripe_session_id IS NULL OR e.valid_from IS NOT o.fulfilled_at
+        OR (h.order_id IS NULL AND e.state IS NOT 'active')
+        OR (h.order_id IS NOT NULL AND (h.payment_intent_id IS NOT o.payment_intent_id OR e.state IS NOT 'revoked'))))
+   UNION
+   SELECT e.account_id FROM entitlements e
+   WHERE e.sku='assurance-professional' AND e.source_kind='payment' AND e.state='active'
+    AND NOT EXISTS(SELECT 1 FROM test_checkout_orders o WHERE o.account_id=e.account_id
+     AND o.sku=e.sku AND o.payment_intent_id=e.source_id AND o.fulfilled_at IS NOT NULL)
+  )) AS payment_exceptions`,now()-3600).first();
+ if(!row)throw new HttpError(503,'operations_unavailable');
  if(env.DEPLOYMENT_MODE==='production'){
   const {test_orders:pilot_orders,...counts}=row;
   return {mode:'production',summary:{...counts,pilot_orders}};

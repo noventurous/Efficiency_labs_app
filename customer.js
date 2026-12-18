@@ -419,10 +419,19 @@ $('portal-start').onclick=async()=>{
 function clearOperations(){$('operations').hidden=true;$('operations-metrics').replaceChildren();syncNavigation()}
 async function loadOperations(){
  const active=clerk?.session?.id;
- try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active||r.mode!==(billingMode==='live'?'production':'staging'))return;
- const names={active_accounts:'Active workspaces',...(billingMode==='live'?{pilot_orders:'Pilot orders'}:{test_orders:'Test orders'}),fulfilled_orders:billingMode==='live'?'Fulfilled pilot orders':'Fulfilled test orders',payment_holds:'Payment holds',deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
+ try{const r=await api('/api/operations/summary');if(!active||clerk?.session?.id!==active)return;
+ if(r.mode!==(billingMode==='live'?'production':'staging'))return clearOperations();
+ const names={active_accounts:'Active workspaces',...(billingMode==='live'?{pilot_orders:'Pilot orders'}:{test_orders:'Test orders'}),fulfilled_orders:billingMode==='live'?'Fulfilled pilot orders':'Fulfilled test orders',payment_holds:'Payment holds',
+ overdue_checkouts:'Unfulfilled checkouts after 1 hour without a hold',payment_exceptions:'Workspaces with payment record mismatches',
+ deletion_requests:'Deletion review requests',snapshots:'Decision snapshots'};
  $('operations-metrics').replaceChildren();
  for(const [key,label] of Object.entries(names)){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=label;p.textContent=Number.isSafeInteger(r.summary?.[key])?String(r.summary[key]):'Unavailable';card.append(h,p);$('operations-metrics').append(card)}
+ const review=r.summary?.payment_exceptions,overdue=r.summary?.overdue_checkouts;
+ const note=$('operator-notice');
+ if(![review,overdue].every(n=>Number.isSafeInteger(n)&&n>=0))note.textContent='Payment checks unavailable. Verify records before making any changes.';
+ else if(review>0)note.textContent='Escalate payment mismatches immediately. Reconcile Stripe events and workspace access before retrying.';
+ else if(overdue>0)note.textContent='Review outstanding orders in Stripe before retrying. Preserve the original orders.';
+ else note.textContent=billingMode==='live'?'Local counts only. Confirm payments, receipts and payouts in Stripe.':'Aggregate counts only. Test payments are not revenue.';
  $('operations').hidden=false;syncNavigation();
  }catch{if(clerk?.session?.id===active)clearOperations()}
 }

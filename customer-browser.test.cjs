@@ -28,7 +28,7 @@ withBrowser(async(page,url,assert)=>{
  integrity={ui:digest(ui),js:digest(sdk)};
  let offerOverride={};
  let exportCase="valid",provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
- await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
+ await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,overdue_checkouts:0,payment_exceptions:1,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
   const path=new URL(r.request().url()).pathname;
   if(path.endsWith('/provision'))provisioned=true;
@@ -133,6 +133,8 @@ withBrowser(async(page,url,assert)=>{
  await page.getByText('Access granted',{exact:true}).waitFor();
  assert.equal(await page.locator('#access-count').textContent(),'1 / 5');
  await page.locator('#operations').waitFor({state:'visible'});
+ assert.match(await page.locator('#operator-notice').textContent(),/Escalate payment mismatches/);
+ assert.equal(await page.locator('#operations-metrics article').filter({hasText:'Workspaces with payment record mismatches'}).locator('p').textContent(),'1');
  assert.equal(await page.locator('#workspace-nav [data-target="operations"]').isVisible(),true);
  assert.equal(await page.locator('#workspace-nav [data-target="decision-register"]').isVisible(),true);
  await page.getByRole('button',{name:'Manage test billing'}).click();await page.getByText('Invalid billing destination.',{exact:true}).waitFor();

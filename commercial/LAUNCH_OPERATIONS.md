@@ -17,6 +17,19 @@ In the restricted log, assign the case at intake. For overlapping issues follow 
 
 For a dry run, use a duplicate refund request with no signed event, a lost login with suspected exposure and a deletion request under hold. Expect the first to stay open without another payment action, the second to reach containment before recovery, and the third to reach privacy review without erasure. Record timing and coverage privately during an operator exercise.
 
+## Daily pilot reconciliation
+
+The designated operator opens Account → Private business operations → Refresh operations. Check the environment label. A missing panel, unavailable count or failed refresh leaves the review open. Escalate loss of visibility to the owner. Keep evidence and any references in the restricted case log.
+
+| Signal | Operator response |
+|---|---|
+| Workspaces with payment record mismatches | Escalate immediately. Request a sales pause if integrity is uncertain. Compare the original order and customer, signed event delivery, payment intent, hold and access state privately. Check for a grant without a fulfilled order. Require separate authorization for any correction. |
+| Unfulfilled checkouts after one hour without a hold | Inspect the original session in Stripe. Distinguish cancellation or expiry from a payment missing its webhook. Never create a replacement while the payment is uncertain. |
+| Payment holds | Compare with prior cases. Holds include historical refunds and disputes, including those received before completion. Confirm denial of access and preservation of records. Never clear a hold to make the count fall. |
+| Deletion review requests | Route to the Privacy Officer. Verify identity, export and holds. Keep erasure disabled. |
+
+These counts reflect D1 only. A zero cannot detect a provider event that never arrived. Compare Stripe payments, refund and dispute activity, unsuccessful webhook deliveries, receipts and payout totals against the restricted ledger. Check provider errors, quota and spend separately. A sales pause must leave the authorized refund and dispute webhook operating. Record UTC time, operator, discrepancies and next review privately. Resume sales only after reconciliation and explicit authorization.
+
 ## Retention review procedure
 
 Tracking remains opt-in. Require migrations 0009 through 0012 and test the guards before any activation. No remote change is approved. Review every page of the operator queue using the returned cursor until it is null. A 503 means the queue could not be verified. Never interpret it as an empty queue.
