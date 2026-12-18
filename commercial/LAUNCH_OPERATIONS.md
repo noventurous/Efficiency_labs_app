@@ -1,5 +1,14 @@
 # Launch operations — owner-approved decisions and open gates
 Review candidate only. No publication, domain transfer, production deployment, payment activation, expenses or deletion authorized.
+
+## Owner direction · 2026-12-18 America/Edmonton
+
+Efficiency Labs operates in Calgary, Alberta, Canada. Professional is the sole initial paid offer at CAD 149 once for 12 months without automatic renewal. Preserve retained history and owner exports on normal expiry, the agreed retention rules, and the 14-calendar-day request window. Keep the assessments, educational and diagnostic tools free. Keep AuditPilot a free preview. Preserve all four Stripe subscriptions as products with entitlement activation withheld.
+
+The support response target is two business days through the existing mailbox under [Privacy Officer appointment](#privacy-officer-appointment--2026-12-16). The earlier one-day internal access acknowledgement allows for a faster initial reply. Escalate incidents promptly. Availability is on a reasonable-efforts basis without an enterprise uptime SLA. Assessments support decisions and confer no professional certification. Customer information is never sold and customer records are excluded from AI training. Stripe handles card details. Require verified identity and lawful retention review before considering deletion.
+
+The owner reports no GST/HST registration. The Calgary application remains submitted with no final outcome evidenced. Preserve the existing registration decision. The implementation requires CAD 149 as the final charge and disables automatic tax. A tax-exclusive offer with added tax would conflict with the fixed total. Confirm supported jurisdictions, tax treatment, seller information and the actual Stripe price configuration before sales. Do not change tax settings or infer a legal exemption.
+
 ## Decisions recorded 2026-12-15
 - Owner reports production Clerk domain/DNS/certificates verified, audience set, public JWKS accessible. Production sign-in not tested.
 - Fresh production D1: eight migrations applied, five initial zero counts, immutable production marker confirmed by owner. Production configuration dry-run passed; local manifest owner-confirmed 74 files, base commit e9e2b0e9423dd2f73e630016443e916b55f23896. Preserve that baseline; policy changes require fresh CI/artifact.

@@ -1,6 +1,6 @@
 # Efficiency Labs commercialisation register
 
-Current [launch decision](commercial/ACCEPTANCE.md#launch-decision) and [owner queue](commercial/LAUNCH.md#owner-action-queue) supersede historical next steps.
+This is the original A01–E06 scope and evidence index. The [live readiness register](commercial/ACCEPTANCE.md#launch-decision) is authoritative for current status, checkpoint, release state and next work. Its [single owner queue](commercial/LAUNCH.md#owner-action-queue) supersedes historical handoffs. Follow [the active development instructions](AGENTS.md) on every resume.
 
 Baseline verified on December 9, 2026. Development integration targets unified-studio. Production remains unchanged.
 

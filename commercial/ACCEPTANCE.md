@@ -4,51 +4,93 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 
 ## Launch decision
 
-**Hold public release and paid sales as of December 18, 2026.** The target is a limited Assurance Professional cohort. Keep free tools and the AuditPilot preview available as they are. [One owner queue](LAUNCH.md#owner-action-queue) supersedes earlier handoffs. The original index and the evidence below preserve historical scope.
+**Hold public release and paid sales.** Assurance Professional is the only launch offer. No release state has passed for this candidate. Keep the existing sites available. This is the authoritative execution register. [Original scope](../COMMERCIALISATION.md) and the [single owner queue](LAUNCH.md#owner-action-queue) remain linked. Read [AGENTS.md](../AGENTS.md) after any interruption.
 
-Of the 24 open original criteria, 11 need engineering or acceptance evidence and 13 require owner intervention. Each has one primary classification. **Mandatory before launch** covers work engineering must validate against the authorized candidate. **Requires owner intervention** identifies a prerequisite that needs private access, a business decision or explicit authority. Both block the affected release stage. **Deferrable until after launch** applies only to the portions listed below. No original mandatory gate is waived.
+### Execution checkpoint
 
-| Criterion | Classification | Remaining evidence |
-|---|---|---|
-| B05 | Mandatory before launch | Two identities on the isolated Worker, membership revocation and protected reads and writes denied after refund. |
-| B06 | Mandatory before launch | Paid fixture, action persistence, reports, learning links, expiry and UI refresh after revocation on the candidate. |
-| B08 | Mandatory before launch | Recovery, owner export and privacy request review, including hold, notice and provider handling. |
-| C01 | Requires owner intervention | Offer and price approved. Record actual value versus the free tools with the E04 pilot. |
-| C02 | Mandatory before launch | Match the existing live product, price and restricted cohort to the reviewed configuration. Keep checkout paused. |
-| C03 | Mandatory before launch | Verify the dedicated signed endpoint, event binding, replay and rejection on an authorized target. |
-| C04 | Mandatory before launch | Verify one-time expiry, refund, dispute and late-event handling. Preserve revoked access through a sales pause. |
-| C05 | Mandatory before launch | Confirm owner purchase history, receipt access and safe portal configuration for the offered billing flow. |
-| C06 | Mandatory before launch | Reconcile cancellation, expiry, failure, duplicate and out-of-order events. Verify the existing refund denial without another charge. |
-| C07 | Requires owner intervention | Live account, tax treatment, legacy destinations, receipts, refund handling and payout reconciliation. |
-| D01 | Requires owner intervention | Confirm provider agreements, processing countries and purposes. Engineering must verify authenticated network flows and retention boundaries. |
-| D02 | Mandatory before launch | [Repository and release review](SECURITY_REVIEW.md#repository-and-release-secret-review) found no actionable credential. Verify managed scripts, session controls, dependency findings, CSP, endpoint isolation, edge protection and read/write limits. |
-| D03 | Requires owner intervention | Approved wording stands. Clear seller/contact disclosures, licensing and publication. |
-| D04 | Requires owner intervention | Resolve municipal outcome, seller obligations, jurisdictions, tax and accounting. Preserve the registration decision. |
-| D05 | Requires owner intervention | Approve loss and recovery targets, protected export and timed isolated restore. Reconcile restored holds and grants. |
-| D06 | Requires owner intervention | Confirm staffed coverage and exercise the existing playbook against approved internal targets. |
-| D07 | Mandatory before launch | Verify designated operator access, non-operator denial and exception handling on the isolated target. |
-| D08 | Requires owner intervention | [Cloudflare returned zero notification policies](LAUNCH_OPERATIONS.md#monitoring-and-free-plan-limits). Confirm separate monitor coverage, error, quota and budget thresholds, recipients and log handling. Verify delivery and incident recovery without customer data. |
-| E01 | Mandatory before launch | Finish accessibility, mobile and desktop acceptance, onboarding and independent methodology review. |
-| E02 | Requires owner intervention | [Isolated acceptance](#isolated-acceptance-boundary) is prepared locally. The fixture D1 is absent, Access setup is pending and no deployment is approved. |
-| E03 | Requires owner intervention | Approve the free beta after privacy, licensing and security clearance. Collect genuine activation and support evidence. |
-| E04 | Requires owner intervention | Approve audience and recruitment. Observe willingness to pay without sending invitations or collecting payments here. |
-| E05 | Requires owner intervention | [Production D1 has migrations 0001–0008](#production-d1-migration-gap). Protect recovery first. Separately authorize changes, release, one transaction, lifecycle, rollback and settlement acceptance. |
-| E06 | Requires owner intervention | Approve the limited cohort after E05. Record the launch decision, reconcile first transactions and monitor the cohort before expanding. |
+2026-12-18 17:49 America/Edmonton. Local launch-policy-review resumed clean at 7eb0487, five commits beyond [draft PR #2](https://github.com/noventurous/Efficiency_labs_app/pull/2). Head 6786b3753c3d9e1529236c2253650bbc7395334d and base unified-studio e9e2b0e9423dd2f73e630016443e916b55f23896 match remote refs. Default main remains 6cbc30300ae2bfc59a14dab51b105edc1c60705d. No merge. [Nine GitHub jobs and 80 release files](#december-18-pr-release-and-preview-incident) passed for that PR head. The external preview failed. No customer deployment of this candidate.
+
+Local commits after that head cover the push guard 313bd7f, [recovery](RECOVERY.md) e4c07aa, private browser policy a6aa995, [two-owner acceptance](#december-18--isolated-workspace-access) bef5704 and [monitoring](LAUNCH_OPERATIONS.md#monitoring-and-free-plan-limits) and repository review 7eb0487. Remote availability is blocked by P01. Do not repeat either one-use Cloudflare exception. The empty database attempt was denied. The metadata query read 70 rows and wrote zero. [Private Clerk pairing and count](#corrected-staging-preflight) passed per owner.
+
+Cloudflare GETs at 17:47–17:48 confirmed public efficiencylabs.ca on efficiency-labs-staging version 4ccd78bf with the staging D1, own workers.dev origin and paired development settings. The separate AuditPilot site uses 4a525793. The unbound production D1 remains outside fixtures. No acceptance Worker, fixture D1 or Access application was listed. See [infrastructure](INFRASTRUCTURE.md) and [isolated setup](STAGING.md#isolated-acceptance). The next independent work is to trace the customer release, diagnose the failed build and correct the account and AuditPilot journey. No push, publication, write, deployment or activation is implied.
+
+### Release state
+
+Advance in sequence with evidence for the exact candidate. All steps remain open.
+
+| State | Evidence required |
+|---|---|
+| 1. DEVELOPMENT COMPLETE | Reviewed source, resolved critical defects, relevant checks and retrievable, reproducible build. |
+| 2. READY FOR PRIVATE ACCEPTANCE | Isolated approved target, tester protection, rollback, recovery and deployment authority. |
+| 3. PRIVATE ACCEPTANCE PASSED | Candidate verified end to end with isolated identities, workflows, denial cases and operator evidence. |
+| 4. READY FOR PRODUCTION DEPLOYMENT | Approved release, policies, distribution, business, support, recovery, environment and explicit deployment authority. |
+| 5. PRODUCTION DEPLOYED — SALES DISABLED | Matched active version, production identity, verified bindings, functional free experience, confirmed sales pause and event handling. |
+| 6. CONTROLLED LIVE VERIFICATION PASSED | Separately authorized transaction, amount, signed fulfillment, access, receipt, reconciliation and exception controls. |
+| 7. READY FOR COMMERCIAL ACTIVATION | Mandatory launch evidence reconciled, no unresolved critical defects, trained coverage and rollback available. |
+| 8. COMMERCIAL LAUNCH AUTHORIZED | Explicit owner decision for the defined cohort. Record activation and verified customer behaviour separately. |
+
+### Current work
+
+The review date for each row is **2026-12-18 America/Edmonton** unless a later checkpoint records a change. This date verifies status against the linked evidence. Earlier tests retain their original dates. Eng means development Codex. Owner means the business owner. Priority, responsibility and status apply to the remaining dependency. The historical index below does not override this board.
+
+**Mandatory before launch** covers the 11 engineering and acceptance items. **Requires owner intervention** covers 13 items needing an owner decision or access. Both classes gate their affected stage. Only the listed portions are deferrable. Status labels are scoped to the evidence in each row.
+
+| ID and scope | Priority | Status | Responsible | Dependency and evidence | Last verified | Next action |
+|---|---|---|---|---|---|---|
+| A01–A06 · integrated baseline | P0 | COMPLETE AND VERIFIED | Eng | [Integrated CI and recovery](../COMMERCIALISATION.md#a--product-baseline-verified) cover source, free tools, Guide and disabled integrated storefront. | 2026-12-18 | Preserve this scope. Independent live links remain under C07. |
+| B01–B04, B07 · foundation | P0 | COMPLETE AND VERIFIED | Eng | [Original foundation](../COMMERCIALISATION.md#b--commercial-foundation-p0) covers schema, static isolation, provider selection, staging sign-in and Worker integration. | 2026-12-18 | Keep historical scope distinct from production. |
+
+### Mandatory before launch
+
+| ID and scope | Priority | Status | Responsible | Dependency and evidence | Last verified | Next action |
+|---|---|---|---|---|---|---|
+| B05 · membership and access | P0 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Two-owner local session](#december-18--isolated-workspace-access) and owner refund evidence. E02 pending. | 2026-12-18 | Prove cross-workspace denial, member revocation and original refunded-account denial on approved targets. |
+| B06 · workspace | P0 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Navigation](#december-18--e01-and-b06-workspace-navigation) and expiry fixtures. E02 pending. | 2026-12-18 | Verify saved tasks, reports, links, return, expiry and revocation on the candidate. |
+| B08 · privacy controls | P1 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Owner export](#b08a-remote-checks), deletion review and simulated restore. D01 and D05 pending. | 2026-12-18 | Verify export, identity checks, hold, notice and provider handling. |
+| C02 · fixed-price checkout | P0 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Configuration safeguards](#production-configuration-safeguards) and seller disclosure. Live binding unknown. | 2026-12-18 | Compare live account, tax settings, one-time SKU, price, cohort and protected checkout without activating sales. |
+| C03 · signed events | P0 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Pilot evidence](#production-configuration-safeguards). Dedicated endpoint unverified. | 2026-12-18 | Confirm signed event binding, replay and rejection under separate authority. |
+| C04 · entitlement lifecycle | P0 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Adverse events](#c06a-negative-payment-lifecycle-and-early-adverse-events), expiry and paused refund fixtures. | 2026-12-18 | Verify term, dispute, late event and revocation after a sales pause. |
+| C05 · receipts and portal | P1 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Receipt handling](#december-18-pr-evidence-and-c05-receipt-access). Live portal and receipt settings unknown. | 2026-12-18 | Verify owner-only history, receipt delivery, access and portal restrictions. |
+| C06 · payment exceptions | P0 | IN PROGRESS | Eng | [Exception evidence](#c06a-negative-payment-lifecycle-and-early-adverse-events) and previous sandbox refund. | 2026-12-18 | Check cancellation, expiry, failure and delayed events. Preserve the prior order. |
+| D02 · identity and isolation | P0 | IN PROGRESS | Eng | [Repository scan](SECURITY_REVIEW.md#repository-and-release-secret-review) resolved. Development origin on public site. | 2026-12-18 | Trace the running Worker. Review session controls, CSP, dependencies, rate limits and edge protection. |
+| D07 · operator access | P1 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Reconciliation](#december-18--sales-pause-and-operator-verification) and local denial. E02 pending. | 2026-12-18 | Verify operator and non-operator behaviour and exception handling privately. |
+| E01 · complete customer journey | P0 | READY TO EXECUTE | Eng | [Workspace navigation](#december-18--e01-and-b06-workspace-navigation) passed in fixtures. Full production copy and route audit open. | 2026-12-18 | Resolve critical failures first. Finish onboarding, errors, mobile, desktop, accessibility and independent claims review. |
+
+### Requires owner intervention
+
+| ID and scope | Priority | Status | Responsible | Dependency and evidence | Last verified | Next action |
+|---|---|---|---|---|---|---|
+| C01 · commercial value | P1 | BLOCKED — OWNER ACTION | Owner | Offer approved. E04 evidence absent. | 2026-12-18 | Compare actual customer value with free alternatives. |
+| C07 · live catalogue and billing | P0 | BLOCKED — OWNER ACTION | Owner | [Connected Stripe contexts](#production-and-isolation-findings) show test mode only. Live offer owner-reported. | 2026-12-18 | Verify live account resources, independent links, legacy destinations, tax, receipts, refund process and payouts. |
+| D01 · privacy and providers | P1 | BLOCKED — OWNER ACTION | Owner | [Provider review](LAUNCH_OPERATIONS.md#service-provider-review) needs private terms and country evidence. | 2026-12-18 | Confirm purposes, countries and agreements. Eng observes authenticated traffic in E02. |
+| D03 · legal and licensing | P1 | BLOCKED — EXTERNAL DEPENDENCY | Owner and reviewer | [OCR attribution](#ocr-library-attribution), approved wording, seller and transaction disclosures. | 2026-12-18 | Resolve distribution and seller questions. Obtain explicit policy publication approval. |
+| D04 · business, tax and accounting | P0 | BLOCKED — OWNER ACTION | Owner | [Municipal application](LAUNCH_OPERATIONS.md#municipal-application-update--2026-12-16) submitted. No GST/HST registration reported. | 2026-12-18 | Confirm outcome, jurisdictions, fixed-total treatment, seller obligations and accounting privately. |
+| D05 · data recovery | P0 | BLOCKED — OWNER ACTION | Owner and Eng | [Local comparisons](#offline-recovery-comparison) passed. Protected drill and recovery targets pending. | 2026-12-18 | Authorize the specific backup, offline timed restore and reconciliation. Preserve holds. |
+| D06 · support | P1 | BLOCKED — OWNER ACTION | Owner | [Playbook](LAUNCH_OPERATIONS.md#support-playbook) prepared. Two-business-day target. | 2026-12-18 | Confirm staffing, escalation and backup coverage in a timed exercise. |
+| D08 · incident detection | P1 | BLOCKED — OWNER ACTION | Owner | [Zero notification policies](LAUNCH_OPERATIONS.md#monitoring-and-free-plan-limits). Separate monitor coverage unknown. | 2026-12-18 | Confirm error, quota, budget and logging limits, recipients, delivery and recovery. |
+| E02 · private acceptance | P0 | BLOCKED — OWNER ACTION | Owner and Eng | [Isolation](#isolated-acceptance-boundary) prepared locally. No approved remote target. | 2026-12-18 | Secure tester access, isolated storage and recovery before approved configuration, fixture and deployment steps. |
+| E03 · free beta | P1 | AWAITING APPROVAL | Owner | Security, licensing, privacy and E02 open. | 2026-12-18 | Authorize publication separately, then measure activation and support with consent. |
+| E04 · pilot evidence | P1 | AWAITING APPROVAL | Owner | Audience and outreach require approval. | 2026-12-18 | Recruit only after authorization. Record genuine willingness to pay. |
+| E05 · controlled production | P0 | AWAITING APPROVAL | Owner and Eng | [0009–0012 missing](#production-d1-migration-gap). D05 and E02 open. | 2026-12-18 | Review rollback, changes, deployment with sales off, then individually authorized live verification and settlement. |
+| E06 · limited launch | P1 | AWAITING APPROVAL | Owner | E05 evidence and final authorization required. | 2026-12-18 | Approve initial cohort and reconcile transactions before any expansion. |
 
 ### Existing supporting evidence
 
-| Scope | Classification | Dependency |
-|---|---|---|
-| V05 | Requires owner intervention | **Private Clerk pairing and count passed** per owner. Only the protected environment remains unverified. Its last run used older code. |
-| L01, V03 | Requires owner intervention | Clear the third-party notices and approved policy publication under D03. |
-| V02 | Mandatory before launch | Managed identity runtime and authenticated traffic under D01 and D02. |
-| V04 | Requires owner intervention | Operator coverage and timed exercise under D06. |
-| R01–R05, B08a | Mandatory before launch | Calendar, clearance, invalidation and export logic have PR evidence. Verify operational use under B08 and D05. No automatic erasure or live notice. |
-| V01, V06 | Mandatory before launch | Verify each changed release archive against the actual checkout. Reuse passing evidence for identical inputs. |
-| P00 | Requires owner intervention | The Pages guard exists on the PR only. Keep main frozen. Review legacy Pages and the [December 18 main deployment trigger](INFRASTRUCTURE.md#december-18-build-change) together. |
-| P01 | Requires owner intervention | [New automatic preview](INFRASTRUCTURE.md#december-18-build-change) on efficiency-labs-staging blocks further pushes. Verify a branch-specific exclusion before resuming. |
+| ID and scope | Priority | Status | Responsible | Dependency and evidence | Last verified | Next action |
+|---|---|---|---|---|---|---|
+| V05 · corrected preflight | P0 | AWAITING APPROVAL | Owner and Eng | [Private pairing and count passed](#corrected-staging-preflight). Protected environment is on older code. | 2026-12-18 | Keep branch protections. Use corrected workflow only after authorized integration. |
+| L01 · OCR and PDF | P1 | IN PROGRESS | Eng and reviewer | [Model provenance](#model-provenance-and-pdf-distribution) and native source audit. Link evidence incomplete. | 2026-12-18 | Obtain native link evidence and route notices for D03 clearance. |
+| V02 · managed runtime | P1 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Local policy observation](#december-18--private-account-browser-policy) and script digests. E02 needed. | 2026-12-18 | Observe managed origins on authenticated and recovery paths. |
+| V03 · policies | P1 | AWAITING APPROVAL | Owner | [Policy navigation](#v03a-customer-policy-navigation) passed for prior wording. D03 pending. | 2026-12-18 | Reconcile current decisions and request publication separately. |
+| V04 · support exercise | P1 | BLOCKED — OWNER ACTION | Owner | [Offline checklist](#v04a-offline-support-checklist) prepared. | 2026-12-18 | Exercise with actual coverage under D06. |
+| R01–R05, B08a · retention and export | P1 | IMPLEMENTED — VERIFICATION PENDING | Eng | [Review guards](#r05-operator-notice-clearance) and [export](#b08a-remote-checks) verified in development. | 2026-12-18 | Verify operational use with B08 and D05. Keep tracking, notices and erasure off. |
+| V01, V06 · archive integrity | P1 | COMPLETE AND VERIFIED | Eng | [6786b37 release](#december-18-pr-release-and-preview-incident) verified for the PR merge checkout. | 2026-12-18 | Check only changed candidates against their own checkout, manifest and digest. |
+| P00 · legacy publishing | P0 | BLOCKED — OWNER ACTION | Owner | [Legacy Pages and main deploys](INFRASTRUCTURE.md) remain active. | 2026-12-18 | Keep main frozen. Review before any integration. |
+| P01 · development publishing | P0 | AWAITING APPROVAL | Owner and Eng | [Unexpected automatic preview](INFRASTRUCTURE.md#december-18-build-change). Branch still auto-builds. | 2026-12-18 | Disable only the existing development preview under authority. Confirm every exclusion before any push. |
 
 ### Deferrable until after launch
+
+All rows are P2, **DEFERRED — OUTSIDE LAUNCH SCOPE**. Owner to revisit only after launch and a new scope decision. The approved single-payment offer in the [owner queue](LAUNCH.md#owner-action-queue) is the basis for deferral.
 
 | Scope | Reason |
 |---|---|
@@ -410,7 +452,7 @@ Additional licence references in libjpeg's ansi2knr.c converter and twelve libpn
 
 Keep the [draft notice](auditpilot-build/THIRD_PARTY_NOTICE.txt#L766) intact pending review. The reviewer must decide whether retaining the holder, year and permission text while omitting the contact email satisfies the [upstream credit](https://github.com/JuliaMath/openlibm/blob/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md). Include the [model and modified PDF evidence](#model-provenance-and-pdf-distribution) in the same decision. Distribution remains on hold.
 
-### December 18 · PR release and preview incident
+### December 18 PR release and preview incident
 
 Draft PR #2 head 6786b3753c3d9e1529236c2253650bbc7395334d passed nine GitHub jobs across [Studio 50377004284](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50377004284), browser 50377004407, Guide 50377004362, media 50377004317 and [release 50377004374](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50377004374). The full-guide job failed to connect to GitHub during checkout on two runners. Only that job was retried. It passed as job 155421416207. Artifact 17263365393 matched GitHub SHA-256 `b20766e8f8ca7ad74098d779271954cd47f1d4c277115415c91254fbca0cea79`. All 80 files matched the local combined build for merge checkout fb07b98ce708b46044ef509b6ddef41c87888df0.
 
