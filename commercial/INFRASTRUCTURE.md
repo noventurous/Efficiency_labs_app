@@ -9,6 +9,37 @@ Baseline verified 2026-12-17 UTC using the owner dashboard, Cloudflare GET respo
 | efficiency-labs-app | workers.dev endpoint. No custom domain or bindings returned. No evidence it serves either customer hostname. Other consumers unknown. | Wildcard excluding main and launch-policy-review runs npx wrangler versions upload. Version URLs enabled. No separate Worker Preview listed. Production deploy targets main. | Nov 23 03:02 |
 | elabs | workers.dev endpoint. Separate noventurous/ELabs repository. | No connection to this branch. | Not queried |
 
+## Current service evidence
+
+Inspected 2026-12-18 17:46–18:04 America/Edmonton. Read-only provider metadata, public HTTP, archived GitHub artifacts and an isolated dry build. All three project Workers have their own enabled `<worker>.elefficiencylabs.workers.dev` address. The customer domains below are custom domains. No additional zone routes or schedules were listed for them. Email triggers could not be established. Each active version took 100% of traffic and exposed no source revision tag. Previous versions are recovery candidates only. Verify full IDs, bindings, schema, asset compatibility, affected domains and access controls privately before any separately approved rollback.
+
+| Worker and role | Current and previous version · local date and time | Evidence and limitations |
+|---|---|---|
+| efficiency-labs-staging · customer site | 4ccd78bf, Dec 14 15:29 Wrangler. Previous 8e6ecc5f Dec 11 17:00. 20 deployments. | efficiencylabs.ca, version URLs off. Logs and traces off. Preserve through separately reviewed cutover. |
+| patient-rice-ad16 · separate free preview | 4a525793, Nov 22 16:10 dashboard. Previous 9805bd11. Two deployments. | auditpilot.efficiencylabs.ca, version URLs off, logs and traces off. No bindings or secret names returned. Keep running. The standalone copy still exposes purchase links. |
+| efficiency-labs-app · legacy build target | ebfcfc78, Nov 22 21:02 Wrangler. Previous ceaad52c. 34 deployments. | Version URLs and logs enabled, traces off. No project customer domain, binding or secret name returned. No identified launch dependency. Check other consumers before considering a change. |
+| elabs · separate repository | Outside project scope | noventurous/ELabs. No dependency identified. Leave untouched. |
+
+For the first row only, DB points to efficiency-labs-staging. ASSETS is bound. APP_ORIGIN is its workers.dev origin. AUTH_AUDIENCE is efficiency-labs-api. A development AUTH_ISSUER matches the test CLERK_PUBLISHABLE_KEY. ACCOUNTS_ENABLED and STRIPE_TEST_ENABLED are true and OPERATIONS_ENABLED is false. STRIPE_TEST_PRICE_PROFESSIONAL and STRIPE_TEST_PRODUCT_PROFESSIONAL are present. Secret names are STRIPE_TEST_SECRET_KEY, STRIPE_TEST_SUBJECT and STRIPE_TEST_WEBHOOK_SECRET. No values were retrieved. No production mode, live billing configuration, rate-limit bindings, operator subject, script integrity or retention settings were evident. Missing DEPLOYMENT_MODE defaults to staging. Names alone cannot verify credentials or a complete payment path.
+
+Only efficiency-labs-staging and efficiency-labs-production databases were listed. Neither is a fixture target. No Worker binding to the latter was found. See [production migration state](ACCEPTANCE.md#production-d1-migration-gap). No efficiency-labs-acceptance Worker or Access applications appeared. No equivalent verified private environment was identified. See [isolation plan](STAGING.md#isolated-acceptance).
+
+### Public release match
+
+[Run 49181115945](https://github.com/noventurous/Efficiency_labs_app/actions/runs/49181115945) for unified-studio e9e2b0e9423dd2f73e630016443e916b55f23896 produced artifact 16704640738, archive SHA-256 `e923ed420cd6ca5cf965ac7ae1d1e0b1eb6cefa502e9b28898f97c576adc2735`. Of 74 dist files, _headers and .nojekyll were outside the HTTP comparison. 56 resources matched exactly. The other 16 HTML responses each differed only by a 367-byte Cloudflare Insights insertion. Review actual analytics, third-party traffic, policy disclosure and CSP under D01 before publication.
+
+The single JavaScript module retrieved for 4ccd78bf matched a local Wrangler 4.171.0 dry build of that source with jose 6.2.15, 94,395 bytes, SHA-256 `eca655c1b6d59d460ecf0042171e6f97f6e50d48741f93ffd4d3e42d8f4fb654`. This establishes content correspondence. The original upload procedure, configuration and exact archive provenance remain distinct. At the apex /api/config returned 503 identity_not_configured due to the origin mismatch. /api/health returned 200 with a constant disabled commerce label. It cannot certify switch state. /policies returned 404. Account and methodology pages carried staging text.
+
+On the separate AuditPilot site seven of eight source files matched recovered hashes. The root HTML differed. Its config contained four Stripe purchase URLs and the application still accepted a browser-paid flag and URL return. The integrated public /auditpilot/ copy had zero configured purchase links. No link was opened or payment session created during inspection. Check independent availability privately in [Stripe](LAUNCH.md#owner-action-queue).
+
+### Repository and failed builds
+
+[Branch references](ACCEPTANCE.md#execution-checkpoint) agree with the sole open pull request. Nine GitHub workflow registrations were listed. Studio, browser dependency, Field Guide, AuditPilot runtime and combined candidate workflows cover the PR and integration. Protected staging preflight is restricted to unified-studio and manual dispatch. Its failed [run 50203445922](https://github.com/noventurous/Efficiency_labs_app/actions/runs/50203445922) explains a staging environment record without deploying. The main Pages job last showed 6cbc3030. Two historical recovery workflow registrations had no file in the inspected branch trees. Reconcile again before any publication.
+
+All three project Workers associate main at root with `npx wrangler deploy`. The two efficiency-labs Workers specify no build step. patient-rice-ad16 specifies literal `build`. Its latest launch-policy-review and unified-studio previews stopped at the build step with a missing command indication and zero preview deployments. The customer site's preview at 6786b37 stopped during `npx wrangler preview` with a missing configuration diagnostic and zero preview deployments.
+
+Of 123 builds listed for efficiency-labs-app, latest 2baf4175 on 4e388389 failed at `npx wrangler versions upload`. Its complete 48-line log identified a missing entry point or asset directory. That root has only an explicitly named local Wrangler configuration. No direct effect on the two custom domains was identified. Keep these builds stopped. Adding an auto-discovered root configuration could enable unintended publishing. The branch exclusions and approvals remain essential.
+
 ## December 18 build change
 
 Cloudflare listed a Workers Builds trigger created at 19:50:30 UTC for efficiency-labs-staging and Efficiency_labs_app. It includes only main and has a Wrangler deployment command. At 19:58 UTC the Worker build list was empty and the latest of the ten returned deployments was December 14 at 21:29 UTC. The trigger is a future publishing risk. Its presence alone does not establish a deployment or who created it. Keep main frozen and review it alongside the existing Pages job and other production triggers. Do not test it with a push.

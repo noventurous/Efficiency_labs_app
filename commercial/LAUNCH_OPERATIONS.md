@@ -9,6 +9,12 @@ The support response target is two business days through the existing mailbox un
 
 The owner reports no GST/HST registration. The Calgary application remains submitted with no final outcome evidenced. Preserve the existing registration decision. The implementation requires CAD 149 as the final charge and disables automatic tax. A tax-exclusive offer with added tax would conflict with the fixed total. Confirm supported jurisdictions, tax treatment, seller information and the actual Stripe price configuration before sales. Do not change tax settings or infer a legal exemption.
 
+## Stripe environment reconciliation
+
+2026-12-18 America/Edmonton. Both connected contexts returned test data. Primary had one active Professional product linked to its active default one-time CAD 14900-cent price with tax_behavior=exclusive. The other context, labelled Prod, returned two products and two prices, no matching offer. Neither exposed a portal configuration. Neither establishes the live account, portal, catalogue, taxes, receipt settings or payouts. The exclusive test price does not prove additional tax was charged. Applying an add-on tax would violate the fixed total. Obtain the live tax behaviour and jurisdiction decision before activation. Do not change the price or tax switches.
+
+Primary's webhook and event destination lists describe the same single enabled test endpoint at https://efficiency-labs-staging.elefficiencylabs.workers.dev/api/stripe/test-webhook. Its three subscriptions are checkout.session.completed, charge.refunded and charge.dispute.created. The destination uses 2025-10-29.clover. Server requests specify 2025-09-30.clover. Confirm the required event fields on the approved destination. Prod showed no test destination. The intended https://efficiencylabs.ca/api/stripe/live-webhook exists in candidate code and rejects staging mode. No live endpoint or delivery was verified. Keep legacy destinations intact. Use the [owner queue](LAUNCH.md#owner-action-queue) for private live review.
+
 ## Decisions recorded 2026-12-15
 - Owner reports production Clerk domain/DNS/certificates verified, audience set, public JWKS accessible. Production sign-in not tested.
 - Fresh production D1: eight migrations applied, five initial zero counts, immutable production marker confirmed by owner. Production configuration dry-run passed; local manifest owner-confirmed 74 files, base commit e9e2b0e9423dd2f73e630016443e916b55f23896. Preserve that baseline; policy changes require fresh CI/artifact.
