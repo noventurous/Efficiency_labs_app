@@ -5,7 +5,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,"."+new 
 const menu=page.getByRole("navigation",{name:"Efficiency Labs navigation"});
 assert.equal(await menu.getByRole("link").count(),6);
 assert.equal(await menu.getByRole("link",{name:"Operate",exact:true}).getAttribute("aria-current"),"page");
-for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:844});assert.ok(await menu.isVisible());assert.ok(await menu.evaluate(e=>e.scrollWidth<=e.clientWidth+1),"Menu overflow "+width);assert.ok(await menu.getByRole("link",{name:"Account",exact:true}).isVisible())}
+for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:844});assert.ok(await menu.isVisible());assert.ok(await menu.evaluate(e=>e.scrollWidth<=e.clientWidth+1),"Menu overflow "+width);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Portfolio form overflow "+width);assert.ok(await menu.getByRole("link",{name:"Account",exact:true}).isVisible())}
 await menu.getByRole("link",{name:"Assess",exact:true}).click();assert.equal(await page.locator('[data-field=name]').inputValue(),"Regression test initiative");
 await page.getByRole("navigation",{name:"Efficiency Labs navigation"}).getByRole("link",{name:"Operate",exact:true}).click();assert.equal(await page.locator("#report").isDisabled(),true);
 await page.getByRole("navigation",{name:"Efficiency Labs navigation"}).getByRole("link",{name:"Methodology",exact:true}).click();assert.ok(page.url().endsWith("methodology.html"));
