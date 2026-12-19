@@ -2,6 +2,51 @@
 
 Scope covers a separately authorized recovery drill for the existing refunded staging database or the paused production database. The staging Worker serves a public domain. No provider export, customer-data handling, live restore or payment is authorized by this document. Use the [owner queue](LAUNCH.md#owner-action-queue). Keep backups, credentials, records and hashes out of chat, source control and logs.
 
+## Proposed read-only inventory
+
+D05 and E05, December 18. The earlier production metadata authorization is spent. The following are distinct, optional approvals under the GET-only safeguard. For each approved target, resolve a single exact database through GET `/accounts/{account_id}/d1/database`. If ambiguous, outside the free allowance or unexpected, stop. Use POST `/accounts/{account_id}/d1/database/{database_id}/query` once for that database with JSON field `sql` containing exactly its one SELECT below. No retries, export, full records, credentials, identifiers, schema changes, customer writes or retention processing. Confirm zero writes and no database change. Report only sanitized indicators, migration match, approved schema names and query costs. No reversal is needed for reads. Stop and escalate any unexpected change. If deferred, these remain unverified until an authorized inspection or protected recovery drill covers them.
+
+### Production presence
+
+Only efficiency-labs-production. This checks for any existing records before considering a fresh-database cutover. Each output is a presence bit. Unexpected records require reconciliation and preservation. No migration or marker query is repeated.
+
+```sql
+SELECT
+ EXISTS(SELECT 1 FROM accounts) AS accounts_present,
+ EXISTS(SELECT 1 FROM identities) AS identities_present,
+ EXISTS(SELECT 1 FROM memberships) AS memberships_present,
+ EXISTS(SELECT 1 FROM billing_customers) AS billing_present,
+ EXISTS(SELECT 1 FROM checkout_requests) AS requests_present,
+ EXISTS(SELECT 1 FROM test_checkout_orders) AS orders_present,
+ EXISTS(SELECT 1 FROM payment_events) AS events_present,
+ EXISTS(SELECT 1 FROM test_payment_holds) AS holds_present,
+ EXISTS(SELECT 1 FROM entitlements) AS grants_present,
+ EXISTS(SELECT 1 FROM assurance_snapshots) AS reviews_present,
+ EXISTS(SELECT 1 FROM assurance_actions) AS tasks_present,
+ EXISTS(SELECT 1 FROM privacy_requests) AS privacy_requests_present
+```
+
+### Staging and refund preservation
+
+Only efficiency-labs-staging. Inspect migration names, schema object names, catalogue counts, active grant presence and whether at least one matching refunded order has a revoked grant. No assumption that staging reached migration 0008. This cannot establish denial through a live session, identify an individual account or clear a production migration. Both queries returned one row without writes on query-only SQLite fixtures at 0008 and 0007 respectively.
+
+```sql
+SELECT
+ (SELECT group_concat(name, ',') FROM (SELECT name FROM d1_migrations ORDER BY id)) AS migrations,
+ (SELECT group_concat(type||':'||name, ',') FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%') AS objects,
+ (SELECT count(*) FROM products) AS products,
+ (SELECT count(*) FROM products WHERE enabled=1) AS enabled,
+ EXISTS(SELECT 1 FROM products WHERE sku='assurance-professional' AND enabled=1 AND billing_mode='payment') AS professional_on,
+ EXISTS(SELECT 1 FROM accounts) AS accounts_present,
+ EXISTS(SELECT 1 FROM payment_events) AS events_present,
+ EXISTS(SELECT 1 FROM entitlements WHERE state='active') AS active_grants,
+ EXISTS(SELECT 1 FROM test_payment_holds h
+  JOIN test_checkout_orders o ON o.id=h.order_id AND o.payment_intent_id=h.payment_intent_id
+  JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku
+   AND e.source_kind='payment' AND e.source_id=o.payment_intent_id
+  WHERE h.reason='refund' AND o.fulfilled_at IS NOT NULL AND e.state='revoked') AS refund_revoked
+```
+
 ## Recovery exercise (no remote writes)
 
 1. Obtain approval for the exact database, recovery point, time target, protected handling and disposal plan. Identify the Worker version or unbound state and the Git commit. Stop on ambiguity. Record the start in UTC. Keep the running service unchanged.
