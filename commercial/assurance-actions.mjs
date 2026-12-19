@@ -1,8 +1,6 @@
-import {historyAccessSql} from './store.mjs';
 import {HttpError} from './identity.mjs';
 const ids=new Set(['A01','A02','A03','A04','A05','A06','O01','O02','O03','O04']);
 const states=new Set(['todo','doing','blocked','done']);
-const access="EXISTS(SELECT 1 FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.sku IN ('assurance-professional','assurance-transformation') AND v.valid_from<=? AND (v.valid_until IS NULL OR v.valid_until>?))";
 const columns='project_code,control_id,snapshot_id,state,owner_role,due_date,evidence_ref,revision,updated_at';
 const now=()=>Math.floor(Date.now()/1000);
 const auth=(p,a,t)=>[p.issuer,p.subject,a,t,t];
@@ -33,7 +31,7 @@ async function inputOf(request){
 }
 export async function listActions(store,p,a){
  if(!await store.canReadHistory(p,a))throw new HttpError(403,'entitlement_required');
- const rows=await store.statement('SELECT '+columns+' FROM assurance_actions WHERE account_id=? AND '+historyAccessSql+' ORDER BY project_code,control_id LIMIT 1000',a,...auth(p,a,now())).all();
+ const rows=await store.statement('SELECT '+columns+' FROM assurance_actions WHERE account_id=? AND '+store.historyAccessSql+' ORDER BY project_code,control_id LIMIT 1000',a,...auth(p,a,now())).all();
  return rows.results||[];
 }
 export async function saveAction(store,p,a,request){
@@ -44,7 +42,7 @@ export async function saveAction(store,p,a,request){
  const sql="INSERT INTO assurance_actions(account_id,project_code,control_id,snapshot_id,state,owner_role,due_date,evidence_ref,revision,updated_at) "+
  "SELECT s.account_id,s.project_code,?,s.id,?,?,?,?,1,? FROM assurance_snapshots s WHERE s.id=? AND s.account_id=? "+
  "AND s.id=(SELECT latest.id FROM assurance_snapshots latest WHERE latest.account_id=s.account_id AND latest.project_code=s.project_code ORDER BY latest.created_at DESC,latest.rowid DESC LIMIT 1) "+
- "AND json_extract(s.controls_json,?) IN ('unknown','absent','planned','implemented') AND "+access+
+ "AND json_extract(s.controls_json,?) IN ('unknown','absent','planned','implemented') AND "+store.editAccessSql+
  " AND (?=0 OR EXISTS(SELECT 1 FROM assurance_actions old WHERE old.account_id=s.account_id AND old.project_code=s.project_code AND old.control_id=? AND old.revision=?)) "+
  "ON CONFLICT(account_id,project_code,control_id) DO UPDATE SET snapshot_id=excluded.snapshot_id,state=excluded.state,owner_role=excluded.owner_role,due_date=excluded.due_date,evidence_ref=excluded.evidence_ref,revision=assurance_actions.revision+1,updated_at=excluded.updated_at WHERE assurance_actions.revision=? RETURNING "+columns;
  const row=await store.statement(sql,x.controlId,x.state,x.ownerRole,x.dueDate,x.evidenceRef,t,x.snapshotId,a,'$.'+x.controlId,...auth(p,a,t),x.revision,x.controlId,x.revision,x.revision).first();

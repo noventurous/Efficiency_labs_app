@@ -141,6 +141,13 @@ assert.equal((await req(path,'POST',env,jwt,seller.version)).status,409);
 assert.equal(db.prepare('SELECT count(*) n FROM billing_customers').get().n,0);
 assert.equal(sessionCreates,0);
 db.exec('ROLLBACK TO unbound; RELEASE unbound');
+db.exec('SAVEPOINT orphan');
+db.prepare("INSERT INTO entitlements VALUES (?,'assurance-professional','payment','pi_unmatched','active',?,NULL,?)").run(account,t,t);
+assert.equal((await (await req(path)).json()).status,'review_required');
+assert.equal((await req(path,'POST',env,jwt,seller.version)).status,409);
+assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional')).json()).allowed,false);
+assert.equal(sessionCreates,0);
+db.exec('ROLLBACK TO orphan; RELEASE orphan');
 const checkout=await req(path,'POST',env,jwt,seller.version);assert.equal(checkout.status,200);assert.equal((await checkout.json()).mode,'live');
 const event=async(id,type='checkout.session.completed',obj={id:'cs_live_fixture'},live=true,environment=env)=>{
  const time=Math.floor(Date.now()/1000),body=JSON.stringify({id,object:'event',type,created:time,livemode:live,data:{object:obj}});
@@ -192,7 +199,36 @@ assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-profe
 assert.equal((await (await event('evt_paid')).json()).duplicate,true);
 await checkOperations(0,0);
 const paidStatus=await (await req(path)).json();
+assert.equal(paidStatus.status,'paid');
 assert.equal(paidStatus.seller,undefined);
+// Use the real production-mode workspace routes against the synthetic purchase.
+const workspace='/api/accounts/'+account;
+const reviews=workspace+'/assurance-snapshots',tasks=workspace+'/assurance-actions';
+const save=(route,body)=>app.fetch(new Request(origin+route,{method:'POST',body:JSON.stringify(body),
+ headers:{authorization:'Bearer '+jwt,origin,'content-type':'application/json'}}),env);
+const controls=Object.fromEntries(['A01','A02','A03','A04','A05','A06','O01','O02','O03','O04'].map(k=>[k,'unknown']));
+const review=await save(reviews,{projectCode:'Synthetic workspace',controls});
+assert.equal(review.status,201);
+const snapshotId=(await review.json()).snapshot.id;
+const task={snapshotId,controlId:'A01',state:'doing',ownerRole:'Test role',dueDate:'',evidenceRef:'',revision:0};
+assert.equal((await save(tasks,task)).status,200);
+assert.equal((await (await req(tasks)).json()).actions[0].snapshot_id,snapshotId);
+db.exec("SAVEPOINT bad_term; UPDATE entitlements SET valid_until=NULL");
+assert.equal(await access(),false);
+assert.equal((await req(reviews)).status,403);
+assert.equal((await (await req(path)).json()).status,'review_required');
+await checkOperations(0,1);
+db.exec("ROLLBACK TO bad_term; RELEASE bad_term");
+// Keep a matching paid term while moving the complete order into the past.
+db.exec(`SAVEPOINT past_term;
+ UPDATE test_checkout_orders SET fulfilled_at=1609459200;
+ UPDATE entitlements SET valid_from=1609459200,valid_until=1640995200`);
+assert.equal(await access(),false);
+assert.equal((await (await req(reviews)).json()).snapshots[0].id,snapshotId);
+assert.equal((await req(tasks)).status,200);
+assert.equal((await save(tasks,{...task,revision:1})).status,403);
+assert.equal((await (await req(workspace+'/workspace-export')).json()).improvementActions.length,1);
+db.exec('ROLLBACK TO past_term; RELEASE past_term');
 assert.equal(paidStatus.canReceipt,true);
 assert.doesNotMatch(JSON.stringify(paidStatus),/pay\.stripe\.com/);
 const callsBeforeReceipt=calls;
@@ -220,6 +256,13 @@ await checkOperations(0,0);
 db.exec("SAVEPOINT mismatch");
 db.exec("UPDATE entitlements SET state='active'");
 await checkOperations(0,1);
+// The hold, even if a stale grant reads active after recovery, must still deny access.
+assert.equal(await access(),false);
+for(const route of ['assurance-snapshots','assurance-actions']){
+ const target='/api/accounts/'+account+'/'+route;
+ assert.equal((await req(target)).status,403);
+ assert.equal((await req(target,'POST')).status,403);
+}
 db.exec("ROLLBACK TO mismatch; RELEASE mismatch");
 removeOrderMetadata=false;
 refunded=false;assert.equal((await event('evt_late','checkout.session.completed',{id:'cs_live_fixture'},true,paused)).status,200);

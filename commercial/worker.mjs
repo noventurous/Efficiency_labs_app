@@ -52,7 +52,7 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(request.method==='POST'&&request.headers.get('origin')!==cfg.origin)return fail(403,'origin_required');
    const principal=await authenticate(request,env,keyResolver);
    await enforceAccountRateLimit(env,principal,request.method);
-   const store=new CustomerStore(env.DB,{trackActivity:env.RETENTION_TRACKING_ENABLED==='true'});
+   const store=new CustomerStore(env.DB,{production:mode==='production',trackActivity:env.RETENTION_TRACKING_ENABLED==='true'});
    if(path==='/api/accounts'&&request.method==='GET')return reply({accounts:await store.accounts(principal)});
    if(path==='/api/accounts/provision'&&request.method==='POST')return reply({accounts:await store.provision(principal)},200);
    if(path==='/api/operations/summary'&&request.method==='GET')return reply(await operationsSummary(store,principal,env));

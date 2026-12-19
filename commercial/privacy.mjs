@@ -1,3 +1,4 @@
+import {paidOrderSql} from './store.mjs';
 import {HttpError} from './identity.mjs';
 import {pilotControls} from './test-checkout.mjs';
 const owner="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
@@ -83,6 +84,8 @@ export async function operationsSummary(store,principal,env){
    WHERE e.sku='assurance-professional' AND e.source_kind='payment' AND e.state='active'
     AND NOT EXISTS(SELECT 1 FROM test_checkout_orders o WHERE o.account_id=e.account_id
      AND o.sku=e.sku AND o.payment_intent_id=e.source_id AND o.fulfilled_at IS NOT NULL)
+   ${env.DEPLOYMENT_MODE==='production'?`UNION SELECT e.account_id FROM entitlements e
+    WHERE e.state='active' AND NOT ${paidOrderSql}`:''}
   )) AS payment_exceptions`,now()-3600).first();
  if(!row)throw new HttpError(503,'operations_unavailable');
  if(env.DEPLOYMENT_MODE==='production'){

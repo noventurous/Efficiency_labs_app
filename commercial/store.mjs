@@ -1,15 +1,42 @@
 import {HttpError} from './identity.mjs';
 import {observeActivity} from './retention.mjs';
 const now=()=>Math.floor(Date.now()/1000);
-// The view already excludes revoked grants, inactive memberships and disabled products.
-export const historyAccessSql = `EXISTS (
- SELECT 1 FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id
- WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.valid_from<=?
- AND (v.sku='assurance-professional' OR
-      (v.sku='assurance-transformation' AND (v.valid_until IS NULL OR v.valid_until>?)))
+// This predicate always refers to an entitlement aliased as e. A recovery
+// mismatch must never turn an active flag alone into production access.
+export const paidOrderSql=`EXISTS (
+ SELECT 1 FROM test_checkout_orders paid
+ JOIN checkout_requests r ON r.id=paid.id AND r.account_id=paid.account_id
+  AND r.sku=paid.sku AND r.stripe_session_id=paid.stripe_session_id
+ JOIN billing_customers c ON c.account_id=paid.account_id AND c.stripe_customer_id=paid.stripe_customer_id
+ WHERE paid.account_id=e.account_id AND paid.sku=e.sku AND paid.sku='assurance-professional'
+  AND paid.stripe_session_id GLOB 'cs_live_?*' AND e.source_kind='payment'
+  AND paid.payment_intent_id=e.source_id AND paid.fulfilled_at=e.valid_from
+  AND e.valid_until=CAST(strftime('%s',datetime(paid.fulfilled_at,'unixepoch','+12 months')) AS INTEGER)
+  AND NOT EXISTS(SELECT 1 FROM test_payment_holds h WHERE h.order_id=paid.id OR h.payment_intent_id=paid.payment_intent_id)
 )`;
+// The membership view enforces account, member, product and entitlement state.
+// Its rows omit source IDs, so match the full grant and payment term as well.
+const liveFilter=` AND EXISTS (
+ SELECT 1 FROM entitlements e WHERE e.account_id=v.account_id AND e.sku=v.sku
+  AND e.state='active' AND e.valid_from=v.valid_from AND e.valid_until=v.valid_until
+  AND ${paidOrderSql}
+)`;
+const memberQuery=' FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id WHERE i.issuer=? AND i.subject=? AND v.account_id=?';
 export class CustomerStore{
- constructor(db,{trackActivity=false}={}){if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw new HttpError(503,'database_not_configured');this.db=db;this.trackActivity=trackActivity}
+ constructor(db,{trackActivity=false,production=false}={}){
+  if(!db||typeof db.prepare!=='function'||typeof db.batch!=='function')throw new HttpError(503,'database_not_configured');
+  this.db=db;
+  this.trackActivity=trackActivity;
+  this.memberSql=memberQuery+(production?liveFilter:'');
+  // Recheck the same boundary inside reads and mutations. Only a normal
+  // Professional expiry preserves access to saved history.
+  this.historyAccessSql=`EXISTS (SELECT 1 ${this.memberSql} AND v.valid_from<=?
+   AND (v.sku='assurance-professional' OR
+       (v.sku='assurance-transformation' AND (v.valid_until IS NULL OR v.valid_until>?))))`;
+  this.editAccessSql=`EXISTS (SELECT 1 ${this.memberSql} AND v.valid_from<=?
+   AND v.sku IN ('assurance-professional','assurance-transformation')
+   AND (v.valid_until IS NULL OR v.valid_until>?))`;
+ }
  statement(sql,...args){return this.db.prepare(sql).bind(...args)}
  async identity(principal){
   return this.statement('SELECT id FROM identities WHERE issuer=? AND subject=?',principal.issuer,principal.subject).first();
@@ -45,7 +72,7 @@ export class CustomerStore{
   const product=await this.statement('SELECT sku FROM products WHERE sku=?',sku).first();
   if(!product)throw new HttpError(404,'unknown_product');
   const t=now();
-  return this.statement("SELECT v.valid_until FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.sku=? AND v.valid_from<=? AND (v.valid_until IS NULL OR v.valid_until>?) ORDER BY v.valid_until IS NULL DESC,v.valid_until DESC LIMIT 1",principal.issuer,principal.subject,account,sku,t,t).first();
+  return this.statement("SELECT v.valid_until"+this.memberSql+" AND v.sku=? AND v.valid_from<=? AND (v.valid_until IS NULL OR v.valid_until>?) ORDER BY v.valid_until IS NULL DESC,v.valid_until DESC LIMIT 1",principal.issuer,principal.subject,account,sku,t,t).first();
  }
  async access(principal,account,sku){
   return Boolean(await this.activeGrant(principal,account,sku));
@@ -53,7 +80,7 @@ export class CustomerStore{
 
  async canReadHistory(principal,account){
   const time=now();
-  const row=await this.statement('SELECT '+historyAccessSql+' AS allowed',principal.issuer,principal.subject,account,time,time).first();
+  const row=await this.statement('SELECT '+this.historyAccessSql+' AS allowed',principal.issuer,principal.subject,account,time,time).first();
   if(row.allowed&&this.trackActivity)await observeActivity(this,principal,account);
   return Boolean(row.allowed);
  }

@@ -1,3 +1,4 @@
+import {paidOrderSql} from './store.mjs';
 import {HttpError,authConfig} from './identity.mjs';
 import {verifyStripeEvent} from './stripe-signature.mjs';
 import {production} from './deployment-boundary.mjs';
@@ -113,6 +114,11 @@ async function offerAvailable(store,live){
  return product?.enabled===1&&product.billing_mode==='payment';
 }
 
+async function unmatchedGrant(store,account){
+ return Boolean(await store.statement(`SELECT 1 FROM entitlements e
+  WHERE e.account_id=? AND e.state='active' AND NOT ${paidOrderSql} LIMIT 1`,account).first());
+}
+
 export async function createTestCheckout(store,principal,account,env,fetcher=fetch,offerVersion=null){
  const cfg=configuration(env);requireSandboxOperator(principal,env);await store.requireOwner(principal,account);
  if(cfg.live){
@@ -121,6 +127,7 @@ export async function createTestCheckout(store,principal,account,env,fetcher=fet
   if(offerVersion!==seller.version)throw new HttpError(412,'offer_refresh_required');
  }
  if(!await offerAvailable(store,cfg.live))throw new HttpError(403,'product_disabled');
+ if(cfg.live&&await unmatchedGrant(store,account))throw new HttpError(409,'order_requires_review');
  if(await store.access(principal,account,SKU))throw new HttpError(409,'already_entitled');
  // No client-supplied price, amount, destination, account metadata or return URL.
  const p=await stripe(cfg,fetcher,'prices/'+cfg.price);
@@ -252,15 +259,22 @@ async function applyPaymentHold(store,event,cfg,fetcher){
 }
 export async function testBillingStatus(store,principal,account,env){
  await store.requireOwner(principal,account);
- const row=await store.statement("SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku AND e.source_kind='payment' AND e.source_id=o.payment_intent_id WHERE o.account_id=? AND "+ownerSql,account,account,principal.issuer,principal.subject).first();
+ const row=await store.statement(`SELECT o.amount,o.currency,o.created_at,o.fulfilled_at,
+  o.stripe_session_id IS NOT NULL AS has_session,h.reason AS hold_reason,e.state AS entitlement_state,
+  ${production(env)?paidOrderSql:'1'} AS matched
+  FROM test_checkout_orders o LEFT JOIN test_payment_holds h ON h.order_id=o.id
+  LEFT JOIN entitlements e ON e.account_id=o.account_id AND e.sku=o.sku
+   AND e.source_kind='payment' AND e.source_id=o.payment_intent_id
+  WHERE o.account_id=? AND `+ownerSql,account,account,principal.issuer,principal.subject).first();
  let configured=false;const mode=production(env)?'live':'test';let portal;try{const cfg=configuration(env);requireSandboxOperator(principal,env);configured=true;portal=cfg.portal}catch{}
  let status='not_started';
  if(row){
   if(row.hold_reason||row.entitlement_state==='revoked')status='review_required';
-  else if(row.fulfilled_at!==null)status=row.entitlement_state==='active'?'paid':'review_required';
+  else if(row.fulfilled_at!==null)status=row.matched&&row.entitlement_state==='active'?'paid':'review_required';
   else if(!canResume(row.created_at,row.has_session))status='review_required';
   else status=row.has_session?'checkout_pending':'reserved';
  }
+ if(mode==='live'&&await unmatchedGrant(store,account))status='review_required';
  const seller=configured&&mode==='live'?await pilotSeller(env,account):null;
  const enabled=configured&&(mode==='test'||seller!==null)&&await offerAvailable(store,mode==='live');
  const canCheckout=enabled&&['not_started','reserved','checkout_pending'].includes(status)&&!await store.access(principal,account,SKU);
