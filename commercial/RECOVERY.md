@@ -47,6 +47,12 @@ SELECT
   WHERE h.reason='refund' AND o.fulfilled_at IS NOT NULL AND e.state='revoked') AS refund_revoked
 ```
 
+## Local application rehearsal
+
+Run `python3 -I scripts/test_d1_recovery.py` from the reviewed branch with Node 22, local Wrangler 4.171.0 at the repository root and the locked commercial dependency installed. The [existing exercise](../scripts/test_d1_recovery.py) generates two temporary local D1 databases and a fictional boundary on reserved test domains. It takes no user input. It applies the migrations to the empty source once. The [application exercise](recovery-exercise.mjs) uses [local Wrangler bindings](https://developers.cloudflare.com/workers/wrangler/api/) with remote bindings disabled, disposable signing keys, simulated limits and no payment credentials. It imports the source dump once into the empty second database and checks the restored result.
+
+Record the measured time from import to final verification and [access outcomes](ACCEPTANCE.md#december-19--restored-workspace-and-payment-integrity). This interval excludes initial provisioning, source export, incident response, offline transport, reconciliation and return to service. Keep it separate from the owner's recovery time and acceptable data-loss decisions. Never target an actual backup with the application rehearsal. Use only the protected, offline procedure below for approved provider data.
+
 ## Recovery exercise (no remote writes)
 
 1. Obtain approval for the exact database, recovery point, time target, protected handling and disposal plan. Identify the Worker version or unbound state and the Git commit. Stop on ambiguity. Record the start in UTC. Keep the running service unchanged.
