@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import verified_notice,build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
+from build_preview import verified_notice,build,standalone_auditpilot,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
 import os
 candidate=os.environ.get('COMPILED_GUIDE_DIR')
 media=os.environ.get('LOCAL_MEDIA_DIR')
@@ -18,7 +18,10 @@ for page in root.rglob("*.html"):
     assert "cdn.tailwindcss.com" not in page.read_text(),page
 assert not any(n.startswith(("commercial/",".github/","scripts/")) or (n.endswith((".cjs",".mjs",".sql",".md")) and n not in MEDIA_EXTRA) for n in files)
 assert (root/"auditpilot/config.js").read_text().count("STRIPE_")==4
-assert "buy.stripe.com/" not in (root/"auditpilot/config.js").read_text()
+for name in ("index.html","auditpilot/config.js","auditpilot/index.html","auditpilot/app.js"):
+    page=(root/name).read_text()
+    assert not any(part in page for part in ("buy.stripe.com","checkout.stripe.com","data-checkout","data-billing","View AuditPilot plans")),name
+assert "dailyspark.html" not in files
 assert (root/"index.html").is_file()
 from html.parser import HTMLParser
 class Navigation(HTMLParser):
@@ -91,6 +94,16 @@ if media:
     notice=(root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").read_bytes()
     assert notice==verified_notice(sources)
     assert b"Independent JPEG Group" in notice and b"tessdata_best-LICENSE" in notice
+    with tempfile.TemporaryDirectory() as tmp:
+        standalone=standalone_auditpilot(root,Path(tmp)/"standalone")
+        standalone_files={str(p.relative_to(standalone)) for p in standalone.rglob("*") if p.is_file()}
+        assert standalone_files=={n.removeprefix("auditpilot/") for n in files if n.startswith("auditpilot/")}|{"_headers","site-navigation.css"}
+        for name in standalone_files-{"_headers","index.html","site-navigation.css"}:
+            assert (standalone/name).read_bytes()==(root/"auditpilot"/name).read_bytes()
+        html=(standalone/"index.html").read_text()
+        assert 'href="https://efficiencylabs.ca/customer.html"' in html and 'href="site-navigation.css"' in html
+        assert 'href="vendor/THIRD_PARTY_NOTICE.txt"' in html and '../' not in html
+        assert 'Content-Security-Policy-Report-Only:' in (standalone/"_headers").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         altered=Path(tmp)
         shutil.copyfile(sources/"notice-sources.json",altered/"notice-sources.json")

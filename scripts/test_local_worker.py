@@ -38,7 +38,7 @@ with urlopen(ORIGIN+"/customer.html",timeout=3) as response:
 with urlopen(ORIGIN+"/api/health",timeout=3) as response:
     assert response.headers.get("Cache-Control")=="no-store"
     assert response.headers.get("X-Frame-Options")=="DENY"
-for path in ("/_headers", "/commercial/worker.mjs", "/commercial/migrations/0001_foundation.sql", "/wrangler.local.json", "/.gitignore", "/customer-browser.test.cjs"):
+for path in ("/_headers", "/commercial/worker.mjs", "/commercial/migrations/0001_foundation.sql", "/wrangler.local.json", "/.gitignore", "/customer-browser.test.cjs", "/dailyspark", "/dailyspark.html"):
     assert get(path)[0] == 404, path
 print("Local Worker routing, disabled commercial access and private-file exclusion passed.")
 

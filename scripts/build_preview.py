@@ -12,7 +12,7 @@ PUBLIC=(
  "field-guide-full.html","learn-cheatsheets.html","learn-cheatsheets.css","learn-cheatsheets.js",
  "learning-templates/a01.csv","learning-templates/a02.csv","learning-templates/a03.csv","learning-templates/a04.csv","learning-templates/a05.csv","learning-templates/a06.csv","learning-templates/o01.csv","learning-templates/o02.csv","learning-templates/o03.csv","learning-templates/o04.csv",
  "methodology.html","policies.html","portfolio.html","readiness.html",
- "dailyspark.html","demo.css","readiness.css","demo.html","sample-report.html","success.html","tier-1.html",
+ "demo.css","readiness.css","demo.html","sample-report.html","success.html","tier-1.html",
  "tier-2.html","tier-3.html","auditpilot/index.html","auditpilot/app.js",
  "auditpilot/demo.js","auditpilot/config.js","auditpilot/style.css",
  "auditpilot/assets/logo.svg","auditpilot/assets/hero.svg","auditpilot/robots.txt",
@@ -200,9 +200,54 @@ def build(compiled_guide=None,local_media=None):
                 headers.write("\n"+route+"\n  Content-Security-Policy-Report-Only: "+policy+"\n")
     (dest/".nojekyll").touch()
     return dest
+
+def standalone_auditpilot(dist,output):
+    """Stage the free preview for its existing subdomain, without publishing."""
+    files=[name for name in PUBLIC+MEDIA_EXTRA if name.startswith("auditpilot/")]
+    files.append("site-navigation.css")
+    for name in files:
+        path=dist/name
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(dist.resolve()):
+            raise RuntimeError("Missing or unsafe AuditPilot resource: "+name)
+    page=(dist/"auditpilot/index.html").read_text()
+    app=(dist/"auditpilot/app.js").read_text()
+    config=(dist/"auditpilot/config.js").read_text()
+    if "vendor/THIRD_PARTY_NOTICE.txt" not in page or "https://cdn." in config:
+        raise RuntimeError("Standalone AuditPilot requires the reviewed local media and notices")
+    if any(part in page+app+config for part in ("buy.stripe.com","data-checkout","checkout.stripe.com","data-billing")):
+        raise RuntimeError("Unexpected AuditPilot purchase path")
+    page=page.replace('href="../site-navigation.css"','href="site-navigation.css"')
+    page=page.replace('href="../','href="https://efficiencylabs.ca/')
+    if "../" in page:
+        raise RuntimeError("Unresolved standalone asset")
+    # Preserve baseline headers and scope the reviewed media policy to this site.
+    headers=(ROOT/"_headers").read_text().split("\n/customer.html\n",1)[0]
+    policy=(ROOT/"commercial/auditpilot-build/csp.txt").read_text().strip()
+    if not headers.startswith("/*\n") or not policy or "\n" in policy or "\r" in policy:
+        raise RuntimeError("Invalid standalone headers")
+    target=Path(output)
+    if target.resolve().is_relative_to(ROOT.resolve()):
+        raise RuntimeError("Choose a new private output directory outside the checkout")
+    target.mkdir(mode=0o700,exist_ok=False)
+    for name in files:
+        dest=target/name.removeprefix("auditpilot/")
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        if name=="auditpilot/index.html":
+            dest.write_text(page)
+        else:
+            shutil.copyfile(dist/name,dest)
+    (target/"_headers").write_text(headers+"\n  Content-Security-Policy-Report-Only: "+policy+"\n")
+    return target
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--compiled-guide",type=Path,help="Path to exact reviewed compiled candidate")
     parser.add_argument("--local-media",type=Path,help="Path outside dist containing only reviewed AuditPilot config.js and vendor files")
+    parser.add_argument("--standalone-auditpilot",type=Path,help="Also prepare a private static copy for the existing AuditPilot hostname")
     args=parser.parse_args()
-    print("Preview built:",build(args.compiled_guide,args.local_media))
+    if args.standalone_auditpilot and not args.local_media:
+        parser.error("--standalone-auditpilot requires --local-media")
+    dist=build(args.compiled_guide,args.local_media)
+    print("Preview built:",dist)
+    if args.standalone_auditpilot:
+        print("Standalone preview built:",standalone_auditpilot(dist,args.standalone_auditpilot))
