@@ -15,7 +15,7 @@ const t=Math.floor(Date.now()/1000),jwt=await new SignJWT({sub:'user_pilot',sid:
 const outsider=await new SignJWT({sub:'user_outside',sid:'sess_other',iss:issuer,aud:'efficiency-labs-api',azp:origin,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
 const env={DEPLOYMENT_MODE:'production',AUTH_ISSUER:issuer,APP_ORIGIN:origin,AUTH_AUDIENCE:'efficiency-labs-api',CLERK_PUBLISHABLE_KEY:'pk_live_'+btoa('production-id.example.test$'),ACCOUNTS_ENABLED:'true',DB:binding,ACCOUNT_RATE_LIMIT_MODE:'required',ACCOUNT_READ_LIMIT:{async limit(){return {success:true}}},ACCOUNT_WRITE_LIMIT:{async limit(){return {success:true}}},STRIPE_LIVE_ENABLED:'true',STRIPE_LIVE_WEBHOOKS_ENABLED:'true',STRIPE_LIVE_APPROVED_AMOUNT:'14900',STRIPE_LIVE_TAX_POLICY:'approved_fixed_total',STRIPE_LIVE_COHORT:'user_pilot',STRIPE_LIVE_SECRET_KEY:'sk_live_fixture_only',STRIPE_LIVE_WEBHOOK_SECRET:'whsec_live_fixture_not_real',STRIPE_LIVE_PRICE_PROFESSIONAL:'price_livefixture',STRIPE_LIVE_PRODUCT_PROFESSIONAL:'prod_livefixture'};
 let expired=false,sessionCreates=0;
-let receiptOverride={};
+let chargeOverride={},removeOrderMetadata=false;
 let calls=0,order=null,account=null,paid=false,refunded=false;
 const stripeMock=async(url,opt)=>{
  calls++;assert.equal(new URL(url).origin,'https://api.stripe.com');assert.equal(opt.headers.Authorization,'Bearer sk_live_fixture_only');
@@ -27,8 +27,8 @@ const stripeMock=async(url,opt)=>{
  if(path==='/v1/checkout/sessions'&&opt.method==='POST'){sessionCreates++;assert.match(opt.headers['Idempotency-Key'],/^el-live-checkout-/);order=body.get('client_reference_id');assert.equal(body.get('line_items[0][price]'),'price_livefixture');return Response.json({id:'cs_live_fixture',livemode:true,customer:'cus_livefixture',client_reference_id:order,metadata:{el_order:order},mode:'payment',currency:'cad',amount_total:14900,status:'open',payment_status:'unpaid',url:'https://checkout.stripe.com/pay/cs_live_fixture'})}
  if(path==='/v1/checkout/sessions/cs_live_fixture')return Response.json({id:'cs_live_fixture',livemode:true,customer:'cus_livefixture',client_reference_id:order,metadata:{el_order:order},mode:'payment',currency:'cad',amount_total:14900,status:paid?'complete':expired?'expired':'open',payment_status:paid?'paid':'unpaid',payment_intent:paid?'pi_livefixture':null});
  if(path==='/v1/checkout/sessions/cs_live_fixture/line_items')return Response.json({has_more:false,data:[{price:{id:'price_livefixture'},quantity:1,amount_total:14900}]});
- if(path==='/v1/payment_intents/pi_livefixture')return Response.json({id:'pi_livefixture',livemode:true,status:'succeeded',customer:'cus_livefixture',currency:'cad',amount_received:14900,metadata:{el_order:order},latest_charge:{id:'ch_livefixture',paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_livefixture',
-  livemode:true,customer:'cus_livefixture',currency:'cad',amount:14900,receipt_url:'https://pay.stripe.com/receipts/payment/fixture',...receiptOverride}});
+ if(path==='/v1/payment_intents/pi_livefixture')return Response.json({id:'pi_livefixture',livemode:true,status:'succeeded',customer:'cus_livefixture',currency:'cad',amount_received:14900,metadata:removeOrderMetadata?{}:{el_order:order},latest_charge:{id:'ch_livefixture',captured:true,amount_captured:14900,paid:true,refunded,disputed:false,amount_refunded:refunded?14900:0,payment_intent:'pi_livefixture',
+  livemode:true,customer:'cus_livefixture',currency:'cad',amount:14900,receipt_url:'https://pay.stripe.com/receipts/payment/fixture',...chargeOverride}});
  throw Error('Unexpected synthetic provider path');
 };
 const app=createWorker({keyResolver:publicKey,stripeFetch:stripeMock});
@@ -130,6 +130,17 @@ assert.equal((await req('/api/accounts/'+outside+'/live-checkout','POST',env,out
 assert.equal((await req(path.replace('live-checkout','test-checkout'),'POST')).status,404);
 assert.equal((await req(receipt,'POST')).status,404);
 assert.equal(calls,0);
+// A reservation can outlive the minimum window for creating its first session.
+db.exec('SAVEPOINT unbound');
+db.prepare("INSERT INTO checkout_requests(id,account_id,sku,created_at) VALUES ('old',?,'assurance-professional',?)").run(account,t-1801);
+db.prepare("INSERT INTO test_checkout_orders(id,account_id,sku,price_id,amount,currency,created_at) VALUES ('old',?,'assurance-professional','price_livefixture',14900,'cad',?)").run(account,t-1801);
+const stale=await (await req(path)).json();
+assert.equal(stale.status,'review_required');
+assert.equal(stale.canCheckout,false);
+assert.equal((await req(path,'POST',env,jwt,seller.version)).status,409);
+assert.equal(db.prepare('SELECT count(*) n FROM billing_customers').get().n,0);
+assert.equal(sessionCreates,0);
+db.exec('ROLLBACK TO unbound; RELEASE unbound');
 const checkout=await req(path,'POST',env,jwt,seller.version);assert.equal(checkout.status,200);assert.equal((await checkout.json()).mode,'live');
 const event=async(id,type='checkout.session.completed',obj={id:'cs_live_fixture'},live=true,environment=env)=>{
  const time=Math.floor(Date.now()/1000),body=JSON.stringify({id,object:'event',type,created:time,livemode:live,data:{object:obj}});
@@ -170,6 +181,12 @@ assert.equal(await access(),false);
 assert.equal(db.prepare('SELECT state FROM entitlements WHERE account_id=?').get(account).state,'revoked');
 db.exec("ROLLBACK TO before_hold; RELEASE before_hold");
 
+for(const override of [{captured:false},{amount_captured:14899},{livemode:false},{customer:'cus_other'}]){
+ chargeOverride=override;
+ assert.equal((await event('evt_paid')).status,409);
+ assert.equal(await access(),false);
+}
+chargeOverride={};
 assert.equal((await event('evt_paid')).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional')).json()).allowed,true);
 assert.equal((await (await event('evt_paid')).json()).duplicate,true);
@@ -186,12 +203,14 @@ const link=await req(receipt,'POST');
 assert.equal(link.headers.get('cache-control'),'no-store');
 assert.deepEqual(await link.json(),{mode:'live',url:'https://pay.stripe.com/receipts/payment/fixture'});
 for(const override of [{customer:'cus_other'},{receipt_url:'https://pay.stripe.com.invalid/receipts/payment/fixture'},{receipt_url:null}]){
- receiptOverride=override;
+ chargeOverride=override;
  const rejected=await req(receipt,'POST');
  assert.equal(rejected.status,override.customer?409:503);
  assert.doesNotMatch(await rejected.text(),/cus_other|https/);
 }
-receiptOverride={};
+chargeOverride={};
+// Refund delivery must still revoke access if mutable metadata has been cleared.
+removeOrderMetadata=true;
 refunded=true;const paused={...env,STRIPE_LIVE_ENABLED:'false',APPROVED_PILOT_SELLER:undefined};
 assert.deepEqual(await controlsFor(paused),{checkout:'off',webhook:'configured'});
 assert.equal((await req(receipt,'POST',paused)).status,503);
@@ -202,6 +221,7 @@ db.exec("SAVEPOINT mismatch");
 db.exec("UPDATE entitlements SET state='active'");
 await checkOperations(0,1);
 db.exec("ROLLBACK TO mismatch; RELEASE mismatch");
+removeOrderMetadata=false;
 refunded=false;assert.equal((await event('evt_late','checkout.session.completed',{id:'cs_live_fixture'},true,paused)).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
 assert.equal((await req('/api/stripe/test-webhook','POST')).status,404);
