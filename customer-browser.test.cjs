@@ -45,12 +45,13 @@ withBrowser(async(page,url,assert)=>{
   assert.equal(await page.locator('#workspace').isVisible(),false);
  }
  integrity={ui:digest(ui),js:digest(sdk)};
- let offerOverride={};
+ let offerOverride={},denial=0,secondsLeft=86400;
  let exportCase="valid",provisioned=false,paid=false,expired=false,billingEnabled=false,billingRequests=0,operator=false,deletionRequests=0;
  await page.route('**/api/operations/summary',r=>r.fulfill(operator?{json:{mode:'staging',summary:{active_accounts:1,test_orders:0,fulfilled_orders:0,payment_holds:0,overdue_checkouts:0,payment_exceptions:1,deletion_requests:1,snapshots:2}}}:{status:403,json:{error:'operator_required'}}));const history=[],actions=[];await page.route(/\/api\/accounts(?:\/.*)?$/,r=>{
   assert.equal(r.request().headers().authorization,'Bearer fixture');
   const path=new URL(r.request().url()).pathname;
   if(path.endsWith('/provision'))provisioned=true;
+  if(denial&&path.endsWith('/workspace-export'))return r.fulfill({status:denial,json:{error:denial===401?'invalid_session':'account_access_denied'}});
   if(path.endsWith('/workspace-export'))return r.fulfill({json:{schema:'efficiency-labs-workspace-export-v1',workspace:exportCase==='wrong'?'different':path.split('/')[3],snapshots:history,entitlements:[],improvementActions:actions,privacyRequests:[],testPurchases:exportCase==='missing'?null:[]}});
   if(path.endsWith('/deletion-request')){assert.deepEqual(r.request().postDataJSON(),{confirm:'REQUEST DELETION'});deletionRequests++;return r.fulfill({status:202,json:{request:{id:'request-fixture',state:'requested'}}})}
   if(path.endsWith('/test-portal'))return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/p/session'}});
@@ -69,14 +70,15 @@ withBrowser(async(page,url,assert)=>{
    if(r.request().method()==='POST'){const body=r.request().postDataJSON();assert.equal(body.projectCode,'Customer service AI pilot – phase 1');assert.equal(body.controls.A01,'documented');assert.equal(Object.keys(body.controls).length,10);history.unshift({id:'fixture-'+history.length,project_code:body.projectCode,methodology:'EL-TRACK-1',controls:body.controls,score:history.length?50:12,gaps:9,critical_gaps:5,recommendation:'HOLD',created_at:1765000000+history.length});return r.fulfill({status:201,json:{snapshot:history[0]}})}
    return r.fulfill({json:{snapshots:history}});
   }
-  return r.fulfill({json:path.includes('/access/')?{allowed:paid&&path.endsWith('/assurance-professional'),historyAvailable:expired&&path.endsWith('/assurance-professional')}:{accounts:provisioned?[{id:'a0000000-0000-4000-8000-000000000001',role:'owner'}]:[]}});
+  return r.fulfill({json:path.includes('/access/')?{allowed:paid&&path.endsWith('/assurance-professional'),...(paid&&path.endsWith('/assurance-professional')?{serverTime:1800000000,validUntil:1800000000+secondsLeft}:{}),historyAvailable:expired&&path.endsWith('/assurance-professional')}:{accounts:provisioned?[{id:'a0000000-0000-4000-8000-000000000001',role:'owner'}]:[]}});
  });
  await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.getByRole('button',{name:'Create my personal workspace'}).click();
  await page.getByText('Not activated',{exact:true}).first().waitFor();
- assert.equal(await page.getByText('Not activated',{exact:true}).count(),5);
- assert.equal(await page.locator('#access-count').textContent(),'0 / 5');
- assert.equal(await page.locator('#products .product-card svg').count(),5);
+ assert.equal(await page.getByText('Not activated',{exact:true}).count(),1);
+ assert.doesNotMatch(await page.locator('#products').innerText(),/Practitioner|Transformation|AuditPilot/);
+ assert.equal(await page.locator('#access-count').textContent(),'0 / 1');
+ assert.equal(await page.locator('#products .product-card svg').count(),1);
  assert.equal(await page.locator('#billing-overview').textContent(),'Sandbox off');
  assert.equal(await page.locator('#role-overview').textContent(),'Owner');
  assert.equal(await page.locator('#workspace-nav').isVisible(),true);
@@ -87,7 +89,7 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.evaluate(()=>document.activeElement.id),'billing-title');
  await page.keyboard.press('Tab');
  assert.equal(await page.evaluate(()=>document.activeElement.id),'billing-refresh');
- assert.equal(await page.locator('#products .product-category').count(),5);
+ assert.equal(await page.locator('#products .product-category').count(),1);
  for(const width of [1280,768,390,320]){
   await page.setViewportSize({width,height:900});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'Horizontal overflow at '+width);
@@ -154,7 +156,8 @@ withBrowser(async(page,url,assert)=>{
  await page.locator('#decision-register').waitFor({state:'visible'});
  await page.getByText(/Assurance Professional · .*149.*Payment verified/).waitFor();
  await page.getByText('Access granted',{exact:true}).waitFor();
- assert.equal(await page.locator('#access-count').textContent(),'1 / 5');
+ assert.equal(await page.locator('#access-count').textContent(),'1 / 1');
+ assert.equal(await page.locator('#products time').getAttribute('datetime'),new Date(1800086400000).toISOString());
  await page.locator('#operations').waitFor({state:'visible'});
  assert.match(await page.locator('#operator-notice').textContent(),/Escalate payment mismatches/);
  assert.equal(await page.locator('#operations-metrics article').filter({hasText:'Workspaces with payment record mismatches'}).locator('p').textContent(),'1');
@@ -203,7 +206,29 @@ withBrowser(async(page,url,assert)=>{
  for(const width of [1280,390,320]){await page.setViewportSize({width,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Improvement plan overflow '+width)}
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Fixture sign in'}).click();await page.locator('.improve-lane[data-state="done"] .improve-task').waitFor();assert.equal(await page.locator('#improve-evidence').getByText('Review 02',{exact:true}).count(),1);
- paid=false;expired=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ // Server rejection must hide the whole workspace, even with the same SDK session.
+ for(const code of [401,403]){
+  denial=code;
+  await page.locator('#workspace-export').click();
+  await page.locator('#workspace').waitFor({state:'hidden'});
+  for(const id of ['snapshot-history','purchase-history','operations-metrics','products','improve-board'])
+   assert.equal(await page.locator('#'+id).textContent(),'');
+  assert.equal(await page.locator('#privacy-controls').isVisible(),false);
+  assert.equal(await page.locator('#user').isVisible(),false);
+  denial=0;
+  await page.getByRole('button',{name:'Retry'}).click();
+  await page.locator('#products time').waitFor();
+  await page.locator('#operations').waitFor();
+ }
+ await page.evaluate(()=>{window.Clerk.session.expireAt=new Date(Date.now()-1);window.Clerk.cb()});
+ await page.locator('#workspace').waitFor({state:'hidden'});
+ assert.equal(await page.locator('#snapshot-history').textContent(),'');
+ await page.evaluate(()=>{window.Clerk.session.expireAt=new Date(Date.now()+60000);window.Clerk.cb()});
+ secondsLeft=1;
+ await page.getByRole('button',{name:'Retry'}).click();
+ await page.locator('#products time').waitFor();
+ paid=false;expired=true;
+ // This term must expire without a focus change or a user action.
  await page.getByText('Read-only history',{exact:true}).waitFor();
  assert.equal(await page.locator('#snapshot-form').isVisible(),false);
  assert.equal(await page.locator('#retained-history').isVisible(),true);
@@ -261,5 +286,5 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(submitted,seller.version);
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  assert.equal(await page.locator('#pilot-seller').textContent(),'');
- console.log('Customer dashboard: disabled preview, mocked sign-in, provisioning, product access and sign-out passed. No real Clerk tenant tested.');
+ console.log('Customer dashboard, simulated sign-in, session and membership denial, term refresh, retained exports and sign-out passed. No provider contacted.');
 }).catch(e=>{console.error(e);process.exitCode=1});

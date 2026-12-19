@@ -5,16 +5,66 @@ const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-p
 let clerk=null,accounts=[],sessionId=null,generation=0,billingMode=null;
 function status(text){$('status').textContent=text}
 function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
-function script(src,key,integrity){return new Promise((resolve,reject)=>{const s=document.createElement('script');if(integrity)s.integrity=integrity;s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
+function script(src,key,integrity){
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  if(integrity)s.integrity=integrity;
+  s.src=src;s.crossOrigin='anonymous';s.async=true;
+  if(key)s.dataset.clerkPublishableKey=key;
+  const cancel=()=>{s.remove();reject(Error('Sign-in could not be loaded.'))};
+  const timer=setTimeout(cancel,15000);
+  s.onload=()=>{clearTimeout(timer);resolve()};
+  s.onerror=()=>{clearTimeout(timer);cancel()};
+  document.head.append(s);
+ });
+}
+async function waitForIdentity(promise){
+ let timer;
+ try{return await Promise.race([promise,new Promise((_,reject)=>{
+  timer=setTimeout(()=>reject(Error('Sign-in could not be verified.')),20000);
+ })])}finally{clearTimeout(timer)}
+}
+let sessionTimer;
+const sessionMessage='Session could not be verified. Retry or sign out and sign in again.';
+function lockWorkspace(message){
+ clearWorkspace();$('user').hidden=true;$('signout').hidden=!clerk?.session;$('retry').hidden=false;status(message);
+}
+function sessionDeadline(session){
+ const times=[session.expireAt,session.abandonAt].filter(d=>d instanceof Date).map(d=>d.getTime()).filter(Number.isFinite);
+ return Math.min(...times);
+}
+function expiredSession(session){
+ return !session||(session.status!==undefined&&session.status!=='active')||sessionDeadline(session)<=Date.now();
+}
+function watchSession(){
+ clearTimeout(sessionTimer);
+ const session=clerk?.session;
+ if(!session)return;
+ if(expiredSession(session)){lockWorkspace(sessionMessage);return}
+ const ms=sessionDeadline(session)-Date.now();
+ if(Number.isFinite(ms))sessionTimer=setTimeout(watchSession,Math.min(2147483647,Math.max(1,ms)));
+}
 async function api(path,method='GET',body,offerVersion){
- const active=clerk?.session,requestGeneration=generation;if(!active)throw Error('Sign in again.');
- const token=await active.getToken();
- if(!token||clerk.session?.id!==active.id)throw Error('Session changed. Sign in again.');
+ const active=clerk?.session,requestGeneration=generation;
+ const current=()=>requestGeneration===generation&&clerk?.session?.id===active?.id;
+ function denied(message=sessionMessage){
+  if(current())lockWorkspace(message);
+  throw Error(message);
+ }
+ if(expiredSession(active))denied();
+ let token;
+ try{token=await waitForIdentity(active.getToken())}catch{throw Error('Unable to reach sign-in. Check your connection and retry.')}
+ if(!current())throw Error('Session or workspace changed.');
+ if(!token||expiredSession(clerk.session))denied();
  const response=await fetch(path,{method,headers:{authorization:'Bearer '+token,...(offerVersion?{'x-offer-version':offerVersion}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,mode:'same-origin',credentials:accountCredentials,cache:'no-store',redirect:'error'});
  if(!response.ok){
-  if([401,403].includes(response.status)&&requestGeneration===generation&&clerk?.session?.id===active.id&&path.startsWith('/api/accounts/'+encodeURIComponent($('account').value)+'/assurance-')){clearSnapshots();syncNavigation();status('Paid access could not be verified. Refresh product access to check again.');}
-  if(response.status===401)throw Error('Session could not be verified. Sign out and sign in again.');
+  if(response.status===401)denied();
   let code;try{code=(await response.json()).error}catch{}
+  if(response.status===403&&['account_access_denied','owner_required'].includes(code))
+   denied('Workspace access changed. Retry to load your available workspaces.');
+  if(response.status===403&&current()&&path.startsWith('/api/accounts/'+encodeURIComponent($('account').value)+'/assurance-')){
+   clearSnapshots();syncNavigation();status('Paid access could not be verified. Refresh product access to check again.');
+  }
   const match=typeof code==='string'&&/^stripe_(price|product|customer|checkout|payment|portal|other)_(timeout|network|authentication|permission|not_found|bad_request|rate_limit|upstream|rejected|invalid_response|redirect)$/.exec(code);
   if(match&&path.endsWith('/'+billingMode+'-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
   const actionErrors={invalid_action:'Check the task details and target date.',action_evidence_required:'Add an owner and an evidence reference before marking work done.',action_refresh_required:'This task or assessment changed in another window. Refresh the page before editing again.'};
@@ -23,18 +73,41 @@ async function api(path,method='GET',body,offerVersion){
   if(path.endsWith('/'+billingMode+'-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
  }
- const value=await response.json();if(clerk.session?.id!==active.id)throw Error('Session changed.');
+ const value=await response.json();
+ if(!current())throw Error('Session or workspace changed.');
+ if(expiredSession(clerk.session))denied();
  return value;
+}
+let termTimer;
+function watchTerm(grant,run){
+ if(!grant?.allowed||!Number.isSafeInteger(grant.validUntil)||!Number.isSafeInteger(grant.serverTime))return;
+ const due=performance.now()+Math.max(1,grant.validUntil-grant.serverTime)*1000;
+ const check=()=>{
+  if(run!==generation)return;
+  const remaining=due-performance.now();
+  if(remaining>0){termTimer=setTimeout(check,Math.min(2147483647,Math.ceil(remaining)));return}
+  // The clock only schedules a refresh. The Worker decides access on every request.
+  void productAccess().catch(()=>status('Unable to verify product access.'));
+ };
+ check();
 }
 async function productAccess(){
  const run=++generation,account=$('account').value;clearOverview();clearPrivacy();clearBilling();clearSnapshots();$('products').replaceChildren();$('role').textContent='';
  syncNavigation();if(!account)return;
  $('role').textContent='Role: '+(accounts.find(a=>a.id===account)?.role||'unknown');
- const list=await Promise.all(catalog.map(async([sku,name])=>{
-  try{const r=await api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku);return {sku,name,allowed:r.allowed===true,historyAvailable:r.historyAvailable,label:r.allowed?'Access granted':r.historyAvailable?'Read-only history':'Not activated'}}
+ const grants=await Promise.all(catalog.map(async([sku,name])=>{
+  try{
+   const r=await api('/api/accounts/'+encodeURIComponent(account)+'/access/'+sku);
+   if(typeof r.allowed!=='boolean'||(r.sku!==undefined&&r.sku!==sku))throw Error();
+   return {sku,name,allowed:r.allowed,historyAvailable:r.historyAvailable===true,
+    validUntil:r.validUntil,serverTime:r.serverTime,label:r.allowed?'Access granted':r.historyAvailable===true?'Read-only history':'Not activated'};
+  }
   catch{return {sku,name,label:'Unable to verify access'}}
  }));
  if(run!==generation||$('account').value!==account||!clerk?.session)return;
+ // Show the launch product and any existing verified grants without advertising inactive tiers.
+ const list=grants.filter(p=>p.sku==='assurance-professional'||p.allowed);
+ watchTerm(list.find(p=>p.sku==='assurance-professional'),run);
  const writable=list.some(p=>p.allowed&&(p.sku==='assurance-professional'||p.sku==='assurance-transformation'));
  historyReadOnly=!writable;
  $('snapshot-form').hidden=historyReadOnly;
@@ -42,6 +115,7 @@ async function productAccess(){
  $('retained-history').hidden=!historyReadOnly;
  $('improve-instructions').hidden=historyReadOnly;
  if(writable||list.some(p=>p.historyAvailable)){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
+ if(run!==generation)return;
  if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
  if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));syncNavigation();
 }
@@ -49,18 +123,21 @@ async function loadAccounts(){
  const run=++generation;const r=await api('/api/accounts');if(run!==generation)return;
  accounts=Array.isArray(r.accounts)?r.accounts:[];
  $('account').replaceChildren(...accounts.map((a,i)=>{const op=document.createElement('option');op.value=a.id;op.textContent='Workspace '+(i+1);return op}));
- $('workspace').hidden=false;$('provision').hidden=accounts.length!==0;
+ $('workspace').hidden=false;$('retry').hidden=true;$('user').hidden=false;$('provision').hidden=accounts.length!==0;
  status(accounts.length?'Signed in. Product access is checked by the server.':'Signed in. Create a personal workspace to begin.');
  await productAccess();
 }
 async function changed(){
- const id=clerk?.session?.id||null;if(id===sessionId&&id!==null)return;
+ const id=clerk?.session?.id||null;
+ watchSession();
+ if(id&&(expiredSession(clerk.session)||id===sessionId))return;
  sessionId=id;clearWorkspace();$('signout').hidden=!id;$('user').hidden=!id;
  if(id){
   if($('auth').hasChildNodes())clerk.unmountSignIn($('auth'));
+  if($('user').hasChildNodes())clerk.unmountUserButton($('user'));
   $('auth').replaceChildren();clerk.mountUserButton($('user'));
-  try{await loadAccounts()}catch(e){status(e.message);$('retry').hidden=false}
-  await loadOperations();
+  try{await loadAccounts()}catch(e){if(id===clerk?.session?.id){status(e.message);$('retry').hidden=false}return}
+  if(id===clerk?.session?.id&&!$('workspace').hidden)await loadOperations();
  }else{
   if($('user').hasChildNodes())clerk.unmountUserButton($('user'));
   $('user').replaceChildren();$('retry').hidden=true;status('Sign in or register with our identity provider.');
@@ -70,8 +147,8 @@ async function changed(){
 
 
 const productVisuals={
- 'assurance-practitioner':['01','assessment','Structured readiness and control assessment.','M12 55V34h13v21m9 0V20h13v35m9 0V8h13v47'],
- 'assurance-professional':['02','assessment','Decision history and governance review.','M9 18h60v38H9zM19 29h16m-16 9h34m-34 9h24m32-28 8-8'],
+ 'assurance-practitioner':['02','assessment','Structured readiness and control assessment.','M12 55V34h13v21m9 0V20h13v35m9 0V8h13v47'],
+ 'assurance-professional':['01','assessment','Saved reviews, improvement tasks and progress reports.','M9 18h60v38H9zM19 29h16m-16 9h34m-34 9h24m32-28 8-8'],
  'assurance-transformation':['03','assessment','Transformation-level assurance and oversight.','M38 7 69 25 38 43 7 25zM7 37l31 18 31-18M7 49l31 18 31-18'],
  'auditpilot-pro':['04','audit','Receipt review and structured audit workflows.','M17 8h42v51l-7-5-7 5-7-5-7 5-7-5-7 5zM26 21h24m-24 10h24m-24 10h14'],
  'auditpilot-firm':['05','audit','Client workspace and audit review workflows.','M8 19h24l7 8h30v33H8zM18 40h18m-18 10h32M45 17h25v28']
@@ -82,15 +159,23 @@ function drawProduct(p){
  art.className='product-art';index.className='product-index';index.textContent=visual[0];art.append(index);
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 80 72');svg.setAttribute('aria-hidden','true');
  const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',visual[3]);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2.2');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);art.append(svg);
- body.className='product-content';h.textContent=p.name;description.className='product-description';description.textContent=visual[2];state.className='product-status';state.textContent=p.label;const name=document.createElement('div'),category=document.createElement('span');name.className='product-name';name.append(h,description);category.className='product-category';category.textContent=visual[1]==='audit'?'Audit operations':'AI assurance';body.append(name,category,state);card.append(art,body);return card;
+ body.className='product-content';h.textContent=p.name;description.className='product-description';description.textContent=visual[2];
+ if(p.allowed&&Number.isSafeInteger(p.validUntil)&&p.validUntil>0&&p.validUntil<8640000000000){
+  const time=document.createElement('time');
+  time.dateTime=new Date(p.validUntil*1000).toISOString();
+  time.textContent=' Editing ends '+time.dateTime.slice(0,16).replace('T',' ')+' UTC. No automatic renewal.';
+  description.append(time);
+ }
+ state.className='product-status';state.textContent=p.label;const name=document.createElement('div'),category=document.createElement('span');name.className='product-name';name.append(h,description);category.className='product-category';category.textContent=visual[1]==='audit'?'Audit operations':'AI assurance';body.append(name,category,state);card.append(art,body);return card;
 }
 function clearOverview(){
+ clearTimeout(termTimer);
  $('overview-stats').hidden=true;$('access-count').textContent='—';$('access-meter').replaceChildren();$('access-summary').textContent='Checking access…';$('billing-overview').textContent='—';$('role-overview').textContent='—';
 }
 function drawOverview(list,account){
  const active=list.filter(p=>p.allowed===true).length,unknown=list.filter(p=>p.allowed===undefined).length;
  $('access-count').textContent=active+' / '+list.length;
- $('access-summary').textContent=unknown?unknown+' access checks unavailable.':active===0?'No products activated.':active+' products activated.';
+ $('access-summary').textContent=unknown?'Some access checks are unavailable.':list.some(p=>p.historyAvailable)&&!active?'Editing has ended. Retained history is available.':active===0?'No products activated.':active===1?'One product activated.':active+' products activated.';
  $('access-meter').replaceChildren(...list.map(p=>{const s=document.createElement('span');s.className=p.allowed===true?'active':p.allowed===undefined?'unknown':'';return s}));
  $('role-overview').textContent=accounts.find(a=>a.id===account)?.role==='owner'?'Owner':accounts.find(a=>a.id===account)?.role==='member'?'Member':'Unknown';
  $('overview-stats').hidden=false;
@@ -195,6 +280,7 @@ function clearImprovements(){
  improvement=null;improvementSeq++;
  $('improvement-plan').removeAttribute('data-project');
  $('improvement-plan').hidden=true;$('improve-project').replaceChildren();$('improve-metrics').replaceChildren();$('improve-board').replaceChildren();$('improve-trend').replaceChildren();$('improve-evidence').replaceChildren();$('improve-comparison').replaceChildren();$('improve-status').textContent='';$('improve-edit').reset();$('improve-edit').hidden=true;
+ delete $('improve-edit').dataset.snapshot;delete $('improve-edit').dataset.control;delete $('improve-edit').dataset.revision;
 }
 function improvementPath(account){return '/api/accounts/'+encodeURIComponent(account)+'/assurance-actions'}
 function latestProjects(rows){const map=new Map();for(const row of rows)if(!map.has(row.project_code))map.set(row.project_code,row);return map}
@@ -542,11 +628,16 @@ $('provision').onclick=async()=>{const b=$('provision');b.disabled=true;try{awai
 $('retry').onclick=()=>{
  if(!clerk?.session||!sessionId){location.reload();return}
  $('retry').hidden=true;
- loadAccounts().catch(e=>{status(e.message);$('retry').hidden=false});
+ loadAccounts().then(()=>{if(!$('workspace').hidden)return loadOperations()}).catch(e=>{status(e.message);$('retry').hidden=false});
 };
 $('signout').onclick=async()=>{clearWorkspace();try{await clerk.signOut({redirectUrl:location.origin+'/customer.html'});await changed()}catch{status('Sign-out could not be confirmed. Close this tab or retry.')}};
 window.addEventListener('pagehide',clearWorkspace);
-window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccounts().catch(()=>status('Session must be verified again.'));loadOperations()}});
+window.addEventListener('pageshow',e=>{
+ if(!e.persisted||!clerk)return;
+ if(!clerk.session||clerk.session.id!==sessionId){changed().catch(()=>lockWorkspace(sessionMessage));return}
+ watchSession();
+ if(!expiredSession(clerk.session))loadAccounts().then(()=>{if(!$('workspace').hidden)return loadOperations()}).catch(()=>lockWorkspace(sessionMessage));
+});
 function showEnvironment(live){
  if(live){
   $('environment-label').textContent='Controlled production pilot';
@@ -586,7 +677,7 @@ function showEnvironment(live){
   showEnvironment(live);
   await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js',null,pins?.ui);
   await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key,pins?.js);
-  clerk=window.Clerk;await clerk.load({telemetry:false,ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  clerk=window.Clerk;await waitForIdentity(clerk.load({telemetry:false,ui:{ClerkUI:window.__internal_ClerkUICtor}}));
   clerk.addListener(()=>changed().catch(()=>status('Unable to initialize the session.')),{skipInitialEmit:true});
   await changed();
  }catch{

@@ -80,9 +80,12 @@ export function createWorker({keyResolver,stripeFetch=(input,init)=>globalThis.f
    if(revoke&&request.method==='POST')return reply({member:await store.revokeMember(principal,revoke[1],revoke[2])});
    const m=/^\/api\/accounts\/([0-9a-f-]{36})\/access\/([a-z0-9-]{1,80})$/.exec(path);
    if(m&&request.method==='GET'){
-    const allowed=await store.access(principal,m[1],m[2]);
+    const grant=await store.activeGrant(principal,m[1],m[2]);
+    const allowed=Boolean(grant);
     const historyAvailable=m[2]==='assurance-professional'&&!allowed&&await store.canReadHistory(principal,m[1]);
-    return reply({sku:m[2],allowed,historyAvailable});
+    const term=m[2]==='assurance-professional'&&Number.isSafeInteger(grant?.valid_until)
+     ?{validUntil:grant.valid_until,serverTime:Math.floor(Date.now()/1000)}:{};
+    return reply({sku:m[2],allowed,historyAvailable,...term});
    }
    return fail(404,'not_found');
   }catch(e){

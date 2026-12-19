@@ -40,13 +40,15 @@ export class CustomerStore{
   if(this.trackActivity)await observeActivity(this,principal,account);
   return row.role;
  }
- async access(principal,account,sku){
+ async activeGrant(principal,account,sku){
   await this.membership(principal,account);
   const product=await this.statement('SELECT sku FROM products WHERE sku=?',sku).first();
   if(!product)throw new HttpError(404,'unknown_product');
   const t=now();
-  const row=await this.statement("SELECT 1 AS allowed FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.sku=? AND v.valid_from<=? AND (v.valid_until IS NULL OR v.valid_until>?) LIMIT 1",principal.issuer,principal.subject,account,sku,t,t).first();
-  return Boolean(row);
+  return this.statement("SELECT v.valid_until FROM membership_entitlements v JOIN identities i ON i.id=v.identity_id WHERE i.issuer=? AND i.subject=? AND v.account_id=? AND v.sku=? AND v.valid_from<=? AND (v.valid_until IS NULL OR v.valid_until>?) ORDER BY v.valid_until IS NULL DESC,v.valid_until DESC LIMIT 1",principal.issuer,principal.subject,account,sku,t,t).first();
+ }
+ async access(principal,account,sku){
+  return Boolean(await this.activeGrant(principal,account,sku));
  }
 
  async canReadHistory(principal,account){
