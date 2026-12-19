@@ -69,7 +69,7 @@ async function api(path,method='GET',body,offerVersion){
   if(match&&path.endsWith('/'+billingMode+'-checkout'))throw Error('Stripe '+match[1]+' request failed ('+match[2].replaceAll('_',' ')+'). Reference: '+code+'.');
   const actionErrors={invalid_action:'Check the task details and target date.',action_evidence_required:'Add an owner and an evidence reference before marking work done.',action_refresh_required:'This task or assessment changed in another window. Refresh the page before editing again.'};
   if(path.endsWith('/assurance-actions')&&Object.hasOwn(actionErrors,code))throw Error(actionErrors[code]);
-  const checkoutErrors={offer_refresh_required:'Refresh purchase status and review the current seller and terms before checkout.',checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Existing order requires reconciliation; do not create another purchase.'};
+  const checkoutErrors={offer_refresh_required:'Refresh purchase status and review the current seller and terms before checkout.',checkout_url_missing:'Stripe did not return a checkout URL.',checkout_url_invalid:'Stripe returned an invalid checkout URL.',checkout_url_origin:'Stripe returned a checkout domain that is not authorized.',order_requires_review:'Refresh purchase status. If the order still needs review, contact support. Do not pay again.',already_entitled:'This workspace already has access. Refresh purchase status.'};
   if(path.endsWith('/'+billingMode+'-checkout')&&Object.hasOwn(checkoutErrors,code))throw Error(checkoutErrors[code]+' Reference: '+code+'.');
   throw Error('The account service is unavailable or access was denied.');
  }
@@ -116,7 +116,16 @@ async function productAccess(){
  $('improve-instructions').hidden=historyReadOnly;
  if(writable||list.some(p=>p.historyAvailable)){$('decision-register').hidden=false;try{await loadSnapshots(account,run)}catch{if(run===generation)$('snapshot-status').textContent='Decision history unavailable.'}}
  if(run!==generation)return;
- if(accounts.find(a=>a.id===account)?.role==='owner'){$('privacy-controls').hidden=false;try{await loadBilling(account,run)}catch{if(run===generation)clearBilling()}}
+ if(accounts.find(a=>a.id===account)?.role==='owner'){
+  $('privacy-controls').hidden=false;
+  try{await loadBilling(account,run)}catch{
+   if(run===generation){
+    clearBilling();
+    $('billing').hidden=false;
+    $('billing-status').textContent='We could not verify your purchase status. Refresh or contact support. Do not pay again.';
+   }
+  }
+ }
  if(run!==generation)return;drawOverview(list,account);for(const p of list)$('products').append(drawProduct(p));syncNavigation();
 }
 async function loadAccounts(){
@@ -476,7 +485,8 @@ function clearBilling(){
 }
 async function loadBilling(account,run){
  const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout');
- if(run!==generation||$('account').value!==account||!clerk?.session||r.mode!==billingMode)return;
+ if(run!==generation||$('account').value!==account||!clerk?.session)return;
+ if(r.mode!==billingMode)throw Error('Unexpected billing mode.');
  const eligible=r.enabled===true&&r.canCheckout===true;
  $('billing-overview').textContent=billingMode==='live'?(eligible?'Checkout available':r.status==='paid'?'Purchase recorded':'Checkout unavailable'):(r.enabled?'Sandbox ready':'Sandbox off');$('billing').hidden=false;$('checkout-start').hidden=true;$('portal-start').hidden=r.canPortal!==true;
  if(r.canCheckout===true){
@@ -493,15 +503,29 @@ async function loadBilling(account,run){
    pilotOfferVersion=seller.version;
   }
   $('billing-terms').hidden=false;
+  $('checkout-start').textContent=r.status==='checkout_pending'?
+   (billingMode==='live'?'Resume secure Stripe checkout':'Resume Stripe test checkout'):
+   (billingMode==='live'?'Open secure Stripe checkout':'Open Stripe test checkout');
   $('checkout-start').hidden=false;
  }
  const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
  const availability=eligible?'Pilot checkout available. ':r.status==='paid'?'':'Checkout is unavailable for this workspace. ';
- $('billing-status').textContent=(billingMode==='live'?availability:(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable');
+ let guidance='';
+ if(r.status==='checkout_pending'){
+  guidance=' If you already paid, refresh purchase status or contact support. Do not pay again.';
+  if(eligible)guidance+=' If you left without paying, you can resume the same checkout while it is open.';
+ }else if(r.status==='review_required'){
+  guidance=' Contact support about this order. Do not pay again.';
+ }else if(r.status==='paid'){
+  guidance=' Choose Decision history to open your workspace. If access is missing, refresh or contact support.';
+ }
+ $('billing-status').textContent=(billingMode==='live'?availability:(r.enabled?'Sandbox available. ':'Sandbox disabled. '))+(labels[r.status]||'Status unavailable')+'.'+guidance;
  $('purchase-history').replaceChildren();
  if(r.purchase){
   const p=document.createElement('p');
-  p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+' · '+new Date(r.purchase.createdAt*1000).toISOString().slice(0,10);
+  const recorded=Number.isSafeInteger(r.purchase.fulfilledAt);
+  const when=new Date((recorded?r.purchase.fulfilledAt:r.purchase.createdAt)*1000);
+  p.textContent='Assurance Professional · '+new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(r.purchase.amount/100)+' · '+(labels[r.purchase.status]||'Unknown')+(recorded?' · Paid ':' · Started ')+when.toISOString().slice(0,16).replace('T',' ')+' UTC';
   $('purchase-history').append(p);
   if(r.canReceipt===true&&Number.isSafeInteger(r.purchase.fulfilledAt)){
    const button=document.createElement('button');
@@ -529,7 +553,7 @@ $('checkout-start').onclick=async()=>{
  try{
   if(billingMode==='live'&&!pilotOfferVersion)return;
   const r=await api('/api/accounts/'+encodeURIComponent(account)+'/'+billingMode+'-checkout','POST',undefined,pilotOfferVersion);
-  if(run!==generation||!clerk?.session)return;
+  if(run!==generation||!clerk?.session||$('account').value!==account)return;
   const u=new URL(r.url);if(r.mode!==billingMode||u.origin!=='https://checkout.stripe.com'||u.username||u.password)throw Error('Invalid checkout destination.');
   location.assign(u.href);
  }catch(e){

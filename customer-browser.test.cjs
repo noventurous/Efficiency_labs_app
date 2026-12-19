@@ -58,7 +58,7 @@ withBrowser(async(page,url,assert)=>{
   if(path.endsWith('/test-receipt'))return r.fulfill({json:{mode:'test',url:'https://pay.stripe.com.invalid/receipts/payment/fixture'}});
   if(path.endsWith('/test-checkout')){
    if(r.request().method()==='POST'){billingRequests++;return r.fulfill({json:{mode:'test',url:'https://malicious.example.invalid/c/pay/test'}})}
-   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,canReceipt:paid,status:paid?'paid':'not_started',sku:'assurance-professional',amount:14900,currency:'cad',...offerOverride,purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,fulfilledAt:1765000001,status:'paid'}:null}});
+   return r.fulfill({json:{mode:'test',enabled:billingEnabled,canCheckout:billingEnabled&&!paid,canPortal:paid,canReceipt:paid,status:paid?'paid':'not_started',sku:'assurance-professional',amount:14900,currency:'cad',...offerOverride,purchase:paid?{amount:14900,currency:'cad',createdAt:1765000000,fulfilledAt:1765003600,status:'paid'}:null}});
   }
   if(path.endsWith('/assurance-actions')){
    if(!paid&&(!expired||r.request().method()!=='GET'))return r.fulfill({status:403,json:{error:'entitlement_required'}});
@@ -155,6 +155,7 @@ withBrowser(async(page,url,assert)=>{
  paid=true;operator=true;await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.locator('#decision-register').waitFor({state:'visible'});
  await page.getByText(/Assurance Professional · .*149.*Payment verified/).waitFor();
+ assert.ok((await page.locator('#purchase-history').innerText()).includes('Paid '+new Date(1765003600000).toISOString().slice(0,16).replace('T',' ')+' UTC'));
  await page.getByText('Access granted',{exact:true}).waitFor();
  assert.equal(await page.locator('#access-count').textContent(),'1 / 1');
  assert.equal(await page.locator('#products time').getAttribute('datetime'),new Date(1800086400000).toISOString());
@@ -257,7 +258,7 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(await page.locator('#project-code').inputValue(),'');
  // Live-mode UI fixture only. No provider, navigation or real seller information.
  const seller={name:'Fixture Seller',contact:'Fixture support',version:'a'.repeat(64)};
- let disclosure,submitted,eligible=false;
+ let disclosure,submitted,eligible=false,orderStatus='not_started';
  await page.route('**/api/operations/summary',r=>r.fulfill({json:{mode:'production',controls:{checkout:'off',webhook:'configured'},summary:{overdue_checkouts:0,payment_exceptions:0}}}));
  await page.route('**/api/config',r=>r.fulfill({json:{enabled:true,issuer,mode:'production',publishableKey:key.replace('pk_test_','pk_live_'),integrity}}));
  await page.route('**/live-checkout',r=>{
@@ -265,7 +266,8 @@ withBrowser(async(page,url,assert)=>{
    submitted=r.request().headers()['x-offer-version'];
    return r.fulfill({status:412,json:{error:'offer_refresh_required'}});
   }
-  return r.fulfill({json:{mode:'live',enabled:eligible,canCheckout:eligible,status:'not_started',sku:'assurance-professional',amount:14900,currency:'cad',seller:disclosure}});
+  if(orderStatus==='unavailable')return r.fulfill({status:503,json:{error:'unavailable'}});
+  return r.fulfill({json:{mode:'live',enabled:eligible,canCheckout:eligible,status:orderStatus,sku:'assurance-professional',amount:14900,currency:'cad',seller:disclosure}});
  });
  await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.getByText(/Checkout is unavailable for this workspace/).waitFor();
@@ -286,5 +288,17 @@ withBrowser(async(page,url,assert)=>{
  assert.equal(submitted,seller.version);
  assert.equal(await page.locator('#checkout-start').isVisible(),false);
  assert.equal(await page.locator('#pilot-seller').textContent(),'');
+ orderStatus='checkout_pending';
+ await page.locator('#billing-refresh').click();
+ await page.getByRole('button',{name:'Resume secure Stripe checkout'}).waitFor();
+ await page.getByText(/resume the same checkout/).waitFor();
+ eligible=false;
+ for(orderStatus of ['unavailable','review_required']){
+  await page.locator('#billing-refresh').click();
+  await page.getByText(orderStatus==='unavailable'?/could not verify your purchase status/:/Contact support about this order/).waitFor();
+  assert.match(await page.locator('#billing-status').innerText(),/Do not pay again/);
+  assert.equal(await page.locator('#checkout-start').isVisible(),false);
+  assert.equal(await page.locator('#pilot-seller').textContent(),'');
+ }
  console.log('Customer dashboard, simulated sign-in, session and membership denial, term refresh, retained exports and sign-out passed. No provider contacted.');
 }).catch(e=>{console.error(e);process.exitCode=1});
