@@ -32,6 +32,15 @@ In the restricted log, assign the case at intake. For overlapping issues follow 
 
 For a dry run, use a duplicate refund request with no signed event, a lost login with suspected exposure and a deletion request under hold. Expect the first to stay open without another payment action, the second to reach containment before recovery, and the third to reach privacy review without erasure. Record timing and coverage privately during an operator exercise.
 
+### Checkout and payment exceptions
+
+Start with the signed-in workspace and the original order. A return to the account page cannot grant access. If payment is uncertain, have the customer refresh and avoid another charge. Check Stripe privately for the exact customer, session, captured amount, product line, intent and [webhook deliveries](https://docs.stripe.com/webhooks). Reconcile the stored intent even if metadata has changed. Require the original signed event and local grant before confirming access. See the [local evidence](ACCEPTANCE.md#december-19--payment-exceptions-and-checkout-recovery).
+
+- If the customer left without paying, only the original open unpaid session may resume. The original deadline is one hour. Never reset it. An unbound reservation reaches review 30 minutes earlier than the one-hour operations count. Inspect any existing upstream session before taking action.
+- Declines, cancellation, expiration and delayed confirmation confer no access. Keep the case open on missing events, partial capture, mismatched grants or a closed session. Escalate to the owner for a separately approved correction. Preserve the order and all payment records. Never request a second purchase as a diagnostic.
+- A signed refund or dispute may precede completion. Confirm the hold, denial and retained records. Check the payment ledger for later changes. Never clear a hold automatically. If payment is confirmed but a receipt is unavailable, verify delivery settings and the original charge privately. Sending a receipt or replaying an event requires separate authorization.
+- The intended billing portal is read-only with invoice history enabled, login link disabled and all customer, payment method and subscription edits disabled. A one-time payment may have a receipt without an invoice. Confirm receipt delivery and account access separately.
+
 ## Daily pilot reconciliation
 
 The designated operator opens Account → Private business operations → Refresh operations. Check the environment label. A missing panel, unavailable count or failed refresh leaves the review open. Escalate loss of visibility to the owner. Keep evidence and any references in the restricted case log.
