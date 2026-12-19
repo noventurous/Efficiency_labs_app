@@ -50,6 +50,12 @@ The fixture exercises authorization and operator review only. It cannot establis
 - Verify final response headers, non-public paths, [managed script origins and account policy](BROWSER_DEPENDENCIES.md#clerk-script-integrity), rate limits, error handling and the free tools on desktop and mobile. Check the learning library, report downloads, local media and notices. Record limitations and arrange independent review of the methodology.
 - Record only sanitized outcomes by existing criterion, including blocked provider cases. Recovery evidence stays private. A fixture cannot establish a real provider event, payment, refund or approval.
 
+## Standalone free preview
+
+For the existing patient-rice-ad16 hostname only, use a fresh private checkout with the approved media outside dist. Run `python3 scripts/build_preview.py --compiled-guide guide-candidate --local-media "$LOCAL_MEDIA_DIR" --standalone-auditpilot "$PRIVATE_DIR/standalone"`. Use a new destination outside the checkout. This prepares static files without deploying. The combined build verifies the media and guide first. The separate copy uses the same local OCR, PDF, attribution, application and storage keys. Navigation links point to the customer site. Verify the file count and SHA-256 of the sorted list of lowercase SHA-256, two spaces, relative POSIX path and LF. Keep the manifest outside the package.
+
+Use the same-site preview link for private acceptance. Do not route testers into the current standalone purchase paths. Before any public release, review the independent payment links, licensing, dev and main build connections, storage continuity on the existing origin, exact assets and rollback version. Require explicit authorization for any separate publication or link change. Confirm the old pricing fragment presents only free use, a paid return grants nothing, receipt work stays local, notices load and no alternate URL offers a purchase. A rollback could restore purchase links. Keep their actual provider state under review.
+
 ## Historical setup only
 
 The prior instructions below document earlier deployments. They do not authorize reusing the customer-facing Worker, repeating a transaction, creating credentials or applying a migration.
