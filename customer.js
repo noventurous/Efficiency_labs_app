@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 // Only the private acceptance site needs an Access cookie alongside the Clerk bearer token.
 const accountCredentials=/^https:\/\/efficiency-labs-acceptance\.[a-z0-9-]+\.workers\.dev$/.test(location.origin)?'same-origin':'omit';
 const catalog=[['assurance-practitioner','Assurance Practitioner'],['assurance-professional','Assurance Professional'],['assurance-transformation','Assurance Transformation'],['auditpilot-pro','AuditPilot Pro'],['auditpilot-firm','AuditPilot Firm']];
-let clerk=null,accounts=[],sessionId=null,generation=0,billingMode='test';
+let clerk=null,accounts=[],sessionId=null,generation=0,billingMode=null;
 function status(text){$('status').textContent=text}
 function clearWorkspace(){clearOverview();clearOperations();clearPrivacy();clearBilling();clearSnapshots();generation++;accounts=[];$('workspace').hidden=true;$('account').replaceChildren();$('products').replaceChildren();$('role').textContent='';$('provision').hidden=true;syncNavigation()}
 function script(src,key,integrity){return new Promise((resolve,reject)=>{const s=document.createElement('script');if(integrity)s.integrity=integrity;s.src=src;s.crossOrigin='anonymous';s.async=true;if(key)s.dataset.clerkPublishableKey=key;s.onload=resolve;s.onerror=reject;document.head.append(s)})}
@@ -539,28 +539,59 @@ window.addEventListener('focus',()=>{void recheckPaidAccess()});
 $('refresh-access').onclick=()=>productAccess().catch(()=>status('Unable to verify product access.'));
 $('account').onchange=()=>productAccess().catch(()=>status('Unable to verify product access.'));
 $('provision').onclick=async()=>{const b=$('provision');b.disabled=true;try{await api('/api/accounts/provision','POST');await loadAccounts()}catch(e){status(e.message)}finally{b.disabled=false}};
-$('retry').onclick=()=>loadAccounts().catch(e=>status(e.message));
+$('retry').onclick=()=>{
+ if(!clerk?.session||!sessionId){location.reload();return}
+ $('retry').hidden=true;
+ loadAccounts().catch(e=>{status(e.message);$('retry').hidden=false});
+};
 $('signout').onclick=async()=>{clearWorkspace();try{await clerk.signOut({redirectUrl:location.origin+'/customer.html'});await changed()}catch{status('Sign-out could not be confirmed. Close this tab or retry.')}};
 window.addEventListener('pagehide',clearWorkspace);
 window.addEventListener('pageshow',e=>{if(e.persisted&&clerk?.session){loadAccounts().catch(()=>status('Session must be verified again.'));loadOperations()}});
+function showEnvironment(live){
+ if(live){
+  $('environment-label').textContent='Controlled production pilot';
+  $('environment-detail').textContent='Payment availability is verified by the server';
+  $('stage-label').textContent='PROFESSIONAL PILOT';
+  $('stage-description').textContent='Purchases are limited to approved participants.';
+  $('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';
+  $('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';
+ }else{
+  $('environment-label').textContent='Sandbox environment';
+  $('environment-detail').textContent='Real charges disabled';
+  $('stage-label').textContent='TEST ENVIRONMENT';
+  $('stage-description').textContent='Real payments disabled · fictional data only';
+  $('billing-detail').textContent='Real charges are disabled.';
+  $('billing-title').textContent='Test billing';
+  $('billing-notice').textContent='Sandbox only. Do not use real payment details.';
+  $('checkout-start').textContent='Open Stripe test checkout';
+  $('portal-start').textContent='Manage test billing';
+  $('operator-environment').textContent='OPERATOR ONLY / STAGING';
+ }
+ $('stage-note').hidden=false;
+}
 (async()=>{
  try{
-  const res=await fetch('/api/config',{cache:'no-store',mode:'same-origin',credentials:accountCredentials,redirect:'error'});
-  if(!res.ok)throw Error();const cfg=await res.json();
-  if(!cfg.enabled){status('Customer accounts are not activated in this preview.');return}
+  const res=await fetch('/api/config',{cache:'no-store',mode:'same-origin',credentials:accountCredentials,redirect:'error',signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error();
+  const cfg=await res.json();
+  if(cfg.enabled===false){status('Customer sign-in is currently disabled. You can still use the free tools.');return}
+  if(cfg.enabled!==true||(cfg.mode!==undefined&&!['staging','production'].includes(cfg.mode)))throw Error();
   const issuer=new URL(cfg.issuer),key=cfg.publishableKey;
-  billingMode=cfg.mode==='production'?'live':'test';
-  const prefix=billingMode==='live'?'pk_live_':'pk_test_';
-  if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$/,'')!==issuer.host)throw Error();
-  if(billingMode==='live'){
-   $('environment-label').textContent='Controlled production pilot';$('stage-label').textContent='PILOT ENVIRONMENT';$('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';$('operator-notice').textContent='Pilot workspace and payment counts. Confirm receipts and payouts in Stripe.';$('stage-description').textContent='Restricted paid cohort · do not upload sensitive evidence';$('environment-detail').textContent='Payment availability is verified by the server';$('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';$('billing-title').textContent='Billing';$('billing-notice').textContent='After expiry you can read and export retained history.';$('checkout-start').textContent='Open secure Stripe checkout';$('portal-start').textContent='Manage billing';
-  }
+  const live=cfg.mode==='production',prefix=live?'pk_live_':'pk_test_';
+  if(location.origin==='https://efficiencylabs.ca'&&(!live||issuer.origin!=='https://clerk.efficiencylabs.ca'))throw Error();
+  if(issuer.protocol!=='https:'||issuer.origin!==cfg.issuer||typeof key!=='string'||!key.startsWith(prefix)||!(/^[A-Za-z0-9_+=/-]+$/.test(key))||atob(key.slice(prefix.length)).replace(/\$$/,'')!==issuer.host)throw Error();
   const pins=cfg.integrity;
   if(pins!==undefined&&![pins?.ui,pins?.js].every(value=>typeof value==='string'&&/^sha384-[A-Za-z0-9+/]{64}$/.test(value)))throw Error();
+  billingMode=live?'live':'test';
+  showEnvironment(live);
   await script(issuer.origin+'/npm/@clerk/ui@1/dist/ui.browser.js',null,pins?.ui);
   await script(issuer.origin+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',key,pins?.js);
   clerk=window.Clerk;await clerk.load({telemetry:false,ui:{ClerkUI:window.__internal_ClerkUICtor}});
   clerk.addListener(()=>changed().catch(()=>status('Unable to initialize the session.')),{skipInitialEmit:true});
   await changed();
- }catch{clearWorkspace();status('Customer accounts are unavailable. No purchase or account data has been submitted.')}
+ }catch{
+  clearWorkspace();
+  $('retry').hidden=false;
+  status('Customer accounts are unavailable. Retry sign-in or contact support. The free tools remain available.');
+ }
 })();

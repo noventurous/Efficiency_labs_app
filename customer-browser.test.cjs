@@ -1,8 +1,24 @@
 const {withBrowser}=require('./browser-helper.cjs');
 withBrowser(async(page,url,assert)=>{
- await page.route('**/api/config',r=>r.fulfill({json:{enabled:false}}));
- await page.goto(url+'customer.html');
- await page.getByText('Customer accounts are not activated in this preview.').waitFor();
+ const neutral=async()=>assert.doesNotMatch(await page.locator('body').innerText(),/test environment|sandbox|staging|test billing|real charges disabled/i);
+ let answerConfig;
+ const waiting=new Promise(resolve=>{answerConfig=resolve});
+ let unavailable=true;
+ await page.route('**/api/config',async r=>{
+  await waiting;
+  return unavailable?r.fulfill({status:503,json:{error:'identity_not_configured'}}):r.fulfill({json:{enabled:false}});
+ });
+ await page.goto(url+'customer.html',{waitUntil:'domcontentloaded'});
+ await neutral();
+ await page.getByText('Checking availability…').waitFor();
+ answerConfig();
+ await page.getByText(/Customer accounts are unavailable/).waitFor();
+ await neutral();
+ assert.equal(await page.locator('#workspace').isVisible(),false);
+ unavailable=false;
+ await page.getByRole('button',{name:'Retry'}).click();
+ await page.getByText(/Customer sign-in is currently disabled/).waitFor();
+ await neutral();
  assert.equal(await page.locator('#workspace').isVisible(),false);
  await page.unroute('**/api/config');
  const issuer='https://identity.example.test',key='pk_test_'+Buffer.from('identity.example.test$').toString('base64');
@@ -17,6 +33,8 @@ withBrowser(async(page,url,assert)=>{
  });
  await page.goto(url+'customer.html');
  await page.getByText('Fixture sign in').waitFor();
+ await page.getByText('TEST ENVIRONMENT',{exact:true}).waitFor();
+ await page.getByText(/fictional data only/).waitFor();
  assert.equal(await page.evaluate(()=>window.Clerk.telemetry),false);
  for(const [pins,count] of [[{ui:digest(ui)},0],[{ui:digest('changed'),js:digest(sdk)},1],[{ui:digest(ui),js:digest('changed')},2]]){
   integrity=pins;requests=0;
@@ -226,6 +244,8 @@ withBrowser(async(page,url,assert)=>{
  });
  await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.getByText(/Checkout is unavailable for this workspace/).waitFor();
+ await page.getByText('PROFESSIONAL PILOT',{exact:true}).waitFor();
+ await neutral();
  await page.locator('#operations').waitFor({state:'visible'});
  assert.equal(await page.locator('#operations-metrics article').filter({hasText:'New checkout switch'}).locator('p').textContent(),'Off');
  assert.equal(await page.locator('#operations-metrics article').filter({hasText:'Signed Stripe webhook'}).locator('p').textContent(),'Configured');

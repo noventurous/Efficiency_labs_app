@@ -71,6 +71,13 @@ const unauth=await request('/api/accounts');assert.equal(unauth.status,401);asse
 assert.deepEqual(await (await request('/api/config',{environment:{}})).json(),{enabled:false});
 assert.equal((await request('/api/config',{environment:env})).status,503);
 const publishable='pk_test_'+btoa('identity.example.test$');
+// Simulate an origin-only edit to the customer-facing staging Worker.
+for(const [base,issuer] of [['https://efficiencylabs.ca',env.AUTH_ISSUER],[env.APP_ORIGIN,'https://clerk.efficiencylabs.ca']]){
+ const environment={...env,APP_ORIGIN:base,AUTH_ISSUER:issuer,CLERK_PUBLISHABLE_KEY:'pk_test_'+btoa(new URL(issuer).host+'$')};
+ const jwt=await token('user_fixture',{azp:base,iss:issuer});
+ assert.equal((await request('/api/config',{base,origin:base,environment})).status,503);
+ assert.equal((await request('/api/accounts/provision',{method:'POST',base,origin:base,environment,jwt})).status,503);
+}
 const cfg=await request('/api/config',{environment:{...env,CLERK_PUBLISHABLE_KEY:publishable}});
 assert.deepEqual(await cfg.json(),{enabled:true,issuer:env.AUTH_ISSUER,publishableKey:publishable});
 const uiHash='sha384-'+'A'.repeat(64),jsHash='sha384-'+'B'.repeat(64);

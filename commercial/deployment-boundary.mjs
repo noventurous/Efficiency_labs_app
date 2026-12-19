@@ -21,6 +21,13 @@ export function verifyAccountSettings(env){
 }
 export async function verifyDeployment(env){
  const mode=deploymentMode(env),cfg=authConfig(env);
+ // Changing APP_ORIGIN on the public, staging-named Worker must never make
+ // its development tenant or unmarked database usable on the customer site.
+ const publicSite=cfg.origin==='https://efficiencylabs.ca';
+ const publicIssuer=cfg.issuer==='https://clerk.efficiencylabs.ca';
+ if(mode==='staging'&&(publicSite||publicIssuer))throw new HttpError(503,'staging_boundary_denied');
+ if(mode==='production'&&(publicSite!==publicIssuer||new URL(cfg.issuer).hostname.endsWith('.clerk.accounts.dev')))
+  throw new HttpError(503,'production_boundary_denied');
  const db=env.DB;
  if(!db?.prepare)throw new HttpError(503,'database_not_configured');
  // Existing staging databases may predate migration 0008; a marked production DB may never serve staging.
