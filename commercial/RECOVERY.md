@@ -47,6 +47,22 @@ SELECT
   WHERE h.reason='refund' AND o.fulfilled_at IS NOT NULL AND e.state='revoked') AS refund_revoked
 ```
 
+## Prepared production drill for approval (2026-12-21)
+
+The owner authorized the two read-only inventory checks and preparation of a protected backup and isolated local drill for the paused `efficiency-labs-production` database, with no remote restore, production migration, additional expense or customer-data change. **No data has been exported.** The inventory checks are prepared but blocked: the local Wrangler OAuth access token expired at 20:14 UTC and returned HTTP 9109, so no provider read can run until the owner re-authenticates privately.
+
+| Item | Proposed arrangement | Owner decision |
+|---|---|---|
+| Source and recovery point | Only `efficiency-labs-production`, resolved by one GET. Export at drill start after confirming no writes, or at an owner-selected Time Travel bookmark/time. | Confirm the recovery point and the zero-loss expectation for a paused database. |
+| Target | Isolated local D1 with the dummy-ID configuration below. No Worker is started, no remote import, no binding, and the acceptance database is never used. | Accept a local-only target. |
+| Verification | `python3 -I scripts/verify_recovery.py --paused-production` on the roundtrip export. It requires the production origin/issuer marker, five disabled products, no acceptance marker and the expected tables. | Accept these pass criteria. |
+| Rollback / unbound state | Last verified state: no production Worker is bound to the production database; it is unbound. Re-verify GET settings and version before export. The drill changes no service state, so no rollback is expected; preserve the unbound state. | Acknowledge the re-verification and rollback position. |
+| Timing | Measure import-to-verification time. The synthetic local baseline was 9.5 seconds. Set the real RTO after the first measurement; RPO is zero if the database stays paused. | Set acceptable RPO/RTO and data-loss tolerance. |
+| Encrypted storage | No encrypted filesystem, LUKS, `cryptsetup`, `age` or GPG key exists locally; the root disk is plain ext4 with active swap. Proposed fallback: a fresh 0700 directory outside the repository, with every artifact at rest GPG AES-256 symmetric-encrypted under an owner-held passphrase supplied out-of-band. Plaintext exists only transiently during import and verification. Residual risk: unencrypted root disk and swap. | Choose: accept the GPG fallback, provide an encrypted volume, or defer. |
+| Disposal | Keep the encrypted blob and a privately recorded SHA-256 until the owner decides. Then delete the blob and passphrase (crypto-shredding), remove the local D1 state, roundtrip export and logs, and overwrite plaintext best-effort. SSD wear levelling means physical erasure is not guaranteed. | Approve the retention period and disposal. |
+
+After approval and credential renewal, the sequence is: one GET to resolve the exact database; the two authorized read-only inventory SELECTs (production presence and staging/refund preservation, exactly as written above); export to the encrypted directory; import and export locally with the dummy-ID `wrangler.json`; run `verify_recovery.py --paused-production`; record elapsed time and a pass/fail stage only; then dispose under the approved plan.
+
 ## Local application rehearsal
 
 Run `python3 -I scripts/test_d1_recovery.py` from the reviewed branch with Node 22, local Wrangler 4.171.0 at the repository root and the locked commercial dependency installed. The [existing exercise](../scripts/test_d1_recovery.py) generates two temporary local D1 databases and a fictional boundary on reserved test domains. It takes no user input. It applies the migrations to the empty source once. The [application exercise](recovery-exercise.mjs) uses [local Wrangler bindings](https://developers.cloudflare.com/workers/wrangler/api/) with remote bindings disabled, disposable signing keys, simulated limits and no payment credentials. It imports the source dump once into the empty second database and checks the restored result.
