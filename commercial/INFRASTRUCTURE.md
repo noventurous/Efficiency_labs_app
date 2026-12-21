@@ -24,6 +24,8 @@ For the first row only, DB points to efficiency-labs-staging. ASSETS is bound. A
 
 Only efficiency-labs-staging and efficiency-labs-production databases were listed. Neither is a fixture target. No Worker binding to the latter was found. See [production migration state](ACCEPTANCE.md#production-d1-migration-gap). No efficiency-labs-acceptance Worker or Access applications appeared. No equivalent verified private environment was identified. See [isolation plan](STAGING.md#isolated-acceptance).
 
+**December 21 owner update.** The owner reports creating the `efficiency-labs-acceptance` D1, applying all 12 migrations and installing/verifying the safety marker. This is owner-reported; no new Cloudflare GET inventory, acceptance Worker or Access application was verified by the agent in this cycle. Do not recreate the D1 or replay migrations. The local ignored `wrangler.acceptance.json` carries the acceptance database ID with routes, workers.dev and preview URLs disabled and accounts/operations off. Before any push, recheck the Worker builds trigger and preview exclusion described below.
+
 ### Public release match
 
 [Run 49181115945](https://github.com/noventurous/Efficiency_labs_app/actions/runs/49181115945) for unified-studio e9e2b0e9423dd2f73e630016443e916b55f23896 produced artifact 16704640738, archive SHA-256 `e923ed420cd6ca5cf965ac7ae1d1e0b1eb6cefa502e9b28898f97c576adc2735`. Of 74 dist files, _headers and .nojekyll were outside the HTTP comparison. 56 resources matched exactly. The other 16 HTML responses each differed only by a 367-byte Cloudflare Insights insertion. Review actual analytics, third-party traffic, policy disclosure and CSP under D01 before publication.
