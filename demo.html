@@ -373,8 +373,9 @@
                 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-widest mb-1 text-taupe-700">Action Title</label>
+                    <label htmlFor="demo-action-title" className="block text-xs font-bold uppercase tracking-widest mb-1 text-taupe-700">Action Title</label>
                     <input 
+                      id="demo-action-title"
                       type="text" 
                       value={selectedStep.title}
                       onChange={(e) => handleStepEdit('title', e.target.value)}
@@ -382,8 +383,9 @@
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-widest mb-1 text-taupe-700">Business Logic Instruction</label>
+                    <label htmlFor="demo-action-desc" className="block text-xs font-bold uppercase tracking-widest mb-1 text-taupe-700">Business Logic Instruction</label>
                     <textarea 
+                      id="demo-action-desc"
                       rows="3"
                       value={selectedStep.desc}
                       onChange={(e) => handleStepEdit('desc', e.target.value)}
@@ -393,8 +395,9 @@
                   
                   {}
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-widest mb-1 text-taupe-700">Non-Tech Explainer</label>
+                    <label htmlFor="demo-action-explainer" className="block text-xs font-bold uppercase tracking-widest mb-1 text-taupe-700">Non-Tech Explainer</label>
                     <textarea 
+                      id="demo-action-explainer"
                       rows="2"
                       value={selectedStep.explainer}
                       onChange={(e) => handleStepEdit('explainer', e.target.value)}
@@ -417,10 +420,11 @@
                 <div className="space-y-4">
                   {Object.entries(activeLoop.variables).map(([key, value]) => (
                     <div key={key}>
-                      <label className="block text-[10px] font-bold uppercase tracking-widest mb-1 text-taupe-600">
+                      <label htmlFor={`demo-var-${key}`} className="block text-[10px] font-bold uppercase tracking-widest mb-1 text-taupe-600">
                         {key.replace(/_/g, ' ')}
                       </label>
                       <input 
+                        id={`demo-var-${key}`}
                         type="text" 
                         value={value}
                         onChange={(e) => handleVariableChange(key, e.target.value)}

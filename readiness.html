@@ -184,7 +184,7 @@
         </div>
 
         <!-- Hidden Textarea Fallback for Reliable Clipboard Copy -->
-        <textarea id="clipboardFallback" class="sr-only" aria-hidden="true"></textarea>
+        <textarea id="clipboardFallback" class="sr-only" aria-label="Executive readiness summary" tabindex="-1"></textarea>
       </aside>
     </div>
   </main>
@@ -370,7 +370,7 @@
 
     const SCORE_LEVELS = [
       { value: 0, label: '0 · Blocker', activeClass: 'bg-rose-600 text-white border-rose-500 shadow-md shadow-rose-950/50' },
-      { value: 1, label: '1 · Fragmented', activeClass: 'bg-amber-600 text-white border-amber-500 shadow-md shadow-amber-950/50' },
+      { value: 1, label: '1 · Fragmented', activeClass: 'bg-amber-600 text-[#181A1F] border-amber-500 shadow-md shadow-amber-950/50' },
       { value: 2, label: '2 · Functional', activeClass: 'bg-[#FFD956] text-[#181A1F] border-[#FFD956] shadow-md shadow-yellow-950/30' },
       { value: 3, label: '3 · Prod-Grade', activeClass: 'bg-[#ACD030] text-[#181A1F] border-[#ACD030] shadow-md shadow-lime-950/30' }
     ];
@@ -428,7 +428,7 @@
             <div class="rounded-xl p-4 border transition-colors ${isZeroBlocker ? 'bg-rose-950/25 border-rose-500/60' : 'bg-[#22252C]/70 border-[#313641]'}">
               <div class="flex flex-wrap items-start justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-bold text-white">${item.name}</h4>
+                  <h3 class="text-sm font-bold text-white">${item.name}</h3>
                   ${item.hardBlocker ? `
                     <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${isZeroBlocker ? 'bg-rose-600 text-white' : 'bg-[#424242] text-[#FFD956] border border-[#565656]'}">
                       Hard-Blocker Gate
@@ -456,7 +456,7 @@
         gateEl.innerHTML = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#2B303B]">
             <div>
-              <h3 class="text-base sm:text-lg font-extrabold text-white">${gate.title}</h3>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">${gate.title}</h2>
               <p class="text-xs text-slate-400 mt-0.5">${gate.subtitle}</p>
             </div>
             <span class="self-start sm:self-center px-3 py-1 rounded-full bg-[#424242] text-[#ACD030] text-xs font-extrabold tracking-wide shrink-0">
