@@ -52,6 +52,7 @@ jobs:
           npm test --prefix commercial
           node --experimental-sqlite commercial/test-live-pilot.mjs
           node commercial/test-stripe-signature.mjs
+          python3 scripts/test_acceptance_config.py
           npx --yes wrangler@4.171.0 d1 migrations apply DB --local --config wrangler.local.json
       - name: Verify combined release through local Worker
         run: |
