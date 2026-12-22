@@ -47,13 +47,13 @@ Read-only Stripe catalogue and portal verification cannot be issued from this se
 | Catalogue price/product | CONFIGURED privately | none |
 | Webhook endpoint and signing secret | INSTALLED; unsigned or bogus POST 400, GET 403; positive delivery pending | Send one Stripe test event |
 | Portal configuration (`bpc_`) | INSTALLED in production (owner-confirmed) | none |
-| Pilot cohort (`STRIPE_LIVE_COHORT`) | PENDING | Pilot Clerk subject(s) |
-| Approved seller (`APPROVED_PILOT_SELLER`) | PENDING | Confirmed seller name and contact |
+| Pilot cohort (`STRIPE_LIVE_COHORT`) | INSTALLED | none |
+| Approved seller (`APPROVED_PILOT_SELLER`) | INSTALLED | none |
 | Live checkout switch | DISABLED | Final authorization |
 | GST/HST and jurisdiction determination | OPEN | Accountant/CRA |
 | Policy publication approval | OPEN | Owner |
 | Provider/privacy review | OPEN | Owner |
-| Monitoring recipient delivery | UNVERIFIED: the alerting API returns 403 to the current OAuth session | Verify the support inbox recipient and delivery in the dashboard |
+| Monitoring recipient delivery | Major and critical incident alerts configured; Workers and usage alerts unavailable in the dashboard; read-only metrics returned 447 requests and 0 errors over 24 hours | Confirm the support inbox recipient and any remaining alert coverage in the dashboard |
 | Support coverage | Sales pause when Sarah is unavailable (approved) | none |
 | Municipal permit | Owner reports approved; no tax or legal clearance inferred | none |
 
@@ -120,7 +120,7 @@ These counts reflect D1 only. A zero cannot detect a provider event that never a
 
 December 18 · D08. The Cloudflare [notification policy list](https://developers.cloudflare.com/api/resources/alerting/subresources/policies/methods/list/) returned zero policies. The [available alerts](https://developers.cloudflare.com/api/resources/alerting/subresources/available_alerts/methods/list/) included Workers failures, incidents, usage and budget among 64 types. The eligibility response marked email and webhooks ready. These results do not establish configured [Monitors](https://developers.cloudflare.com/notifications/monitors/), eligible datasets, recipients, delivery or coverage outside Cloudflare. No changes, messages or log access.
 
-**2026-12-22 owner decision.** Use existing free monitoring capabilities only, with the existing support inbox as the proposed monitoring recipient. No paid monitoring, new service or expense is approved; recipient delivery still needs verification in the dashboard.
+**2026-12-22 owner decision.** Use existing free monitoring capabilities only, with the existing support inbox as the proposed monitoring recipient. No paid monitoring, new service or expense is approved; recipient delivery still needs verification in the dashboard. The owner configured major and critical incident alerts; Workers and usage alerts were unavailable in the dashboard. Read-only Worker metrics are available through the API and returned 447 requests and 0 errors over the last 24 hours.
 
 Use aggregate dashboards during the daily reconciliation and before approving a cohort. Compare against the actual account plan and approved thresholds. The published Workers Free limits below are ceilings. Leave enough capacity for the existing sites and for signed refund and dispute delivery.
 
