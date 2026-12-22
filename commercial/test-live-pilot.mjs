@@ -139,6 +139,11 @@ assert.equal(ops.mode,'production');
 assert.deepEqual(ops.controls,{checkout:'on',webhook:'configured'});
 const controlsFor=async changes=>(await (await req('/api/operations/summary','GET',{...opsEnv,...changes})).json()).controls;
 assert.deepEqual(await controlsFor({STRIPE_LIVE_ENABLED:undefined,STRIPE_LIVE_WEBHOOK_SECRET:undefined}),{checkout:'unknown',webhook:'incomplete'});
+// Restricted live keys are accepted, while test keys and restricted test keys stay out of live mode.
+assert.deepEqual(await controlsFor({STRIPE_LIVE_SECRET_KEY:'rk_live_fixture'}),{checkout:'on',webhook:'configured'});
+assert.deepEqual(await controlsFor({STRIPE_LIVE_SECRET_KEY:'rk_test_fixture'}),{checkout:'on',webhook:'incomplete'});
+assert.deepEqual(await controlsFor({STRIPE_LIVE_SECRET_KEY:'sk_test_fixture'}),{checkout:'on',webhook:'incomplete'});
+assert.deepEqual(await controlsFor({STRIPE_LIVE_SECRET_KEY:'rk_live_bad!'}),{checkout:'on',webhook:'incomplete'});
 assert.equal(ops.summary.pilot_orders,0);
 assert.equal(ops.summary.test_orders,undefined);
 async function checkOperations(overdue,exceptions){

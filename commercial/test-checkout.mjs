@@ -26,7 +26,10 @@ function configuration(env,{webhook=false}={}){
   if(env.STRIPE_LIVE_APPROVED_AMOUNT!=='14900'||env.STRIPE_LIVE_TAX_POLICY!=='approved_fixed_total')throw new HttpError(503,'live_offer_not_approved');
  }else if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
  const key=env[prefix+'SECRET_KEY'],secret=env[prefix+'WEBHOOK_SECRET'],price=env[prefix+'PRICE_PROFESSIONAL'],product=env[prefix+'PRODUCT_PROFESSIONAL'];
- if(!identifier(key,live?'sk_live_':'sk_test_')||typeof secret!=='string'||!secret.startsWith('whsec_')||secret.length<16||!identifier(price,'price_')||!identifier(product,'prod_'))throw new HttpError(503,'stripe_not_configured');
+ // Live accepts a full or restricted key; test accepts only a test key, so the
+ // two modes can never consume each other's credential.
+ const keyValid=live?(identifier(key,'sk_live_')||identifier(key,'rk_live_')):identifier(key,'sk_test_');
+ if(!keyValid||typeof secret!=='string'||!secret.startsWith('whsec_')||secret.length<16||!identifier(price,'price_')||!identifier(product,'prod_'))throw new HttpError(503,'stripe_not_configured');
  return {key,secret,price,product,origin:authConfig(env).origin,live,mode,sessionPrefix:live?'cs_live_':'cs_test_',portal:env[prefix+'PORTAL_CONFIGURATION']};
 }
 // Internal operator view only. A switch cannot prove that Stripe has delivered
