@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import verified_notice,build,standalone_auditpilot,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
+from build_preview import verified_notice,build,standalone_auditpilot,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA,FAVICON
 import os
 candidate=os.environ.get('COMPILED_GUIDE_DIR')
 media=os.environ.get('LOCAL_MEDIA_DIR')
@@ -97,9 +97,11 @@ if media:
     with tempfile.TemporaryDirectory() as tmp:
         standalone=standalone_auditpilot(root,Path(tmp)/"standalone")
         standalone_files={str(p.relative_to(standalone)) for p in standalone.rglob("*") if p.is_file()}
-        assert standalone_files=={n.removeprefix("auditpilot/") for n in files if n.startswith("auditpilot/")}|{"_headers","site-navigation.css"}
-        for name in standalone_files-{"_headers","index.html","site-navigation.css"}:
+        assert standalone_files=={n.removeprefix("auditpilot/") for n in files if n.startswith("auditpilot/")}|{"_headers","site-navigation.css"}|set(FAVICON)
+        for name in standalone_files-{"_headers","index.html","site-navigation.css",*FAVICON}:
             assert (standalone/name).read_bytes()==(root/"auditpilot"/name).read_bytes()
+        for name in FAVICON:
+            assert (standalone/name).read_bytes()==(root/name).read_bytes()
         html=(standalone/"index.html").read_text()
         assert 'href="https://efficiencylabs.ca/customer.html"' in html and 'href="site-navigation.css"' in html
         assert 'href="vendor/THIRD_PARTY_NOTICE.txt"' in html and '../' not in html

@@ -6,8 +6,10 @@ import hashlib
 import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
+FAVICON=("favicon.ico","favicon.svg","favicon-16x16.png","favicon-32x32.png","apple-touch-icon.png")
 PUBLIC=(
  "_headers",
+ *FAVICON,
  "index.html","customer.html","customer.js","customer.css","gap-risks.js","site-navigation.css","studio.css","assurance.html","assurance.js","engine.js","field-guide.html",
  "field-guide-full.html","learn-cheatsheets.html","learn-cheatsheets.css","learn-cheatsheets.js",
  "learning-templates/a01.csv","learning-templates/a02.csv","learning-templates/a03.csv","learning-templates/a04.csv","learning-templates/a05.csv","learning-templates/a06.csv","learning-templates/o01.csv","learning-templates/o02.csv","learning-templates/o03.csv","learning-templates/o04.csv",
@@ -205,6 +207,7 @@ def standalone_auditpilot(dist,output):
     """Stage the free preview for its existing subdomain, without publishing."""
     files=[name for name in PUBLIC+MEDIA_EXTRA if name.startswith("auditpilot/")]
     files.append("site-navigation.css")
+    files.extend(FAVICON)
     for name in files:
         path=dist/name
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(dist.resolve()):

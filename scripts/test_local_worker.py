@@ -40,7 +40,10 @@ with urlopen(ORIGIN+"/api/health",timeout=3) as response:
     assert response.headers.get("X-Frame-Options")=="DENY"
 for path in ("/_headers", "/commercial/worker.mjs", "/commercial/migrations/0001_foundation.sql", "/wrangler.local.json", "/.gitignore", "/customer-browser.test.cjs", "/dailyspark", "/dailyspark.html"):
     assert get(path)[0] == 404, path
-print("Local Worker routing, disabled commercial access and private-file exclusion passed.")
+for path, ctype in (("/favicon.ico","image/"),("/favicon.svg","image/svg+xml"),("/favicon-16x16.png","image/png"),("/favicon-32x32.png","image/png"),("/apple-touch-icon.png","image/png")):
+    with urlopen(ORIGIN+path,timeout=3) as response:
+        assert response.status==200 and response.headers.get("Content-Type","").startswith(ctype), (path,response.headers.get("Content-Type"))
+print("Local Worker routing, favicon formats, disabled commercial access and private-file exclusion passed.")
 
 import os
 if os.environ.get("COMPILED_GUIDE_DIR"):
