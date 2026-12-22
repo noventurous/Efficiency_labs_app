@@ -28,6 +28,32 @@ case "$PRIVATE" in
 esac
 mkdir -m 700 -p "$PRIVATE"
 [ ! -L "$PRIVATE" ] && [ "$(stat -c %a "$PRIVATE")" = 700 ] || { echo 'Private storage is not a 0700 directory; stop.'; exit 1; }
+
+if [ "${1:-}" = "--decrypt-check" ]; then
+  backup=$(ls -t "$PRIVATE"/*.sql.gpg 2>/dev/null | head -1 || true)
+  [ -n "$backup" ] && [ -f "$backup" ] && [ ! -L "$backup" ] || { echo 'No encrypted backup found; stop.'; exit 1; }
+  IFS= read -rs -p 'GPG passphrase (hidden): ' pass; echo
+  [ -n "$pass" ] || { echo 'Empty passphrase; stop.'; exit 1; }
+  if ! printf '%s' "$pass" | gpg --batch --quiet --no-symkey-cache --decrypt --passphrase-fd 0 "$backup" | python3 -c '
+import sys, sqlite3
+dump = sys.stdin.read()
+if not dump.strip():
+    raise SystemExit("empty plaintext")
+db = sqlite3.connect(":memory:")
+db.executescript(dump)
+integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+tables = db.execute("SELECT count(*) FROM sqlite_schema WHERE type = ? AND name NOT LIKE ?", ("table", "sqlite_%")).fetchone()[0]
+print("decryptability: OK; integrity:", integrity, "; tables:", tables)
+'; then
+    unset pass
+    echo 'Decryptability check failed; keep the backup and access closed.'
+    exit 1
+  fi
+  unset pass
+  echo "Plaintext from $(basename "$backup") was verified in memory and discarded; the encrypted backup is unchanged."
+  exit 0
+fi
+
 enc="$PRIVATE/efficiency-labs-production-$(date -u +%Y%m%dT%H%M%SZ).sql.gpg"
 
 # Minimal isolated configuration: the exact production binding resolved by name

@@ -65,6 +65,8 @@ Synthetic validation on 2026-12-21: inside the no-swap scope, a synthetic SQL fi
 
 The two authorized inventory reads completed on 2026-12-21 with no writes: `efficiency-labs-production` returned zero in all twelve presence checks; `efficiency-labs-staging` returned eight migrations through `0008_deployment_boundary.sql`, 25 schema objects, five products with one enabled, one account, one payment event, zero active grants and a matched revoked refund. The export and local drill await the owner's GPG passphrase and use the approved drill-commencement recovery point.
 
+**Owner-confirmed drill result (2026-12-21).** The owner reports the drill completed successfully with zero differences. The encrypted snapshot `efficiency-labs-production-20261222T012417Z.sql.gpg` (mode 600) and its private digest file are preserved in the protected directory; a local recomputation matched the stored ciphertext digest. No plaintext was retained. Decryptability is exercised only by the owner with `bash scripts/production_recovery_drill.sh --decrypt-check`, which prompts hidden, decrypts through a pipe into an in-memory SQLite integrity check, prints only a status and table count and discards the plaintext; the empty and wrong-passphrase paths were tested and fail closed.
+
 After approval and credential renewal, the sequence is: one GET to resolve the exact database; the two authorized read-only inventory SELECTs (production presence and staging/refund preservation, exactly as written above); export to the encrypted directory; import and export locally with the dummy-ID `wrangler.json`; run `verify_recovery.py --paused-production`; record elapsed time and a pass/fail stage only; then dispose under the approved plan.
 
 ## Local application rehearsal
