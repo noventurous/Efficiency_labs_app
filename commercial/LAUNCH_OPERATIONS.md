@@ -39,23 +39,25 @@ One owner-run procedure: `bash scripts/install_production_stripe_secrets.sh <pri
 
 ## Final sales activation package · 2026-12-22
 
-Read-only Stripe catalogue and portal verification cannot be issued from this session: the restricted key is a Worker secret with no read-back, and every Stripe call in the code requires an authenticated owner principal plus an account (and, in live mode, the pilot cohort); the portal additionally needs an existing billing customer. No diagnostic endpoint is added. Transaction-dependent verification is deferred to the authorized paid pilot.
+Read-only Stripe catalogue and portal verification cannot be issued from this session: the restricted key is a Worker secret with no read-back, and every Stripe call in the code requires an authenticated owner principal plus an account (and, in live mode, the pilot cohort); the portal additionally needs an existing billing customer. No diagnostic endpoint is added. Transaction-dependent verification is deferred to the authorized paid pilot. Owner-confirmed on 2026-12-22: the live restricted API returned HTTP 200, all legacy subscription offerings are archived, Assurance Professional is the sole commercial offering, and the amended default portal settings now have `STRIPE_LIVE_PORTAL_CONFIGURATION` installed in production.
 
 | Gate | State | Owner input |
 |---|---|---|
 | Restricted live key (seven permissions) | INSTALLED | none |
 | Catalogue price/product | CONFIGURED privately | none |
 | Webhook endpoint and signing secret | INSTALLED; unsigned or bogus POST 400, GET 403; positive delivery pending | Send one Stripe test event |
-| Portal configuration (`bpc_`) | PENDING | Existing ID, installed privately |
+| Portal configuration (`bpc_`) | INSTALLED in production (owner-confirmed) | none |
 | Pilot cohort (`STRIPE_LIVE_COHORT`) | PENDING | Pilot Clerk subject(s) |
 | Approved seller (`APPROVED_PILOT_SELLER`) | PENDING | Confirmed seller name and contact |
 | Live checkout switch | DISABLED | Final authorization |
 | GST/HST and jurisdiction determination | OPEN | Accountant/CRA |
 | Policy publication approval | OPEN | Owner |
 | Provider/privacy review | OPEN | Owner |
-| Monitoring recipient delivery | OPEN | Verify the support inbox in the dashboard |
+| Monitoring recipient delivery | UNVERIFIED: the alerting API returns 403 to the current OAuth session | Verify the support inbox recipient and delivery in the dashboard |
 | Support coverage | Sales pause when Sarah is unavailable (approved) | none |
 | Municipal permit | Owner reports approved; no tax or legal clearance inferred | none |
+
+Separately, the integrated site serves the reviewed third-party notice (HTTP 200), but the standalone AuditPilot subdomain returns 404 at the reviewed path because it still runs the older deployment; republishing that reviewed package is a separate publication decision.
 
 ## 2026-12-21 reconciliation — owner reports and independent checks
 
