@@ -37,6 +37,26 @@ One owner-run procedure: `bash scripts/install_production_stripe_secrets.sh <pri
 
 **Outstanding compliance verification.** The CAD 20,000 and CAD 25,000 figures are internal early-warning thresholds, not a legal determination. The accountant/CRA review must confirm the applicable small-supplier threshold, the exact definition of qualifying gross taxable revenue (including foreign customers, zero-rated or exempt supplies and non-Stripe revenue), registration effective dates, and whether automatic tax should be enabled after registration. Price and tax switches remain unchanged until that review.
 
+## Final sales activation package · 2026-12-22
+
+Read-only Stripe catalogue and portal verification cannot be issued from this session: the restricted key is a Worker secret with no read-back, and every Stripe call in the code requires an authenticated owner principal plus an account (and, in live mode, the pilot cohort); the portal additionally needs an existing billing customer. No diagnostic endpoint is added. Transaction-dependent verification is deferred to the authorized paid pilot.
+
+| Gate | State | Owner input |
+|---|---|---|
+| Restricted live key (seven permissions) | INSTALLED | none |
+| Catalogue price/product | CONFIGURED privately | none |
+| Webhook endpoint and signing secret | INSTALLED; unsigned or bogus POST 400, GET 403; positive delivery pending | Send one Stripe test event |
+| Portal configuration (`bpc_`) | PENDING | Existing ID, installed privately |
+| Pilot cohort (`STRIPE_LIVE_COHORT`) | PENDING | Pilot Clerk subject(s) |
+| Approved seller (`APPROVED_PILOT_SELLER`) | PENDING | Confirmed seller name and contact |
+| Live checkout switch | DISABLED | Final authorization |
+| GST/HST and jurisdiction determination | OPEN | Accountant/CRA |
+| Policy publication approval | OPEN | Owner |
+| Provider/privacy review | OPEN | Owner |
+| Monitoring recipient delivery | OPEN | Verify the support inbox in the dashboard |
+| Support coverage | Sales pause when Sarah is unavailable (approved) | none |
+| Municipal permit | Owner reports approved; no tax or legal clearance inferred | none |
+
 ## 2026-12-21 reconciliation — owner reports and independent checks
 
 - **Acceptance database prepared; access visibility discrepancy confirmed.** The owner reports `efficiency-labs-acceptance` exists, all 12 migrations were applied and the safety marker is installed and verified. A December 21 read-only SELECT on only that database independently confirms 12 migrations 0001–0012 in order, one marker row, all seven guards and zero rows in customer, billing, privacy and retention tables. Do not recreate the database, replay migrations or reapply `acceptance-only.sql`. The owner reconfirmed the existing private Access application configuration, but connected-account GETs still list no acceptance Worker and zero account-level Access applications, and the intended hostname returns plain 404; verification failed on that [account/team visibility discrepancy](ACCEPTANCE.md#december-21--access-application-account-discrepancy), and no repeated setup is requested.
