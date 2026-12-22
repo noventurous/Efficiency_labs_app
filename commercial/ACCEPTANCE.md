@@ -59,9 +59,20 @@ COMMERCIALISATION.md defines A01–E06 and preserves historical evidence. The fo
 
 
 
-### December 21 · owner decisions and renewed-authentication discrepancy
+### December 22 · production Worker deployment and apex cutover
+
+2026-12-22 America/Edmonton. Owner-authorized production deployment to efficiencylabs.ca with live sales disabled, production Clerk and the existing production D1, and no Access restriction on the public site. No live transaction, expense, migration or AOS work.
+
+- **Production identity verified locally first.** With a disposable local D1 seeded from the 12 migrations and the production marker (dummy database ID, no remote access), the production Worker returned `/api/config` HTTP 200 with `enabled:true`, `mode:production` and the production Clerk issuer; the production Host was accepted (HTTP 401 authentication required) while another Host was rejected (403 `origin_denied`); `/` served 200. A dry run compiled the production bundle.
+- **Production Worker deployed inert.** `efficiency-labs-production` was created with only the production D1 `DB`, assets, both rate limits and the production identity variables; no secrets, `STRIPE_LIVE_ENABLED=false`, `STRIPE_LIVE_WEBHOOKS_ENABLED=false`, `workers_dev=false`, preview URLs false.
+- **Apex cutover.** The efficiencylabs.ca custom domain was moved from `efficiency-labs-staging` to `efficiency-labs-production`. The detach returned HTTP 204 and a script mistakenly treated the empty body as failure, so the apex was briefly detached before being reattached with `PUT`; the outage was short and production now serves the apex. `auditpilot.efficiencylabs.ca` remains on `patient-rice-ad16`. The staging Worker's code and settings are preserved; only its custom-domain attachment moved.
+- **Public verification.** `https://efficiencylabs.ca` returns 200 for `/`; `/api/config` returns production mode with the production Clerk issuer and a live publishable key; `/api/health` returns 200 with commerce disabled; `/api/accounts` returns 401 without a session; clean-URL redirects (`/customer.html` → `/customer`, etc.) resolve 200. No Access redirect appears on the public site.
+- **Live Stripe webhook endpoint.** `https://efficiencylabs.ca/api/stripe/live-webhook` now exists on the production origin but is disabled: unsigned POST returns HTTP 503 `live_checkout_disabled` and GET returns 403. No live Stripe secret is installed. The single owner intervention is to create the live endpoint with the three reviewed events and install its signing secret privately; the webhooks flag then needs a separate enablement deploy.
+- **Operational decisions.** Sarah is primary operator; pause new sales when unavailable. RTO/RPO 24 hours. Existing free monitoring only, with the existing support inbox as the proposed monitoring recipient.
 
 2026-12-21 America/Edmonton. Owner decisions recorded; no provider write, deployment, export or payment occurred.
+
+### December 21 · owner decisions and renewed-authentication discrepancy
 
 - **Acceptance:** the owner authorized the route-free deployment of `efficiency-labs-acceptance` and post-deployment read-only verification, keeping `workers_dev=false`, `preview_urls=false`, `routes=[]`, accounts and operations disabled.
 - **Recovery:** approved RTO and RPO are 24 hours subject to payment reconciliation; the recovery point is drill commencement; zero differences are required between the exported snapshot and restored copy; the verification criteria and the unbound production state are accepted. Protected storage is established and synthetic-tested ([recovery plan](RECOVERY.md#prepared-production-drill-for-approval-2026-12-21)); the GPG passphrase must be owner-supplied.

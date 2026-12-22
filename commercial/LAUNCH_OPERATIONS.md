@@ -88,6 +88,8 @@ These counts reflect D1 only. A zero cannot detect a provider event that never a
 
 December 18 · D08. The Cloudflare [notification policy list](https://developers.cloudflare.com/api/resources/alerting/subresources/policies/methods/list/) returned zero policies. The [available alerts](https://developers.cloudflare.com/api/resources/alerting/subresources/available_alerts/methods/list/) included Workers failures, incidents, usage and budget among 64 types. The eligibility response marked email and webhooks ready. These results do not establish configured [Monitors](https://developers.cloudflare.com/notifications/monitors/), eligible datasets, recipients, delivery or coverage outside Cloudflare. No changes, messages or log access.
 
+**2026-12-22 owner decision.** Use existing free monitoring capabilities only, with the existing support inbox as the proposed monitoring recipient. No paid monitoring, new service or expense is approved; recipient delivery still needs verification in the dashboard.
+
 Use aggregate dashboards during the daily reconciliation and before approving a cohort. Compare against the actual account plan and approved thresholds. The published Workers Free limits below are ceilings. Leave enough capacity for the existing sites and for signed refund and dispute delivery.
 
 | Where to look | What to check |
