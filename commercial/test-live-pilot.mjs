@@ -70,6 +70,60 @@ assert.equal((await req('/api/config')).status,503);assert.equal((await req('/ap
  assert.throws(()=>db.exec(fixture),/fresh_acceptance_database_required/);
  db.exec('ROLLBACK TO occupied; RELEASE occupied');
 }
+// Automated acceptance fixture lifecycle with two synthetic identities.
+{
+ const edge=await generateKeyPair('RS256');
+ const acceptance=createAcceptanceWorker({accessKeys:edge.publicKey,clerkKeys:publicKey});
+ const host='https://efficiency-labs-acceptance.fixture.workers.dev',team='https://fixture.cloudflareaccess.com',aud='c'.repeat(64),idp='fixture.clerk.accounts.dev';
+ const settings={APP_ORIGIN:host,DEPLOYMENT_MODE:'staging',ACCEPTANCE_DB:binding,ACCOUNTS_ENABLED:'true',
+  AUTH_ISSUER:'https://'+idp,CLERK_PUBLISHABLE_KEY:'pk_test_'+btoa(idp+'$'),ACCEPTANCE_ACCESS_ISSUER:team,ACCEPTANCE_ACCESS_AUDIENCE:aud,
+  ACCOUNT_READ_LIMIT:env.ACCOUNT_READ_LIMIT,ACCOUNT_WRITE_LIMIT:env.ACCOUNT_WRITE_LIMIT,
+  ASSETS:{fetch(){return new Response('private')}}};
+ const access=await new SignJWT({iss:team,aud:[aud],sub:'fixture',type:'app',iat:t,nbf:t-1,exp:t+60}).setProtectedHeader({alg:'RS256'}).sign(edge.privateKey);
+ const session=sub=>new SignJWT({iss:settings.AUTH_ISSUER,azp:host,aud:'efficiency-labs-api',sub,sid:'sess_'+sub,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
+ const one=await session('user_one'),two=await session('user_two');
+ const call=(path,token,{method='GET',body}={})=>acceptance.fetch(new Request(host+path,{method,headers:{'cf-access-jwt-assertion':access,authorization:'Bearer '+token,origin:host,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),settings);
+ const provision=async token=>{
+  const response=await call('/api/accounts/provision',token,{method:'POST'});
+  const body=await response.json().catch(()=>({}));
+  assert.equal(response.status,200,JSON.stringify({status:response.status,error:body.error}));
+  return body.accounts[0].id;
+ };
+ const phase=value=>{const row=db.prepare("UPDATE acceptance_fixture SET phase=? WHERE worker='efficiency-labs-acceptance' RETURNING phase").get(value);assert.equal(row.phase,value)};
+ db.exec('SAVEPOINT fixture_lifecycle');db.exec(readFileSync(new URL('./acceptance-only.sql',import.meta.url),'utf8'));
+ const a=await provision(one);
+ assert.equal((await (await call('/api/accounts/'+a+'/access/assurance-professional',one)).json()).allowed,false);
+ phase('active');
+ assert.equal(db.prepare("SELECT enabled FROM products WHERE sku='assurance-professional'").get().enabled,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM membership_entitlements').get().n,1);
+ assert.equal((await (await call('/api/accounts/'+a+'/access/assurance-professional',one)).json()).allowed,true);
+ const b=await provision(two);
+ assert.notEqual(a,b);
+ assert.equal((await call('/api/accounts/'+a+'/access/assurance-professional',two)).status,403);
+ assert.equal((await call('/api/accounts/'+a+'/members',two)).status,403);
+ assert.equal((await call('/api/accounts/'+a+'/workspace-export',two)).status,403);
+ assert.equal((await call('/api/accounts/'+a+'/workspace-export',one)).status,200);
+ phase('shared');
+ assert.equal(db.prepare('SELECT count(*) n FROM membership_entitlements').get().n,2);
+ assert.equal((await (await call('/api/accounts/'+a+'/access/assurance-professional',two)).json()).allowed,true);
+ assert.equal((await call('/api/accounts/'+a+'/workspace-export',two)).status,403);
+ assert.equal((await call('/api/accounts/'+a+'/members',two)).status,403);
+ const members=await (await call('/api/accounts/'+a+'/members',one)).json();
+ const member=members.members.find(m=>m.role==='member'&&m.status==='active');
+ assert.ok(member);
+ assert.equal((await call('/api/accounts/'+a+'/members/'+member.id+'/revoke',one,{method:'POST'})).status,200);
+ assert.equal((await call('/api/accounts/'+a+'/access/assurance-professional',two)).status,403);
+ phase('expired');
+ const expired=await (await call('/api/accounts/'+a+'/access/assurance-professional',one)).json();
+ assert.equal(expired.allowed,false);assert.equal(expired.historyAvailable,true);
+ phase('revoked');
+ assert.equal(db.prepare("SELECT enabled FROM products WHERE sku='assurance-professional'").get().enabled,0);
+ assert.equal(db.prepare('SELECT count(*) n FROM accounts').get().n,2);
+ assert.equal(db.prepare('SELECT count(*) n FROM membership_entitlements').get().n,0);
+ assert.equal((await (await call('/api/accounts/'+a+'/access/assurance-professional',one)).json()).allowed,false);
+ db.exec('ROLLBACK TO fixture_lifecycle; RELEASE fixture_lifecycle');
+ console.log('Automated acceptance fixture lifecycle passed: two synthetic identities, active grant, cross-workspace isolation, shared membership, owner-only export, member revocation, expiry and revoked shutdown.');
+}
 db.prepare("INSERT INTO deployment_boundary VALUES(1,'production',?,?)").run(origin,issuer);
 assert.equal((await req('/api/config')).status,200);assert.equal((await (await req('/api/config')).json()).mode,'production');
 assert.equal((await (await req('/api/health')).json()).commerce,'restricted');
