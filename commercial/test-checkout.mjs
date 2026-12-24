@@ -68,11 +68,10 @@ async function stripe(cfg,fetcher,path,fields,key){
 const ownerSql="EXISTS(SELECT 1 FROM memberships m JOIN identities i ON i.id=m.identity_id JOIN accounts a ON a.id=m.account_id WHERE m.account_id=? AND m.role='owner' AND m.status='active' AND a.status='active' AND i.issuer=? AND i.subject=?)";
 
 export function requireSandboxOperator(principal,env){
- if(production(env)){
-  const cohort=typeof env.STRIPE_LIVE_COHORT==='string'?env.STRIPE_LIVE_COHORT.split(','):[];
-  if(cohort.length<1||cohort.length>50||cohort.some(s=>!/^user_[A-Za-z0-9_-]{1,180}$/.test(s))||!cohort.includes(principal.subject)||principal.issuer!==env.AUTH_ISSUER)throw new HttpError(403,'pilot_cohort_required');
-  return;
- }
+ // Production checkout relies on authenticated workspace ownership, the
+ // production deployment boundary, approved offer/seller disclosure and
+ // fixed-total safeguards. There is no per-subject live allowlist.
+ if(production(env))return;
  if(env.STRIPE_TEST_ENABLED!=='true')throw new HttpError(503,'test_checkout_disabled');
  // Sandbox checkout is restricted to the designated tester even if a public
  // staging account can register. A customer owner is not a platform operator.

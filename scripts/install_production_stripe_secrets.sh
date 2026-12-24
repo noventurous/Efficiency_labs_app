@@ -33,7 +33,6 @@ install() {
 
 install STRIPE_LIVE_SECRET_KEY 'Live Stripe restricted key' '^(rk|sk)_live_[A-Za-z0-9_]{5,200}$'
 install STRIPE_LIVE_PORTAL_CONFIGURATION 'Existing billing portal configuration ID' '^bpc_[A-Za-z0-9_]{5,200}$'
-install STRIPE_LIVE_COHORT 'Approved pilot cohort subjects' '^user_[A-Za-z0-9_-]+(,user_[A-Za-z0-9_-]+)*$'
 install APPROVED_PILOT_SELLER 'Approved seller JSON' '^\{.*\}$'
 
 echo 'Private values installed. Sales remain disabled until final authorization.'

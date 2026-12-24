@@ -13,7 +13,7 @@ const {privateKey,publicKey}=await generateKeyPair('RS256');
 const issuer='https://production-id.example.test',origin='https://production-app.example.test';
 const t=Math.floor(Date.now()/1000),jwt=await new SignJWT({sub:'user_pilot',sid:'sess_fixture',iss:issuer,aud:'efficiency-labs-api',azp:origin,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
 const outsider=await new SignJWT({sub:'user_outside',sid:'sess_other',iss:issuer,aud:'efficiency-labs-api',azp:origin,iat:t,nbf:t-1,exp:t+90}).setProtectedHeader({alg:'RS256'}).sign(privateKey);
-const env={DEPLOYMENT_MODE:'production',AUTH_ISSUER:issuer,APP_ORIGIN:origin,AUTH_AUDIENCE:'efficiency-labs-api',CLERK_PUBLISHABLE_KEY:'pk_live_'+btoa('production-id.example.test$'),ACCOUNTS_ENABLED:'true',DB:binding,ACCOUNT_RATE_LIMIT_MODE:'required',ACCOUNT_READ_LIMIT:{async limit(){return {success:true}}},ACCOUNT_WRITE_LIMIT:{async limit(){return {success:true}}},STRIPE_LIVE_ENABLED:'true',STRIPE_LIVE_WEBHOOKS_ENABLED:'true',STRIPE_LIVE_APPROVED_AMOUNT:'14900',STRIPE_LIVE_TAX_POLICY:'approved_fixed_total',STRIPE_LIVE_COHORT:'user_pilot',STRIPE_LIVE_SECRET_KEY:'sk_live_fixture_only',STRIPE_LIVE_WEBHOOK_SECRET:'whsec_live_fixture_not_real',STRIPE_LIVE_PRICE_PROFESSIONAL:'price_livefixture',STRIPE_LIVE_PRODUCT_PROFESSIONAL:'prod_livefixture'};
+const env={DEPLOYMENT_MODE:'production',AUTH_ISSUER:issuer,APP_ORIGIN:origin,AUTH_AUDIENCE:'efficiency-labs-api',CLERK_PUBLISHABLE_KEY:'pk_live_'+btoa('production-id.example.test$'),ACCOUNTS_ENABLED:'true',DB:binding,ACCOUNT_RATE_LIMIT_MODE:'required',ACCOUNT_READ_LIMIT:{async limit(){return {success:true}}},ACCOUNT_WRITE_LIMIT:{async limit(){return {success:true}}},STRIPE_LIVE_ENABLED:'true',STRIPE_LIVE_WEBHOOKS_ENABLED:'true',STRIPE_LIVE_APPROVED_AMOUNT:'14900',STRIPE_LIVE_TAX_POLICY:'approved_fixed_total',STRIPE_LIVE_SECRET_KEY:'sk_live_fixture_only',STRIPE_LIVE_WEBHOOK_SECRET:'whsec_live_fixture_not_real',STRIPE_LIVE_PRICE_PROFESSIONAL:'price_livefixture',STRIPE_LIVE_PRODUCT_PROFESSIONAL:'prod_livefixture'};
 let expired=false,sessionCreates=0;
 let chargeOverride={},removeOrderMetadata=false;
 let calls=0,order=null,account=null,paid=false,refunded=false;
@@ -167,9 +167,12 @@ assert.equal((await (await req(path)).json()).canCheckout,false);
 env.APPROVED_PILOT_SELLER=JSON.stringify({name:'Fixture Seller',contact:'Fixture support'});
 assert.doesNotMatch(await (await req('/api/config')).text(),/Fixture Seller/);
 const otherOffer=await (await req('/api/accounts/'+outside+'/live-checkout','GET',env,outsider)).json();
-assert.equal(otherOffer.seller,undefined);
+assert.equal(otherOffer.canCheckout,true);
+assert.equal(otherOffer.seller.name,'Fixture Seller');
+assert.equal((await req('/api/accounts/'+outside+'/live-checkout','POST',env,outsider)).status,412);
 const {seller}=await (await req(path)).json();
 assert.equal(seller.name,'Fixture Seller');
+assert.equal((await (await req(path,'GET',{...env,STRIPE_LIVE_COHORT:'user_not_included'})).json()).canCheckout,true);
 // Deliberately incomplete schema or conflicting catalog in the in-memory fixture.
 for(const change of ['DROP TRIGGER retention_notice_withdrawn',"UPDATE products SET enabled=1 WHERE sku='auditpilot-pro'"]){
  db.exec('SAVEPOINT unavailable');
@@ -185,7 +188,6 @@ assert.equal((await req(path,'POST',{...env,STRIPE_LIVE_ENABLED:'false'})).statu
 assert.equal((await req(path,'POST',{...env,STRIPE_LIVE_TAX_POLICY:undefined})).status,503);
 assert.equal((await req(path,'POST',{...env,STRIPE_LIVE_SECRET_KEY:'sk_test_fixture'})).status,503);
 assert.equal((await req(path,'POST',env,outsider)).status,403);
-assert.equal((await req('/api/accounts/'+outside+'/live-checkout','POST',env,outsider)).status,403);
 assert.equal((await req(path.replace('live-checkout','test-checkout'),'POST')).status,404);
 assert.equal((await req(receipt,'POST')).status,404);
 assert.equal(calls,0);
@@ -291,7 +293,7 @@ db.exec('ROLLBACK TO past_term; RELEASE past_term');
 assert.equal(paidStatus.canReceipt,true);
 assert.doesNotMatch(JSON.stringify(paidStatus),/pay\.stripe\.com/);
 const callsBeforeReceipt=calls;
-assert.equal((await req(receipt,'POST',{...env,STRIPE_LIVE_COHORT:'user_outside'},outsider)).status,403);
+assert.equal((await req(receipt,'POST',env,outsider)).status,403);
 assert.equal((await req(receipt.replace('live-receipt','test-receipt'),'POST')).status,404);
 assert.equal(calls,callsBeforeReceipt);
 const link=await req(receipt,'POST');
@@ -327,7 +329,7 @@ removeOrderMetadata=false;
 refunded=false;assert.equal((await event('evt_late','checkout.session.completed',{id:'cs_live_fixture'},true,paused)).status,200);
 assert.equal((await (await req('/api/accounts/'+account+'/access/assurance-professional','GET',paused)).json()).allowed,false);
 assert.equal((await req('/api/stripe/test-webhook','POST')).status,404);
-console.log('Production pilot synthetic tests: fresh database boundary, mode isolation, cohort, fixed total, signed payment, refund while sales paused, duplicate and late-event safety passed. No provider contacted.');
+console.log('Production pilot synthetic tests: fresh database boundary, mode isolation, open owner checkout without a subject allowlist, fixed total, signed payment, refund while sales paused, duplicate and late-event safety passed. No provider contacted.');
 
 const retained=await (await req('/api/accounts/'+account+'/workspace-export','GET',paused)).json();
 assert.equal(retained.workspace,account);

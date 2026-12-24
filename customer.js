@@ -509,7 +509,7 @@ async function loadBilling(account,run){
   $('checkout-start').hidden=false;
  }
  const labels={not_started:billingMode==='live'?'No purchase':'No test purchase',reserved:'Checkout reserved',checkout_pending:'Awaiting verified payment',paid:'Payment verified',review_required:'Payment requires review'};
- const availability=eligible?'Pilot checkout available. ':r.status==='paid'?'':'Checkout is unavailable for this workspace. ';
+ const availability=eligible?'Checkout available. ':r.status==='paid'?'':'Checkout is unavailable for this workspace. ';
  let guidance='';
  if(r.status==='checkout_pending'){
   guidance=' If you already paid, refresh purchase status or contact support. Do not pay again.';
@@ -667,8 +667,8 @@ function showEnvironment(live){
   $('environment-label').textContent='Controlled production pilot';
   $('environment-detail').textContent='Payment availability is verified by the server';
   $('stage-label').textContent='PROFESSIONAL PILOT';
-  $('stage-description').textContent='Purchases are limited to approved participants.';
-  $('billing-detail').textContent='New purchases are limited to the approved pilot cohort.';
+  $('stage-description').textContent='Paid access starts after payment verification.';
+  $('billing-detail').textContent='Checkout availability is verified for this workspace.';
   $('operator-environment').textContent='OPERATOR ONLY / PRODUCTION';
  }else{
   $('environment-label').textContent='Sandbox environment';

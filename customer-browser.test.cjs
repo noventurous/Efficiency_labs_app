@@ -272,6 +272,7 @@ withBrowser(async(page,url,assert)=>{
  await page.reload();await page.getByRole('button',{name:'Fixture sign in'}).click();
  await page.getByText(/Checkout is unavailable for this workspace/).waitFor();
  await page.getByText('PROFESSIONAL PILOT',{exact:true}).waitFor();
+ assert.doesNotMatch(await page.locator('body').innerText(),/approved pilot|approved participants|pilot cohort/i);
  await neutral();
  await page.locator('#operations').waitFor({state:'visible'});
  assert.equal(await page.locator('#operations-metrics article').filter({hasText:'New checkout switch'}).locator('p').textContent(),'Off');
