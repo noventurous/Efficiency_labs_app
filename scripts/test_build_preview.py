@@ -1,16 +1,27 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_preview import build,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA
+from build_preview import verified_notice,build,standalone_auditpilot,PUBLIC,COMPILED_EXTRA,MEDIA_EXTRA,FAVICON
 import os
 candidate=os.environ.get('COMPILED_GUIDE_DIR')
 media=os.environ.get('LOCAL_MEDIA_DIR')
 root=build(candidate,media)
 files={str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
-assert files==set(PUBLIC)|{".nojekyll"}|(set(COMPILED_EXTRA) if candidate else set())|(set(MEDIA_EXTRA) if media else set())
+assert files==set(PUBLIC)|{".nojekyll","field-guide.css"}|(set(COMPILED_EXTRA)|{"demo-app.js"} if candidate else set())|(set(MEDIA_EXTRA) if media else set())
+for page,css in [("demo","demo"),("readiness","readiness"),("field-guide-full","field-guide")]:
+    html=(root/(page+".html")).read_text()
+    assert f'href="{css}.css"' in html and (root/(css+".css")).stat().st_size>10000
+if candidate:
+    demo=(root/"demo.html").read_text()
+    assert "unpkg.com" not in demo and "text/babel" not in demo and 'src="demo-app.js"' in demo
+for page in root.rglob("*.html"):
+    assert "cdn.tailwindcss.com" not in page.read_text(),page
 assert not any(n.startswith(("commercial/",".github/","scripts/")) or (n.endswith((".cjs",".mjs",".sql",".md")) and n not in MEDIA_EXTRA) for n in files)
 assert (root/"auditpilot/config.js").read_text().count("STRIPE_")==4
-assert "buy.stripe.com/" not in (root/"auditpilot/config.js").read_text()
+for name in ("index.html","auditpilot/config.js","auditpilot/index.html","auditpilot/app.js"):
+    page=(root/name).read_text()
+    assert not any(part in page for part in ("buy.stripe.com","checkout.stripe.com","data-checkout","data-billing","View AuditPilot plans")),name
+assert "dailyspark.html" not in files
 assert (root/"index.html").is_file()
 from html.parser import HTMLParser
 class Navigation(HTMLParser):
@@ -79,7 +90,29 @@ if media:
     config=(root/"auditpilot/config.js").read_text()
     assert "https://cdn.jsdelivr.net/" not in config
     assert "./vendor/ocr/ocr-module.js" in config and "./vendor/pdf-module.js" in config
-    assert (root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").is_file()
+    sources=Path(__file__).resolve().parent.parent/"commercial/auditpilot-build"
+    notice=(root/"auditpilot/vendor/THIRD_PARTY_NOTICE.txt").read_bytes()
+    assert notice==verified_notice(sources)
+    assert b"Independent JPEG Group" in notice and b"tessdata_best-LICENSE" in notice
+    with tempfile.TemporaryDirectory() as tmp:
+        standalone=standalone_auditpilot(root,Path(tmp)/"standalone")
+        standalone_files={str(p.relative_to(standalone)) for p in standalone.rglob("*") if p.is_file()}
+        assert standalone_files=={n.removeprefix("auditpilot/") for n in files if n.startswith("auditpilot/")}|{"_headers","site-navigation.css"}|set(FAVICON)
+        for name in standalone_files-{"_headers","index.html","site-navigation.css",*FAVICON}:
+            assert (standalone/name).read_bytes()==(root/"auditpilot"/name).read_bytes()
+        for name in FAVICON:
+            assert (standalone/name).read_bytes()==(root/name).read_bytes()
+        html=(standalone/"index.html").read_text()
+        assert 'href="https://efficiencylabs.ca/customer.html"' in html and 'href="site-navigation.css"' in html
+        assert 'href="vendor/THIRD_PARTY_NOTICE.txt"' in html and '../' not in html
+        assert 'Content-Security-Policy-Report-Only:' in (standalone/"_headers").read_text()
+    with tempfile.TemporaryDirectory() as tmp:
+        altered=Path(tmp)
+        shutil.copyfile(sources/"notice-sources.json",altered/"notice-sources.json")
+        (altered/"THIRD_PARTY_NOTICE.txt").write_bytes(notice[:-1])
+        try: verified_notice(altered)
+        except RuntimeError as exc: assert "attribution hash mismatch" in str(exc)
+        else: raise AssertionError("Accepted altered notice")
     with tempfile.TemporaryDirectory() as tmp:
         altered=Path(tmp)/"media"
         shutil.copytree(media,altered)

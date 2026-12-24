@@ -1,39 +1,12 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Efficiency Labs | Pre-Pilot Process & System Readiness Scorecard</title>
-  <!-- Load Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              charcoal: '#424242',
-              dark: '#181A1F',
-              slate: '#22252C',
-              border: '#313641',
-              lime: '#ACD030',
-              limeHover: '#99BA26',
-              yellow: '#FFD956',
-            }
-          }
-        }
-      }
-    };
-  </script>
-<link rel="stylesheet" href="site-navigation.css"></head>
+  <!-- Local compiled styles -->
+  <link rel="stylesheet" href="readiness.css">
+<link rel="stylesheet" href="site-navigation.css"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180"></head>
 <body class="bg-[#131519] text-slate-100 font-sans antialiased selection:bg-[#ACD030] selection:text-[#181A1F]">
 <header class="el-global-header"><a class="el-global-brand" href="index.html">efficiencylabs.</a><nav class="el-global-nav" aria-label="Efficiency Labs navigation"><a href="field-guide.html">Learn</a><a href="assurance.html" aria-current="page">Assess</a><a href="portfolio.html">Operate</a><a href="methodology.html">Methodology</a><a href="index.html#products">Products</a><a href="customer.html">Account</a></nav></header>
 <div style="padding:12px;background:#233b32;color:white;text-align:center"><a style="color:#dce9bf;text-decoration:underline" href="index.html">Efficiency Labs home</a> · Original detailed pre-pilot rubric · Illustrative screening method, not certification or an independently validated probability of failure</div>
@@ -211,7 +184,7 @@
         </div>
 
         <!-- Hidden Textarea Fallback for Reliable Clipboard Copy -->
-        <textarea id="clipboardFallback" class="sr-only" aria-hidden="true"></textarea>
+        <textarea id="clipboardFallback" class="sr-only" aria-label="Executive readiness summary" tabindex="-1"></textarea>
       </aside>
     </div>
   </main>
@@ -397,7 +370,7 @@
 
     const SCORE_LEVELS = [
       { value: 0, label: '0 · Blocker', activeClass: 'bg-rose-600 text-white border-rose-500 shadow-md shadow-rose-950/50' },
-      { value: 1, label: '1 · Fragmented', activeClass: 'bg-amber-600 text-white border-amber-500 shadow-md shadow-amber-950/50' },
+      { value: 1, label: '1 · Fragmented', activeClass: 'bg-amber-600 text-[#181A1F] border-amber-500 shadow-md shadow-amber-950/50' },
       { value: 2, label: '2 · Functional', activeClass: 'bg-[#FFD956] text-[#181A1F] border-[#FFD956] shadow-md shadow-yellow-950/30' },
       { value: 3, label: '3 · Prod-Grade', activeClass: 'bg-[#ACD030] text-[#181A1F] border-[#ACD030] shadow-md shadow-lime-950/30' }
     ];
@@ -455,7 +428,7 @@
             <div class="rounded-xl p-4 border transition-colors ${isZeroBlocker ? 'bg-rose-950/25 border-rose-500/60' : 'bg-[#22252C]/70 border-[#313641]'}">
               <div class="flex flex-wrap items-start justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-bold text-white">${item.name}</h4>
+                  <h3 class="text-sm font-bold text-white">${item.name}</h3>
                   ${item.hardBlocker ? `
                     <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${isZeroBlocker ? 'bg-rose-600 text-white' : 'bg-[#424242] text-[#FFD956] border border-[#565656]'}">
                       Hard-Blocker Gate
@@ -483,7 +456,7 @@
         gateEl.innerHTML = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-[#2B303B]">
             <div>
-              <h3 class="text-base sm:text-lg font-extrabold text-white">${gate.title}</h3>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">${gate.title}</h2>
               <p class="text-xs text-slate-400 mt-0.5">${gate.subtitle}</p>
             </div>
             <span class="self-start sm:self-center px-3 py-1 rounded-full bg-[#424242] text-[#ACD030] text-xs font-extrabold tracking-wide shrink-0">
@@ -846,4 +819,3 @@
   </script>
 </body>
 </html>
-```

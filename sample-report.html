@@ -67,22 +67,22 @@ html{scroll-padding-top:18px}
 .el-footer{margin-top:12px}
 @media(max-width:760px){.el-flow{gap:12px}.el-flow li:not(:last-child)::after{right:-11px}.el-flow a{min-height:130px;padding:10px}}
 @media(max-width:580px){.el-flow,.el-mini-grid,.el-trace{grid-template-columns:1fr}.el-flow a{min-height:0;display:grid;grid-template-columns:28px 1fr;column-gap:9px;row-gap:1px;align-items:center}.el-flow a small{grid-column:2}.el-flow li:not(:last-child)::after{content:"↓";top:auto;right:auto;left:21px;bottom:-14px}.el-trace>div:not(:last-child)::after{content:"↓";top:auto;right:auto;left:14px;bottom:-15px}.el-section{padding:16px}.el-guide{margin-top:22px}}
-</style></head>
+</style><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180"></head>
 <body><header><section class="el-news" aria-label="AI optimization brief" data-news-strip>
   <div class="el-news-inner">
     <h2 class="el-news-label">AI optimization brief <small>Curated reads</small></h2>
     <div class="el-news-track" role="region" aria-label="AI cost, infrastructure, and model design stories" tabindex="0" data-news-track>
       <article class="el-news-card">
         <p class="el-news-headline"><strong>Track the cost of a finished AI task</strong> <span class="el-news-meta">· AWS · <time datetime="2026-11-12">Nov 12, 2026</time></span></p>
-        <p class="el-news-copy">Include retries and tool calls when comparing costs. <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-cost-per-task-and-proving-agent-roi-on-amazon-bedrock/">Read AWS’s analysis</a> · <a href="./tier-1.html">Starter: report pilot owners and exceptions</a></p>
+        <p class="el-news-copy">Include retries and tool calls when comparing costs. <a href="https://aws.amazon.com/blogs/machine-learning/optimizing-cost-per-task-and-proving-agent-roi-on-amazon-bedrock/">Read AWS’s analysis</a> · <a href="#owners">Identify the reporting lead</a></p>
       </article>
       <article class="el-news-card">
         <p class="el-news-headline"><strong>Benchmark the whole AI pipeline</strong> <span class="el-news-meta">· MLCommons · <time datetime="2026-09-16">Sep 16, 2026</time></span></p>
-        <p class="el-news-copy">New tests cover retrieval and multi-step inference. <a href="https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/">See the MLPerf release</a> · <a href="./tier-3.html">Rollout: decide whether to expand your reporting pilot</a></p>
+        <p class="el-news-copy">New tests cover retrieval and multi-step inference. <a href="https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/">See the MLPerf release</a> · <a href="#inputs">Gather the project updates</a></p>
       </article>
       <article class="el-news-card">
         <p class="el-news-headline"><strong>Pick the model that fits the task</strong> <span class="el-news-meta">· Microsoft · <time datetime="2026-06-02">Jun 2, 2026</time></span></p>
-        <p class="el-news-copy">Test quality and response time before routing simple work to smaller models. <a href="https://devblogs.microsoft.com/foundry/build-2026-foundry-models/">Read Microsoft’s design guide</a> · <a href="./tier-2.html">Review: record decisions on unresolved exceptions</a></p>
+        <p class="el-news-copy">Test quality and response time before routing simple work to smaller models. <a href="https://devblogs.microsoft.com/foundry/build-2026-foundry-models/">Read Microsoft’s design guide</a> · <a href="#worked-example">Review an unresolved exception</a></p>
       </article>
     </div>
     <div class="el-news-ctrl" data-news-controls hidden>
@@ -94,7 +94,7 @@ html{scroll-padding-top:18px}
   </div>
 </section>
 </header><div class="el-shell">
-<header class="el-bar"><a class="el-brand" href="./index.html">Efficiency Labs</a><nav class="el-links" aria-label="Main navigation"><a href="./sample-report.html">Free sample report</a><a href="./index.html#pricing">Compare blueprints</a></nav></header>
+<header class="el-bar"><a class="el-brand" href="./index.html">Efficiency Labs</a><nav class="el-links" aria-label="Main navigation"><a href="./sample-report.html">Free sample report</a><a href="./index.html#products">Products and free tools</a></nav></header>
 <main class="el-main" id="main">
   <p class="el-kicker">Free example · fictional project data</p>
   <h1>How to use a weekly portfolio report</h1>
@@ -105,8 +105,8 @@ html{scroll-padding-top:18px}
     <h2 id="flow-heading">From project update to decision</h2>
     <ol class="el-flow">
       <li><a href="#owners"><span class="el-guide-number" aria-hidden="true">01</span><strong>Assign an owner</strong><small>PMO analyst or project lead</small></a></li>
-      <li><a href="#inputs"><span class="el-guide-number" aria-hidden="true">02</span><strong>Collect updates</strong><small>One CSV row per project</small></a></li>
-      <li><a href="#generate"><span class="el-guide-number" aria-hidden="true">03</span><strong>Generate the draft</strong><small>Flag late or unverified work</small></a></li>
+      <li><a href="#inputs"><span class="el-guide-number" aria-hidden="true">02</span><strong>Collect updates</strong><small>One entry per project</small></a></li>
+      <li><a href="#generate"><span class="el-guide-number" aria-hidden="true">03</span><strong>Review exceptions</strong><small>Check status and budget</small></a></li>
       <li><a href="#worked-example"><span class="el-guide-number" aria-hidden="true">04</span><strong>Decide what to do</strong><small>Agree an action, owner, and due date</small></a></li>
     </ol>
   </section>
@@ -127,7 +127,7 @@ html{scroll-padding-top:18px}
     <ol class="el-checklist">
       <li><strong>Agree the scope and cutoff.</strong> Name the projects, who will receive the report, and what they need to decide. Agree when an update is stale and when a slipped date needs attention.</li>
       <li><strong>Ask each owner to update one row in the agreed register.</strong> Take the approved milestone date from the project plan. Ask for the latest forecast, status, date checked, and where you can verify them.</li>
-      <li><strong>Export the register as CSV after the cutoff.</strong> Use the same project ID each week. Follow up on missing evidence and leave it visible as unknown if you can’t verify it.</li>
+      <li><strong>Keep a dated copy after the cutoff.</strong> Use the same project ID each week. Follow up on missing evidence and leave it visible as unknown if you can’t verify it.</li>
     </ol>
     <details class="el-detail">
       <summary>See the columns to ask for</summary>
@@ -142,12 +142,12 @@ html{scroll-padding-top:18px}
 
   <section id="generate" class="el-section" aria-labelledby="generate-heading">
     <p class="el-kicker">03 · How to run it</p>
-    <h2 id="generate-heading">Load the CSV and generate the draft</h2>
-    <p>This page is a completed sample. To use your own data with Starter, extract the package and open <code>START-HERE.html</code>. In the workspace, choose <strong>My data and rules</strong>, load the CSV, match the columns and status labels, then select <strong>Generate draft report</strong>.</p>
+    <h2 id="generate-heading">Record the review in Portfolio Studio</h2>
+    <p>This fictional report illustrates a weekly review. In the free <a href="./portfolio.html">Portfolio Studio</a>, choose Load example or enter your own projects. Check at-risk and delayed projects and any spending above budget. Record how you reviewed each exception before exporting the report.</p>
     <div class="el-mini-grid">
-      <div class="el-mini"><strong>Draft HTML report</strong><p>Open in your browser. Use it to lead the weekly conversation.</p></div>
-      <div class="el-mini"><strong>Exception CSV</strong><p>Open in a spreadsheet. Filter to projects that need attention and assign follow-ups in your tracker.</p></div>
-      <div class="el-mini"><strong>Saved cycle record</strong><p>Keep it for next week. Load it as a prior cycle to see what changed.</p></div>
+      <div class="el-mini"><strong>Reviewed report</strong><p>Keep the management review with your project summary.</p></div>
+      <div class="el-mini"><strong>Portfolio CSV</strong><p>Export the project list and use a spreadsheet to plan follow-ups.</p></div>
+      <div class="el-mini"><strong>Local records</strong><p>Return in the same browser profile. Keep an export before clearing site data.</p></div>
     </div>
   </section>
 
@@ -169,8 +169,8 @@ html{scroll-padding-top:18px}
   <section class="el-section el-package" aria-labelledby="package-heading">
     <p class="el-kicker">For your next reporting cycle</p>
     <h2 id="package-heading">Run this on your own project register</h2>
-    <p><strong>Starter</strong> gives you the reusable report and exception list. Choose <strong>Review</strong> if your team also needs to record why an exception was accepted, assigned, or put on hold. Choose <strong>Rollout</strong> to measure reporting effort and corrections before expanding to more teams.</p>
-    <div class="el-actions"><a class="el-btn" href="./tier-1.html">See what’s in Starter</a><a href="./index.html#pricing">Compare all three</a></div>
+    <p>Use the free portfolio workspace to track project status and spending. For an AI initiative, you can also review deployment risks in the free assessment.</p>
+    <div class="el-actions"><a class="el-btn" href="./portfolio.html">Open Portfolio Studio</a><a href="./assurance.html">Assess an AI initiative</a></div>
   </section>
 </main>
 

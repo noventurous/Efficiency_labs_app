@@ -7,7 +7,7 @@ Scope: observed external executable entry points in Field Guide, AuditPilot and 
 | React / React DOM | unpkg 18.3.1 | Pinned direct version; registry audit added |
 | Babel standalone | unpkg 7.26.10 | Pinned; in-browser JSX compilation should move to build |
 | Lucide | unpkg 0.468.0 | Pinned direct version; registry audit added |
-| Tailwind Play CDN | cdn.tailwindcss.com, no version | Development-only CDN; replace with precompiled CSS |
+| Tailwind | Locked 3.4.17 compiler | Local CSS in all generated pages. Never publish raw input files. |
 | Tesseract.js | jsDelivr 5.1.1 | Pinned entry; nested worker, WASM and language resource versions require network trace |
 | jsPDF | jsDelivr 4.2.1 +esm | Pinned entry; CDN-generated imports/transitives require network trace |
 | Clerk UI / JS | configured issuer, major versions 1 / 6 | Managed runtime not fully pinned; review actual tenant response and supported upgrade path |
@@ -40,3 +40,40 @@ Field Guide CSP, baseline and advisory gates passed (48477513662, 48477513609, 4
 AuditPilot runtime candidate passed (48482372950); actual sanitized trace reviewed, 11 baseline vs four OCR-only external resource combinations after local PDF. Offline OCR candidate and evidence checks added, pending CI. See AUDITPILOT_RUNTIME.md.
 
 Offline media CI passed (48484102744); exact artifact and lock hashes checked. Controlled opt-in release assembly and preliminary attribution added; integration CI pending. See AUDITPILOT_RUNTIME.md.
+
+## Static CSS maintenance
+
+After installing the exact Guide lock, run `node commercial/guide-build/static-css.mjs --write` for changes to demo or readiness classes or palettes. Review the generated diff. Running without --write verifies reproducibility and the demo integrity attributes. The source palette files live beside the compiler. The checked-in preview-guide.css must match the reviewed compiled asset. A change to the original Guide requires a fresh evidence review. Serve only the allowlisted build. The Clerk runtime remains tenant-managed.
+
+### Clerk script integrity
+
+The [acceptance Worker](acceptance-worker.mjs) proposes a report-only policy for /customer and /customer.html after Access validation, with accounts enabled and the development key matching the issuer. It preserves the existing enforced policy. The initial sources follow [Clerk's guidance](https://clerk.com/docs/guides/secure/best-practices/csp-headers) for the exact Frontend API, bot challenge, fraud prevention, image and style requirements. Only the fraud prevention connection source allows nonstandard HTTPS ports.
+
+Observe the [local browser event](https://developer.mozilla.org/en-US/docs/Web/API/Document/securitypolicyviolation_event) during the authorized private session. The report group has no reporting endpoint. Do not set one, export a network trace or copy console output. Record only the directive, first-party or provider origin and affected step, without paths, parameters, identity values or tokens. Compare sign-in, session refresh, authorized recovery and sign-out. Review unexpected origins before changing the allowlist. The policy does not enforce new restrictions in production.
+
+The optional public settings `CLERK_UI_INTEGRITY` and `CLERK_JS_INTEGRITY` each take one sha384- digest encoded in standard Base64. Set both together only after reviewing the exact issuer responses and testing sign-in and recovery in isolation. Missing both preserves managed updates. Partial or malformed configuration blocks initialization. A provider update that changes either response will block sign-in until a reviewed pair is available. Test recovery with the previously approved script bytes and digest pair before activation. The two checks do not cover dynamically loaded resources. No tenant values are included here.
+
+### D01 combined candidate request audit
+
+The combined candidate compiles demo JSX with the reviewed Guide Babel lock and reuses its verified React and React DOM files with integrity attributes. The default source preview still relies on pinned external scripts. Readiness uses local Inter when installed and otherwise the existing sans-serif fallback.
+
+Run `node candidate-network.test.cjs` against the combined dist. Chromium blocks external requests and fails on any observed during initial page load. The fixture disables identity. This covers page loads only. Authenticated sessions, user-initiated links, portal redirects, provider processing regions and vendor terms require separate review.
+
+## Development issuer observation on December 18, 2026
+
+The public staging issuer's two major-version script URLs each returned 307 to a version on the same issuer, then 200 JavaScript. Both responses in each chain allowed the staging origin via CORS. Compared decoded bytes with the exact package entries from npm after verifying each archive's SHA-512 integrity. No installation, script execution, token or account access was needed.
+
+| Entry | Observed version | Bytes | SHA-384 for the observed response only |
+|---|---|---:|---|
+| @clerk/ui · dist/ui.browser.js | 1.48.0 | 147911 | `sha384-v+1neHP9qX0PG6EdhWtUAdMu2kXIrvBPksPwPborIODxLqF8vKl4Nvqd1epKv/4b` |
+| @clerk/clerk-js · dist/clerk.browser.js | 6.50.6 | 333893 | `sha384-yaVr8K9B6QGjCTeLiGfHrSjvEJEzg24KfLdDUvJvlOWhrI8MnifNubpByhekRdPH` |
+
+Both package manifests declare MIT and contain LICENSE files. These observations do not approve production pins. A major-version URL can change. Review a changed pair and its dynamically loaded resources before adoption. Keep the prior reviewed pair available for rollback.
+
+The SDK contains a telemetry endpoint. The customer workspace now passes `telemetry: false` at load using [Clerk's JavaScript opt-out](https://clerk.com/legal/telemetry). A string in the SDK cannot establish traffic. Authentication, recovery and anti-abuse requests still require observation during authorized acceptance.
+
+### Bundled browser advisory review
+
+The exact 14 mapped OCR/PDF package versions and two managed Clerk versions were checked against npm's bulk advisory service. The response identified one moderate advisory for fflate 0.8.1, [GHSA-px8p-9vwx-vf98](https://github.com/advisories/GHSA-px8p-9vwx-vf98). A newly resolved lock alone misses the older code embedded in jsPDF.
+
+The affected unzipSync function starts at line 2565 of the mapped fflate browser source. All 5,643 fflate mappings in jspdf.umd.min.js.map point to lines at or below 1598. The filters and PNG modules import zlibSync. AuditPilot writes a text PDF and does not import ZIP archives. No affected path was identified in the reviewed bundle. Preserve the pinned bytes and revisit this finding when the bundle or import path changes. This review does not cover every runtime dependency.

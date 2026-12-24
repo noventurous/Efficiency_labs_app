@@ -8,7 +8,7 @@ Scope: source review of Worker routing, identity, account/entitlement queries, a
 | Already-open paid views | Access checked on refresh and API; a refunded user could retain already-rendered content until navigation | Recheck paid access on focus/visibility, clear paid data on denied/unavailable access, manual refresh control. Cannot retract exported/downloaded data; foreground tabs without focus change may retain previously rendered content until a request or refresh |
 | Static response hardening | API no-store/nosniff already; static policy absent | Add _headers for anti-framing, nosniff, referrer and unused hardware permissions, no-store/noindex on account shell; API equivalent baseline. Full script/connect CSP remains open until Clerk, CDN OCR/PDF and full guide are tested against allowlist; baseline is not full XSS protection |
 | Privacy disclosure | Previous methodology incorrectly claimed all data local and no accounts | Updated staging-specific disclosure and account privacy link |
-| Public assets | Explicit allowlist and local private-file probes | Remote staging probes and public repository/history secret review outstanding |
+| Public assets | Explicit allowlist, local private-file probes and [local history review](#repository-and-release-secret-review) | Remote staging probes outstanding |
 | Dependency provenance | jose pinned; full guide loads CDN Tailwind, React, Babel, Lucide; Clerk runtime major versions; AuditPilot CDN OCR/PDF | Review exact transitive versions, license notices and vulnerabilities; self-host/pin reviewed artifacts where feasible. No audit clearance claimed |
 | Resource abuse | Bounded body size, capped assessments/actions, tester-only checkout | Request rate limits, registration abuse prevention, quota alarms and load tests outstanding |
 | Session revocation | Signed JWT maximum age 120 seconds plus clock tolerance; membership and paid state rechecked | Managed-provider session revocation, MFA/recovery and tenant settings acceptance outstanding |
@@ -23,6 +23,14 @@ Data inventory (staging only):
 - No retention duration or region guaranteed. Owner needs approve policy, vendor review and jurisdiction-specific legal review. Fictional data only until then.
 
 Acceptance: local Wrangler must apply asset headers and deny private paths; API tests confirm no-store and no permissive CORS; browser fixture simulates revocation and verifies paid UI cleared while records persist. Staging verification requires owner session. No payment/entitlement/schema mutation from this increment. Production remains unchanged.
+
+## Repository and release secret review
+
+December 18 · D02. The checkout through bef5704 was complete for the locally available refs. Of 197 reachable commits, 192 added lines, four contained only removals and one had no file changes. [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) counted 192 commits using git mode with `--all --full-history -m`. Directory mode covered the 80-file combined output matched to the [6786b37 archive](ACCEPTANCE.md#december-18-pr-release-and-preview-incident). Verified the Linux x64 package against both release checksums and GitHub's digest, SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`.
+
+Both offline scans used built-in rules, full redaction and no inline allowances. Each returned one generic API key candidate. The same [economics calculation](../engine.js#L103) at 7d651d98 and in the release multiplies token volume by price to annualize cost. It contains only arithmetic and local variable names. No actionable credential finding. No exception added or report retained.
+
+Coverage excludes untracked files, secret stores, unreachable or unfetched history, logs and credentials outside the detection rules. Reuse this evidence for unchanged inputs. Review later changes incrementally.
 
 ## Dependency and recovery increment (2026-12-09)
 AuditPilot config pinned jsPDF 2.5.2. GitHub advisory GHSA-wfv2-pwc8-crg5 (CVE-2026-31938) covers versions through 4.2.0 for specific browser new-window output methods; the application uses save, not those overloads. Upgraded to 4.2.1, which upstream identifies as patched, and retained real synthetic PDF/OCR regression. No evidence of exploitation. Other historical fixes are included in the upgrade; not a blanket CVE clearance. Source: https://github.com/advisories/GHSA-wfv2-pwc8-crg5 and https://github.com/parallax/jsPDF/releases. Added high/critical npm audit gate for server package; this does not cover CDN packages. Remaining: pin/review browser dependencies and Clerk runtime, full dependency/license inventory, registry result review.

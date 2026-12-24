@@ -12,6 +12,8 @@ const root=__dirname,server=http.createServer((req,res)=>{const file=path.resolv
   await page.goto(url+'index.html');
   // Preserve the owner's standalone AuditPilot routing without visiting production.
   assert.equal(await page.getByRole('link',{name:'Open AuditPilot preview'}).getAttribute('href'),'https://auditpilot.efficiencylabs.ca/#demo');
+  assert.equal(await page.getByRole('link',{name:'Use the free preview on this site'}).getAttribute('href'),'auditpilot/index.html#demo');
+  assert.equal(await page.locator('a[href*="#pricing"]').count(),0);
   await page.goto(url+'auditpilot/index.html',{waitUntil:'commit'});
   await page.locator('#demo[inert][data-ready="false"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#demo').evaluate(el=>el.inert),true);
@@ -21,6 +23,8 @@ const root=__dirname,server=http.createServer((req,res)=>{const file=path.resolv
  assert.equal(await page.locator('#auditpilot-loading').isVisible(),false);
  await page.locator('#load-sample').click();
  assert.equal(await page.locator('#rows tr').count(),5,'Sample must be loaded before running the audit');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Only the entries table should scroll horizontally on mobile');
+ assert.ok(await page.locator('.table-scroll').evaluate(el=>el.scrollWidth>el.clientWidth));
  await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});await page.locator('#run').waitFor({state:'visible'});
  assert.equal(await page.locator('#items').innerText(),'5');assert.equal(await page.locator('#score').innerText(),'59 / 100');
  assert.equal(await page.locator('#count-error').innerText(),'3');assert.equal(await page.locator('#count-warn').innerText(),'3');assert.equal(await page.locator('#count-info').innerText(),'8');
@@ -30,7 +34,14 @@ const root=__dirname,server=http.createServer((req,res)=>{const file=path.resolv
  await page.reload();assert.equal(await page.locator('[data-field=vendor]').first().inputValue(),'Revised sample supplier');assert.equal(await page.locator('#csv').isDisabled(),true);
  await page.locator('.firm-tools summary').click();await page.locator('#client-name').fill('Test workspace');await page.locator('#client-save').click();
  assert.ok(await page.locator('#client-select').inputValue());await page.locator('[data-field=vendor]').first().fill('Changed again');await page.locator('#client-load').click();assert.equal(await page.locator('[data-field=vendor]').first().inputValue(),'Revised sample supplier');
- await page.goto(url+'auditpilot/index.html?paid=pro');assert.equal(await page.evaluate(()=>localStorage.getItem('auditpilot_pro')),null);assert.equal(await page.locator('[data-checkout=PRO]').first().getAttribute('data-ready'),'false');assert.ok(!page.url().includes('paid='));
+ await page.evaluate(()=>localStorage.setItem('auditpilot_count','4'));
+ await page.goto(url+'auditpilot/index.html?paid=pro#demo');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('auditpilot_pro')),null);
+ assert.equal(await page.locator('[data-checkout],[data-billing],#gate,a[href*="stripe.com"],form#trial').count(),0);
+ assert.equal(page.url(),url+'auditpilot/index.html#demo');
+ const offers=await page.locator('script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph'][1].offers);
+ assert.deepEqual(offers.map(o=>o.price),['0']);
  await page.locator('#run').click();await page.locator('#result').waitFor({state:'visible'});await page.locator('#csv').waitFor({state:'visible'});
+ assert.ok(await page.locator('#csv').isEnabled()&&await page.locator('#pdf').isEnabled());
  assert.deepEqual(errors,[]);console.log('AuditPilot browser workflow: sample, findings, filtering, CSV, stale report, persistence, workspaces, disabled payment all passed.');
  }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
