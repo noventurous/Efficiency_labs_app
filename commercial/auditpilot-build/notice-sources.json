@@ -1,5 +1,5 @@
 {
-  "noticeSha256": "9c7a1ac0f9c25833b96381a868982ece3d508d3c832f77e1ef06f006f156a0b9",
+  "noticeSha256": "6bca924dbb093d178031ccf16a6efcb2a39c7f60c3b788fcf312ea935766875c",
   "sources": [
     {
       "name": "giflib-COPYING",
@@ -54,8 +54,8 @@
       "name": "openlibm-LICENSE.md",
       "url": "https://raw.githubusercontent.com/JuliaMath/openlibm/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md",
       "sha256": "b1843fbf5b03f519a5f0a44fce751bdd1022ae7148614923f9d6293e17a18b17",
-      "scope": "library sections, contact email omitted pending review",
-      "textSha256": "f88f845ddd48b5559de2b0643140a1de6226714fb7bb05173d9dc29bc673f582"
+      "scope": "full text",
+      "textSha256": "b1843fbf5b03f519a5f0a44fce751bdd1022ae7148614923f9d6293e17a18b17"
     },
     {
       "name": "tesseract-LICENSE",

@@ -1,4 +1,4 @@
-Efficiency Labs — AuditPilot third-party software and model attribution (development candidate)
+Efficiency Labs — AuditPilot third-party software and model attribution
 jsPDF 4.2.1 (MIT). Package license at LICENSE. https://github.com/parallax/jsPDF
 Efficiency Labs modified the distribution for AuditPilot to omit the optional
 PDF encryption extension and its md5.js and rc4.js components. Encryption
@@ -19,7 +19,7 @@ Tesseract.js-core v5.1.1 build at 027867a5ab2e2e5b3736757b199b39e07706cf99.
 This software is based in part on the work of the Independent JPEG Group.
 Tesseract.js bundle notices accompany the scripts in ocr/worker.min.js.LICENSE.txt
 and ocr/tesseract.min.js.LICENSE.txt. Additional notices follow below.
-This development notice requires review before publication.
+This notice accompanies the AuditPilot free preview.
 
 === giflib-COPYING (full text) ===
 https://raw.githubusercontent.com/mirrorer/giflib/fa37672085ce4b3d62c51627ab3c8cf2dda8009a/COPYING
@@ -763,7 +763,7 @@ https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/e12c65a915945e4c28
 
    END OF TERMS AND CONDITIONS
 
-=== openlibm-LICENSE.md (library sections, contact email omitted pending review) ===
+=== openlibm-LICENSE.md (full text) ===
 https://raw.githubusercontent.com/JuliaMath/openlibm/ae2d91698508701c83cab83714d42a1146dccf85/LICENSE.md
 ## OpenLibm
 
@@ -806,7 +806,7 @@ are under the LGPL.
 
 ## Parts copyrighted by Stephen L. Moshier (ISC License)
 
-> Copyright (c) 2008 Stephen L. Moshier
+> Copyright (c) 2008 Stephen L. Moshier <steve@moshier.net>
 >
 > Permission to use, copy, modify, and distribute this software for any
 > purpose with or without fee is hereby granted, provided that the above
@@ -859,6 +859,27 @@ are under the LGPL.
 >      Permission to use, copy, modify, and distribute this
 >      software is freely granted, provided that this notice
 >      is preserved.
+
+## Tests
+
+>   Copyright (C) 1997, 1999 Free Software Foundation, Inc.
+>   This file is part of the GNU C Library.
+>   Contributed by Andreas Jaeger <aj@suse.de>, 1997.
+>
+>   The GNU C Library is free software; you can redistribute it and/or
+>   modify it under the terms of the GNU Lesser General Public
+>   License as published by the Free Software Foundation; either
+>   version 2.1 of the License, or (at your option) any later version.
+>
+>   The GNU C Library is distributed in the hope that it will be useful,
+>   but WITHOUT ANY WARRANTY; without even the implied warranty of
+>   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+>   Lesser General Public License for more details.
+>
+>   You should have received a copy of the GNU Lesser General Public
+>   License along with the GNU C Library; if not, write to the Free
+>   Software Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
+>   02111-1307 USA.
 
 === base64-js 1.5.1 (package/LICENSE) ===
 https://registry.npmjs.org/base64-js/-/base64-js-1.5.1.tgz
